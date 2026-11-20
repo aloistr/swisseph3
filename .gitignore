@@ -1,0 +1,11 @@
+# build output
+*.o
+*.so
+*.so.*
+*.a
+swetest
+swemini
+# editor and backup files
+*~
+.*.swp
+*.orig
