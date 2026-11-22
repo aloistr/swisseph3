@@ -1,8 +1,17 @@
-localtime: 22.11.2026 14:30:09
+localtime: 22.11.2026 14:39:54
 user: alois
 swisseph-version: 3.00.00
 shared-lib-fname: ./setest
-shared-lib-sha1: 8A6042498E763D2D62D4229D864EBC674A324DDD
+shared-lib-sha1: 0A3FABAB232834201EFA1B46EA7B8933458BAE8D
+# env-planet-file: /home/ephe/sepl_18.se3
+env-planet-file: sepl_18.se3 DE441 SHA1:88C63B238DBDC1E59F951BD7912EC644E4A13E78
+env-moon-file: none
+env-asteroid-file: none
+# env-eros-file: /home/ephe/ast0/se00433.se1
+env-eros-file: se00433.se1 DE441 SHA1:12D5FF6CA6F6290DB45169648E49AD60409C1ABE
+# env-jpl-file: /home/ephe/de441.eph
+env-jpl-file: de441.eph size:2788676624 mtime:2023-07-25
+env-eop-files: present
 TESTSUITE
   section-id: 1
   section-descr: Various swe_calc calls in different modes
