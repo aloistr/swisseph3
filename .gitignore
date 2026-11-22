@@ -10,6 +10,7 @@ swevents
 setest/setest
 setest/setestx
 setest/generated_tests.c
+setest/gen_*.c
 setest/t/mytest.*
 # editor and backup files
 *~
