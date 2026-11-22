@@ -129,7 +129,7 @@ static char *info1 = "\n\
 		to express the date as absolute Julian day number.\n\
 		Note: the date format is day month year (European style).\n\
 	-eswe  swiss ephemeris\n\
-	-ejpl  jpl ephemeris (DE431), or with ephemeris file name\n\
+	-ejpl  jpl ephemeris (default file of the library), or with ephemeris file name\n\
 	      -ejplde200.eph\n\
 	-true	true positions\n\
 	-noaberr	no aberration\n\
@@ -392,7 +392,7 @@ int main(int argc, char *argv[])
   double xel, xma, sunrad;
   double dt, dt1, dt2, elong, rphel;
   char ephepath[AS_MAXCH] = EPHEPATH;
-  char fname[80] = "de431.eph";
+  char fname[80] = SE_FNAME_DFT;	// default JPL file of the library, used only with -ejpl
   char *begindate = NULL;
   int iflag = SEFLG_RADIANS | SEFLG_SPEED;   /* external flag: helio, geo... */
   int nzer, iflgret;
@@ -604,7 +604,8 @@ int main(int argc, char *argv[])
   printf("Date: %s\tSwissEph version %s\n%s\nplanet %s\n\n", sdate, sout, cmdline, planet_name);
 #endif
   swe_set_ephe_path(ephepath);
-  swe_set_jpl_file(fname);
+  if (whicheph == SEFLG_JPLEPH)
+    swe_set_jpl_file(fname);
   iflag |= whicheph;
   if (begindate == NULL) {
     printf ("datum ?");
