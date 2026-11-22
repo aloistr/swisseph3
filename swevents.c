@@ -296,7 +296,7 @@ int ipl;
 double tzone = 0, epstrue, epsmean;
 int azn = 0;
 int global_ttb_mode = 1;	// TTB_MODE_HYBRIDX
-int whicheph = SEFLG_JPLEPH; 
+int whicheph = SEFLG_SWIEPH; 
 char cmdline[4 * AS_MAXCH];
 char *stit = "Planetary Phenomena";
 
