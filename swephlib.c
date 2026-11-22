@@ -4784,7 +4784,7 @@ void CALL_CONV swe_get_astro_models(char *samod, char *sdet, int32 iflag)
       strcat(sdet, "           For times beyond the dpsi/deps table, the last tabulated values are used.\n");
       strcat(sdet, "           Beyond 1799 and 2201, precession Owen 1990 is used..\n");
       strcat(sdet, "  Documentation in swephexp.h under 'methods of JPL Horizons'\n");
-      strcat(sdet, "JPL HORIZONS APPROXIMATION (J) (with SEFLG_JPLHORA, JPL or Swiss Ephemeris)\n");
+      strcat(sdet, "JPL HORIZONS APPROXIMATION (J) (with SEFLG_JPLEPH|SEFLG_JPLHORA)\n");
       strcat(sdet, "  Documentation in swephexp.h under 'methods of JPL Horizons'\n");
       strcat(sdet, "SIDEREAL TIME MODELS (S)\n");
       for (i = 0; i <= SEMOD_NSIDT; i++) {

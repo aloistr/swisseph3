@@ -1306,11 +1306,11 @@ void load_dpsi_deps(void)
       return;
     }
     /* dpsi, deps Bulletin B */
-    dpsi = atof(s + 168);
+    dpsi = atof(s + 167);
     deps = atof(s + 178);
     if (dpsi == 0) {
       /* try dpsi, deps Bulletin A */
-      dpsi = atof(s + 99);
+      dpsi = atof(s + 98);
       deps = atof(s + 118);
     }
     if (dpsi == 0) {
@@ -5948,8 +5948,14 @@ static int32 plaus_iflag(int32 iflag, int32 ipl, double tjd, char *serr)
   if (epheflag == 0)
     epheflag = SEFLG_DEFAULTEPH;
   iflag = (iflag & ~SEFLG_EPHMASK) | epheflag;
-  /* SEFLG_JPLHOR with JPL and Swiss Ephemeris; until 2026-11-19 it was
-   * removed for the Swiss Ephemeris too. SE3 has no Moshier. */
+  /* SEFLG_JPLHOR and SEFLG_JPLHOR_APPROX only with the JPL file: they are
+   * test features for comparisons with JPL Horizons. If they are removed,
+   * a warning is returned in serr. */
+  if (!(epheflag & SEFLG_JPLEPH)) {
+    if ((iflag & (SEFLG_JPLHOR | SEFLG_JPLHOR_APPROX)) && serr != NULL)
+      strcpy(serr, "JPL Horizons mode (SEFLG_JPLHOR, SEFLG_JPLHOR_APPROX) only with the JPL file; ignored");
+    iflag = iflag & ~(SEFLG_JPLHOR | SEFLG_JPLHOR_APPROX);
+  }
   /* planets that have no JPL Horizons mode */
   if (ipl == SE_OSCU_APOG || ipl == SE_TRUE_NODE 
       || ipl == SE_MEAN_APOG || ipl == SE_MEAN_NODE
