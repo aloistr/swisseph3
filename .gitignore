@@ -5,6 +5,7 @@
 *.a
 swetest
 swemini
+swevents
 # editor and backup files
 *~
 .*.swp
