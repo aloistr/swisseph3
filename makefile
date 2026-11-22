@@ -27,6 +27,19 @@ swevents: swevents.o $(SWEOBJ)
 libswe: $(SWEOBJ)
 	cc -shared -Wl,-soname,libswe.so.1 -o libswe.so.$(SWEVERSION) $(SWEOBJ) -lm
 
+# static library libswe.a, used by setest
+libswe.a: $(SWEOBJ)
+	ar r libswe.a $(SWEOBJ)
+
+# test suite in directory setest (see setest/setest.md):
+# 'make test.exp' writes new expected values setest/t.exp, 'make test' runs the tests.
+# setest is relinked every time, so that it always uses the current libswe.a.
+test: libswe.a
+	cd setest && rm -f setest && $(MAKE) setest && ./setest t
+
+test.exp: libswe.a
+	cd setest && rm -f setest && $(MAKE) setest && ./setest -g t
+
 # generate built-in ephemeris files sepl_18.o etc.
 sepl:
 	./bin2c.pl	$(EPHE_DIR)/sepl_18.se3 sepl_18.c

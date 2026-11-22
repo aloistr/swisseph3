@@ -6,6 +6,11 @@
 swetest
 swemini
 swevents
+# setest build output and files written by its self-tests
+setest/setest
+setest/setestx
+setest/generated_tests.c
+setest/t/mytest.*
 # editor and backup files
 *~
 .*.swp
