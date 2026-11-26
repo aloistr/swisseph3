@@ -911,12 +911,12 @@ files together are 124 MB.
 If you want the full accuracy of the JPL ephemeris, you need to download
 the 2.8 GB file [de441.eph]{.file}.
 
-**Earlier versions of the Swiss Ephemeris versus Swiss Ephmeris 3.**
+**Earlier versions of the Swiss Ephemeris versus Swiss Ephemeris 3.**
 
 \(1\) Swiss Ephemeris 2 (up to 2.10.03) was based on the JPL Ephemeris
 DE431, and SE 1 (before 2014) was based on DE406.
 
-SE 2.10.04 and SE 3 (2016) are based on the JPL Ephemeris DE441.
+SE 2.10.04 and SE 3 (2026) are based on the JPL Ephemeris DE441.
 
 \(2\) SE 2 and SE 1 had separate ephemeris files for the planets (e.g.,
 sepl_18.se1), for the Moon (e.g., semo_18.se1), and for the main
@@ -931,9 +931,9 @@ files and install the new ones.
 
 \(3\) With SE 2, if you installed neither the \*.se1 ephemeris files nor
 a JPL ephemeris file, then the software defaulted to a built-in
-ephemeris by Stephen Moshier, which was based derived from JPL ephemeris
+ephemeris by Stephen Moshier, which was derived from JPL ephemeris
 DE406. It had an accuracy of a few arc seconds and had slow performance.
-This ephemeris was limited to the time range 3000 BCE to 3000 CE-
+This ephemeris was limited to the time range 3000 BCE to 3000 CE.
 
 SE 3 does not include the Moshier ephemeris anymore. Instead, it has
 sepl_12.se3 and sepl_18.se3 as its built-in default ephemerides. If you
@@ -1646,7 +1646,6 @@ The flag bits, which are defined in [swephexp.h]{.file}, are:
 ```
 #define SEFLG_JPLEPH 1L // use JPL ephemeris
 #define SEFLG_SWIEPH 2L // use compressed SWISSEPH ephemeris, default
-#define SEFLG_MOSEPH 4L // obsolete since SE3 (was Moshier eph. in SE2/SE1)
 #define SEFLG_HELCTR 8L // return heliocentric position
 #define SEFLG_TRUEPOS 16L // return true positions, not apparent
 #define SEFLG_J2000 32L // no precession, i.e. give J2000 equinox
@@ -1684,8 +1683,9 @@ The flags to choose an ephemeris are: (s. [swephexp.h]{.file})
 ```
 SEFLG_JPLEPH /* use JPL ephemeris */
 SEFLG_SWIEPH /* use Swiss Ephemeris */
-SEFLG_MOSEPH /* obsolete since SE3 (was Moshier ephemeris in SE2 and SE1) */
 ```
+
+The flag `SEFLG_MOSEPH` (4, the Moshier ephemeris of SE2 and SE1) has been removed in SE3.
 
 []{#Hlk477833574}If none of these flags is specified, [swe_calc()]{.fn} tries to compute the
 default ephemeris. The default ephemeris is defined in [swephexp.h]{.file}:
@@ -4335,14 +4335,7 @@ The old function [swe_deltat()]{.fn}, on the other hand, makes an unsafe
 guess of what ephemeris is being used. It is therefore safer to use the
 function [swe_deltat_ex()]{.fn}.
 
-In order to avoid inconsistent planetary positions, **you** **should
-not** use a mix of old and new ephemeris files sepl\*.se1, semo\*.se1,
-seas\*.se1. Older files were based on JPL Ephemeris DE406 or DE431,
-whereas the new ones are based on DE441, and all of these have a
-different inherent tidal acceleration of the Moon. A mixture of old and
-new ephemeris files may lead to inconsistent ephemeris output. Using old
-asteroid files se99999.se1 together with new ones, can be tolerated,
-though.
+SE3 reads only the planetary files [sepl\*.se3]{.file}, which are all based on DE441; the files [sepl\*.se1]{.file}, [semo\*.se1]{.file} and [seas\*.se1]{.file} of SE2 are not used. Old and new asteroid files [se99999.se1]{.file} may be mixed.
 
 In case you need to control the tidal acceleration of the Moon, you can
 use the functions [swe_get_tid_acc()]{.fn} and [swe_set_tid_acc()]{.fn};
@@ -4396,8 +4389,7 @@ This function is safe only:
 
 -   if your software consistently uses the same ephemeris flag;
 
--   if your software consistently uses the same ephemeris files (with
-    `SEFLG_SWIEPH` or `SEFLG_MOSEPH`);
+-   if your software consistently uses the same ephemeris files (with `SEFLG_SWIEPH`);
 
 -   if you first call [swe_set_ephe_path()]{.fn} (with `SEFLG_SWIEPH`) and
     [swe_set_jpl_file()]{.fn} (with `SEFLG_JPLEPH`).
@@ -4871,7 +4863,7 @@ ayanamsha = pos_trop -- pos_sid
 /* input variables:
 * tjd_ut = Julian day number in UT
 * (tjd_et = Julian day number in ET/TT)
-* iflag = ephemeris flag (one of SEFLG_SWIEPH, SEFLG_JPLEPH, SEFLG_MOSEPH)
+* iflag = ephemeris flag (one of SEFLG_SWIEPH, SEFLG_JPLEPH)
 * plus some other optional SEFLG_...
 * output values
 * daya = ayanamsha value (pointer to double)
@@ -5620,14 +5612,14 @@ void swe_set_sid_mode(
 * The return value is either the ephemeris flag used or ERR (-1) */
 int32 swe_get_ayanamsa_ex_ut(
   double tjd_ut, /* Julian day number in UT */
-  int32 ephe_flag, /* ephemeris flag, one of SEFLG_SWIEPH, SEFLG_JPLEPH, SEFLG_MOSEPH */
+  int32 ephe_flag, /* ephemeris flag, one of SEFLG_SWIEPH, SEFLG_JPLEPH */
   double *daya, /* output: ayanamsha value (pointer to double) */
   char *serr); /* output: error message or warning (pointer to string) */
 /* The function calculates ayanamsha for a given date in ET/TT.
 * The return value is either the ephemeris flag used or ERR (-1) */
 int32 swe_get_ayanamsa_ex(
   double tjd_ut, /* Julian day number in ET/TT */
-  int32 ephe_flag, /* ephemeris flag, one of SEFLG_SWIEPH, SEFLG_JPLEPH, SEFLG_MOSEPH */
+  int32 ephe_flag, /* ephemeris flag, one of SEFLG_SWIEPH, SEFLG_JPLEPH */
   double *daya, /* output: ayanamsha value (pointer to double) */
   char *serr); /* output: error message or warning (pointer to string) */
 /* to get the ayanamsha for a date in UT, old function, better use swe_get_ayanamsa_ex_ut() */
@@ -5968,7 +5960,7 @@ int32 swe_orbit_max_min_true_distance(
 /* Ephemeris time (ET) = Universal time (UT) + swe_deltat_ex(UT) */
 double swe_deltat_ex(
   double tjd, /* Julian day number in ET/TT */
-  int32 ephe_flag, /* ephemeris flag (one of SEFLG_SWIEPH, SEFLG_JPLEPH, SEFLG_MOSEPH) */
+  int32 ephe_flag, /* ephemeris flag (one of SEFLG_SWIEPH, SEFLG_JPLEPH) */
   char *serr); /* error message or warning */
 /* older function: */
 /* Ephemeris time (ET) = Universal time (UT) + swe_deltat(UT) */
