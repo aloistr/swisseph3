@@ -1646,6 +1646,7 @@ The flag bits, which are defined in [swephexp.h]{.file}, are:
 ```
 #define SEFLG_JPLEPH 1L // use JPL ephemeris
 #define SEFLG_SWIEPH 2L // use compressed SWISSEPH ephemeris, default
+#define SEFLG_MOSEPH SEFLG_SWIEPH // Moshier ephemeris removed in SE3, defined for old programs
 #define SEFLG_HELCTR 8L // return heliocentric position
 #define SEFLG_TRUEPOS 16L // return true positions, not apparent
 #define SEFLG_J2000 32L // no precession, i.e. give J2000 equinox
@@ -1685,7 +1686,7 @@ SEFLG_JPLEPH /* use JPL ephemeris */
 SEFLG_SWIEPH /* use Swiss Ephemeris */
 ```
 
-The flag `SEFLG_MOSEPH` (4, the Moshier ephemeris of SE2 and SE1) has been removed in SE3.
+The Moshier ephemeris (`SEFLG_MOSEPH`, value 4 in SE2 and SE1) has been removed in SE3. The flag is still defined, equal to `SEFLG_SWIEPH`, so that old programs still compile; they get the compressed Swiss Ephemeris.
 
 []{#Hlk477833574}If none of these flags is specified, [swe_calc()]{.fn} tries to compute the
 default ephemeris. The default ephemeris is defined in [swephexp.h]{.file}:

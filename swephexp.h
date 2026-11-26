@@ -185,6 +185,8 @@ extern "C" {
  */
 #define SEFLG_JPLEPH    1       /* use JPL ephemeris */
 #define SEFLG_SWIEPH    2       /* use SWISSEPH ephemeris */
+#define SEFLG_MOSEPH    SEFLG_SWIEPH   /* the Moshier ephemeris was removed in SE3; defined only
+				  so that old programs still compile */
 
 #define SEFLG_HELCTR	8      /* heliocentric position */
 #define SEFLG_TRUEPOS	16     /* true/geometric position, not apparent position */
