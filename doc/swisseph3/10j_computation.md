@@ -37,6 +37,8 @@ We use the precession model Vondrák & alii (2011) for the period between the ye
 
 Nutation is a short-period oscillation of the vernal equinox. It results from the Moon's gravity pulling on the equatorial bulge of the Earth. The period of nutation is identical to the period of a cycle of the lunar node, i.e. 18.6 years. The difference between the true and the mean vernal point is always below 17". The Swiss Ephemeris uses the nutation model IAU 2000B (Mathews).
 
+IAU 2000B is used instead of the full model IAU 2000A for speed: with IAU 2000A, [swe_calc()]{.fn} of the Moon at a new date takes five times as long. The two fixed offsets that IAU 2000B has in place of the planetary terms (-0.135 mas in longitude, +0.388 mas in obliquity) are not applied either. Between 1900 and 2100, the celestial pole of date therefore differs from that of IAU 2000A by up to 1.4 mas (with the offsets, it would be 1.1 mas). The authors keep this model as the default (November 2026).
+
 **Transformation from equatorial to ecliptic coordinates**
 
 After all the conversions described above, we have arrived at equatorial cartesian coordinates relative to the true equinox of date. In a final step we transform the equatorial cartesian coordinates into ecliptic polar coordinates.

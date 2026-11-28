@@ -1484,7 +1484,9 @@ that:
 
 -   The performance is not as good for COB as for barycenters. With
 transit calculations you could run into troubles.
--   The ephemerides are limited to the time range 1900 to 2047.
+-   The ephemerides cover 1800 to 2199, except Phobos (1900 - 2047),
+    Deimos and Mimas (1800 - 2099), Proteus (1900 - 2099) and the Pluto
+    system (1801 - 2198).
 
 ### 3.2.3 Fictitious planets
 
@@ -1611,6 +1613,9 @@ x is an array of 6 doubles as usual. They will be filled as follows:
 ```
 x[4] = x[5] = 0
 ```
+
+The nutation is that of the model IAU 2000B, without its fixed offsets
+(see swisseph3.pdf, Appendix J).
 
 ## 3.3 Options chosen by flag bits (long iflag)
 
@@ -1902,7 +1907,7 @@ return the data specified from internal storage.
 
 ## 3.5 Error handling and return values
 
-[swe_calc_ut()]{.fn}, [swe_calc_ut()]{.fn}, [swe_fixstar2_ut()]{.fn}, and
+[swe_calc_ut()]{.fn}, [swe_calc()]{.fn}, [swe_fixstar2_ut()]{.fn}, and
 [swe_fixstar2()]{.fn} ([swe_fixstar_ut()]{.fn}, [swe_fixstar()]{.fn}) return a
 32-bit integer value. This value is \>= 0, if the function call was
 successful, and \< 0, if a fatal error has occurred. In addition, an
@@ -2468,6 +2473,9 @@ int32 swe_nod_aps(
 The parameter `iflag` allows the same specifications as with the function
 [swe_calc_ut()]{.fn}. I.e., it contains the Ephemeris flag, the
 heliocentric, topocentric, speed, nutation flags etc. etc.
+With `SEFLG_J2000` the nodes are those on the ecliptic of date, given in
+J2000 coordinates (their latitude is not 0). For the node on the J2000
+ecliptic use [swe_get_orbital_elements()]{.fn}.
 
 The parameter []{#Hlk477836150 .anchor}method tells the function what
 kind of nodes or apsides are required:
@@ -2743,19 +2751,34 @@ tret[5] time of sunrise between first and forth contact
 tret[6] time of sunset between first and forth contact
 attr[0] fraction of solar diameter covered by moon;
 with total/annular eclipses, it results in magnitude acc. to IMCCE.
-attr[1] ratio of lunar diameter to solar one
-attr[2] fraction of solar disc covered by moon (obscuration)
+attr[1] ratio of lunar diameter to solar one (lunar radius of the umbra)
+attr[2] fraction of solar disc covered by moon (obscuration);
+        with total eclipses the ratio of the disc areas (more than 1)
 attr[3] diameter of core shadow in km
 attr[4] azimuth of sun at tjd
 attr[5] true altitude of sun above horizon at tjd
 attr[6] apparent altitude of sun above horizon at tjd
 attr[7] elongation of moon in degrees
-attr[8] magnitude acc. to NASA;
-= attr[0] for partial and attr[1] for annular and total eclipses
+attr[8] magnitude acc. to NASA, as in its catalogs:
+        = attr[1] for annular and total eclipses, if central;
+        else the fraction of solar diameter covered (about attr[0])
 attr[9] saros series number (if available; otherwise -99999999)
 attr[10] saros series member number (if available; otherwise -99999999)
 */
 ```
+
+**Lunar radius.** As in NASA's eclipse catalogs (Espenak, Meeus:
+k = 0.2725076 and 0.2722810), the umbral quantities of solar eclipses use
+0.99916 times the lunar radius of 1738.15 km: the type (total, annular,
+hybrid; central or not), `attr[1]`, the core shadow `attr[3]`, the times
+of totality, and the 2nd and 3rd contacts. The penumbral ones use the full
+radius: `attr[0]`, `attr[2]`, and the 1st and 4th contacts. `attr[8]` is
+NASA's magnitude: for a central total or annular eclipse the ratio
+`attr[1]`, else the fraction of the solar diameter covered, computed with
+both radii (Besselian elements). The types of all 687 solar eclipses
+1901 - 2200 agree with NASA's catalogs, and `attr[8]` agrees with NASA's
+magnitudes within 0.00012. (SE2: only the 2nd and 3rd contacts use the
+smaller radius; `attr[8]` is `attr[0]` or `attr[1]`.)
 
 ## 8.3 swe_sol_eclipse_when_glob()
 
@@ -2864,15 +2887,17 @@ SE_ECL_TOTAL or SE_ECL_ANNULAR or SE_ECL_PARTIAL
 0, if no eclipse is visible at geogr. position.
 attr[0] fraction of solar diameter covered by moon;
 with total/annular eclipses, it results in magnitude acc. to IMCCE.
-attr[1] ratio of lunar diameter to solar one
-attr[2] fraction of solar disc covered by moon (obscuration)
+attr[1] ratio of lunar diameter to solar one (lunar radius of the umbra, see 8.2)
+attr[2] fraction of solar disc covered by moon (obscuration);
+        with total eclipses the ratio of the disc areas (more than 1)
 attr[3] diameter of core shadow in km
 attr[4] azimuth of sun at tjd
 attr[5] true altitude of sun above horizon at tjd
 attr[6] apparent altitude of sun above horizon at tjd
 attr[7] elongation of moon in degrees
-attr[8] magnitude acc. to NASA;
-= attr[0] for partial and attr[1] for annular and total eclipses
+attr[8] magnitude acc. to NASA, as in its catalogs (see 8.2):
+        = attr[1] for annular and total eclipses, if central;
+        else the fraction of solar diameter covered (about attr[0])
 attr[9] saros series number (if available; otherwise -99999999)
 attr[10] saros series member number (if available; otherwise -99999999) */
 ```
@@ -2934,14 +2959,15 @@ geopos[9]: geographic latitude of southern limit of penumbra
   northern latitudes are positive,
   southern latitudes are negative
 attr[0] fraction of solar diameter covered by the moon
-attr[1] ratio of lunar diameter to solar one
-attr[2] fraction of solar disc covered by moon (obscuration)
+attr[1] ratio of lunar diameter to solar one (lunar radius of the umbra, see 8.2)
+attr[2] fraction of solar disc covered by moon (obscuration);
+        with total eclipses the ratio of the disc areas (more than 1)
 attr[3] diameter of core shadow in km
 attr[4] azimuth of sun at tjd
 attr[5] true altitude of sun above horizon at tjd
 attr[6] apparent altitude of sun above horizon at tjd
 attr[7] angular distance of moon from sun in degrees
-attr[8] eclipse magnitude (= attr[0] or attr[1] depending on eclipse type)
+attr[8] magnitude acc. to NASA, as in its catalogs (see 8.2)
 attr[9] saros series number (if available; otherwise -99999999)
 attr[10] saros series member number (if available; otherwise -99999999)
 ```
@@ -3037,7 +3063,8 @@ tret[5] time of sunrise between first and forth contact (not implemented so far)
 tret[6] time of sunset between first and forth contact (not implemented so far)
 attr[0] fraction of solar diameter covered by moon (magnitude)
 attr[1] ratio of lunar diameter to solar one
-attr[2] fraction of solar disc covered by moon (obscuration)
+attr[2] fraction of solar disc covered by moon (obscuration);
+        with total eclipses the ratio of the disc areas (more than 1)
 attr[3] diameter of core shadow in km
 attr[4] azimuth of sun at tjd
 attr[5] true altitude of sun above horizon at tjd
@@ -3166,7 +3193,8 @@ northern latitudes are positive,
 southern latitudes are negative
 attr[0] fraction of object's diameter covered by moon (magnitude)
 attr[1] ratio of lunar diameter to object's diameter
-attr[2] fraction of object's disc covered by moon (obscuration)
+attr[2] fraction of object's disc covered by moon (obscuration);
+        with total occultations the ratio of the disc areas (more than 1)
 attr[3] diameter of core shadow in km
 attr[4] azimuth of object at tjd
 attr[5] true altitude of object above horizon at tjd
@@ -4510,7 +4538,12 @@ This function must be called before topocentric planet positions for a
 certain birth place can be computed. It tells the Swiss Ephemeris what
 geographic position is to be used. Geographic longitude `geolon` and
 latitude `geolat` must be in degrees, the altitude above sea must be in
-meters. Neglecting the altitude can result in an error of about 2 arc
+meters. Longitude and latitude refer to the WGS84 ellipsoid (a = 6378137 m,
+1/f = 298.257223563), as GPS coordinates do. Polar motion is not applied:
+the observer's place can be off by some meters (1 January 2025: 3 m in
+latitude, 7 m in longitude at 47 N), the topocentric Moon by a few mas
+(compared with JPL Horizons up to 4.2 mas; with polar motion 0.7 mas).
+Neglecting the altitude can result in an error of about 2 arc
 seconds with the Moon at an altitude 3000 m. After calling
 [swe_set_topo()]{.fn}, add `SEFLG_TOPOCTR` to `iflag` and call [swe_calc()]{.fn}
 in the same way as with an ordinary computation. E.g.:
@@ -4525,6 +4558,20 @@ printf("%f\n", xp[0]);
 ```
 
 The parameters set by [swe_set_topo()]{.fn} survive **[swe_close()]{.fn}.**
+
+**Functions that change the geographic position.** The following functions
+call [swe_set_topo()]{.fn} themselves with the place given to them and do
+not restore the previous one: [swe_sol_eclipse_when_loc()]{.fn},
+[swe_sol_eclipse_how()]{.fn}, [swe_lun_occult_when_loc()]{.fn},
+[swe_lun_eclipse_when_loc()]{.fn}, [swe_lun_eclipse_how()]{.fn} (if
+`geopos` is not NULL), [swe_rise_trans()]{.fn} and
+[swe_rise_trans_true_hor()]{.fn} (except with `SE_BIT_GEOCTR_NO_ECL_LAT`),
+[swe_gauquelin_sector()]{.fn} with methods 2 - 5, [swe_heliacal_ut()]{.fn},
+[swe_heliacal_pheno_ut()]{.fn} and [swe_vis_limit_mag()]{.fn}.
+[swe_sol_eclipse_where()]{.fn}, [swe_lun_occult_where()]{.fn} and
+[swe_sol_eclipse_when_glob()]{.fn} set the place where the eclipse or
+occultation is greatest at the time they compute. After such a call,
+topocentric positions refer to that place. If it is not your place, call [swe_set_topo()]{.fn} again.
 
 # 12 Sidereal mode functions
 
@@ -5190,6 +5237,10 @@ Poli-Equatorial -> Carter
 Zariel -> Axial rotation system
 ```
 
+A letter that is not in this list gives Placidus houses: the functions
+return OK (0) without an error message, and [swe_house_name()]{.fn}
+returns "Placidus".
+
 The extended house functions [swe_houses_ex()]{.fn} and
 [swe_houses_ex2()]{.fn} do exactly the same calculations as
 [swe_houses()]{.fn}. The difference is that the extended functions have a
@@ -5199,7 +5250,11 @@ positions are wanted. The house function returns data based on the
 then the house cusps will be based on the **mean** equator and equinox
 of date. However, we recommend to use the true equator and equinox. The
 function [swe_houses_ex2()]{.fn} also provides the speeds ("daily motions")
-of the house cusps and additional points.
+of the house cusps and additional points. They are the motions caused by
+the rotation of the Earth (of the ARMC), with the obliquity and, for the
+Sunshine houses (I, i), the declination of the Sun held fixed; the true
+daily motion of the Sunshine cusps differs from them by up to 0.7 degree
+per day at latitude 60 (0.2 at latitude 50).
 
 Before calling [swe_houses_ex()]{.fn} or [swe_houses_ex()]{.fn} for sidereal
 house positions, the sidereal mode can be set by calling the function

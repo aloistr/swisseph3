@@ -104,6 +104,8 @@ After reading the barycentric positions from the ephemeris files, the Swiss Ephe
 
 The same transformations are applied to the speeds of the planets. The compression of the ephemeris files is also described in Appendix J.
 
+The JPL ephemerides are defined in TDB; the Swiss Ephemeris evaluates them with TT (TDB - TT is below 2 ms). This causes differences from JPL Horizons of less than 1 mas for the Moon and less than 0.1 mas for the planets (measured: 0.73 and 0.09 mas).
+
 ## Lunar and Planetary Nodes and Apsides
 
 The Swiss Ephemeris computes the following lunar points as bodies of [swe_calc()]{.fn}, and the nodes and apsides of the planets with [swe_nod_aps()]{.fn}. Their definitions, history and precision are described in Appendix H.
@@ -292,7 +294,7 @@ The ephemerides were downloaded from JPL Horizons and then compressed using the 
 
 Currently, not all planetary moons are available to Swiss Ephemeris users.
 
-*Software developers who want to implement COB have to know that the performance of this calculation is not as good as with the barycenters. Moreover, the time range is currently limited to the years 1900 to 2047.*
+*Software developers who want to implement COB have to know that the performance of this calculation is not as good as with the barycenters. The files cover the years 1800 to 2199, except Phobos (1900 - 2047), Deimos and Mimas (1800 - 2099), Proteus (1900 - 2099) and the Pluto system (1801 - 2198).*
 
 ## Comets and Interstellar Objects
 
