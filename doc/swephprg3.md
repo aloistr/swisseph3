@@ -2777,7 +2777,8 @@ NASA's magnitude: for a central total or annular eclipse the ratio
 `attr[1]`, else the fraction of the solar diameter covered, computed with
 both radii (Besselian elements). The types of all 687 solar eclipses
 1901 - 2200 agree with NASA's catalogs, and `attr[8]` agrees with NASA's
-magnitudes within 0.00012. (SE2: only the 2nd and 3rd contacts use the
+magnitudes within 0.00012. Occultations use the same radii (total phase,
+`attr[1]`, `attr[3]`, 2nd and 3rd contacts with the smaller one). (SE2: only the 2nd and 3rd contacts use the
 smaller radius; `attr[8]` is `attr[0]` or `attr[1]`.)
 
 ## 8.3 swe_sol_eclipse_when_glob()
