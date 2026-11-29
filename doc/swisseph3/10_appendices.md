@@ -209,9 +209,9 @@ Without -jplhora, swetest gives positions according to the current IAU models (a
 
 ### Test 4: Heliocentric positions
 
-Mars as seen from the Sun (Horizons center 500\@10). We compare astrometric right ascension and declination (quantity 1): these include the light-time, but no aberration and no deflection of light, like the heliocentric positions of the Swiss Ephemeris.
+Mars as seen from the Sun (Horizons center 500\@10). The heliocentric positions of the Swiss Ephemeris include the light-time and, for the Moon and the planets Mercury to Pluto, the aberration caused by the motion of the Sun around the barycentre of the solar system (up to about 0.01"). There is no deflection of light for an observer at the Sun. With the option -noaberr (SEFLG_NOABERR), the Swiss Ephemeris gives astrometric heliocentric positions.
 
-Horizons API request:
+Astrometric right ascension and declination (Horizons quantity 1: light-time, but no aberration and no deflection of light):
 
     curl -s -G https://ssd.jpl.nasa.gov/api/horizons.api \
     --data-urlencode "format=text" --data-urlencode "COMMAND='499'" \
@@ -231,14 +231,14 @@ Horizons data (JD TT, astrometric right ascension and declination ICRF, degrees)
 
 swetest:
 
-    swetest -bj2457686.5 -n3 -s1 -p4 -hel -j2000 -icrs -ejplde441.eph -fTad -ep -head
+    swetest -bj2457686.5 -n3 -s1 -p4 -hel -noaberr -j2000 -icrs -ejplde441.eph -fTad -ep -head
     25.10.2016  335.88676206732 -11.97097875564
     26.10.2016  336.48899471360 -11.73521372451
     27.10.2016  337.09024086362 -11.49817254247
 
 Difference: 0.04 mas.
 
-Ecliptic positions (suggested by Dieter Koch): Horizons quantity 31 gives, for an observer not on the Earth, "J2000 Earth ecliptic longitude and latitude of the target centers' apparent position" (Horizons column description). For the Sun as observer, this is the same as the geometric position: quantity 18 gives the same values.
+Apparent ecliptic positions (suggested by Dieter Koch): Horizons quantity 31 gives, "for a non-Earth observer, IAU76/80 standard epoch (J2000) Earth ecliptic longitude and latitude of the target centers' apparent position, with light-time, gravitational deflection of light, and stellar aberrations" (Horizons column description).
 
     curl -s -G https://ssd.jpl.nasa.gov/api/horizons.api \
     --data-urlencode "format=text" --data-urlencode "COMMAND='499'" \
@@ -258,19 +258,15 @@ Horizons data (JD TT, ecliptic longitude and latitude J2000, degrees):
 
 swetest:
 
-    swetest -bj2457686.5 -n3 -s1 -p4 -hel -j2000 -icrs -ejplde441.eph -fTlb -ep -head
-    25.10.2016  333.29455723129 -1.79516628167
-    26.10.2016  333.92964513064 -1.79017643207
-    27.10.2016  334.56477698439 -1.78496638437
+    swetest -bj2457686.5 -n3 -s1 -p4 -hel -j2000 -icrs -jplhor -ejplde441.eph -fTlb -ep -head
+    25.10.2016  333.29455860995 -1.79516107533
+    26.10.2016  333.92964652440 -1.79017134084
+    27.10.2016  334.56477839318 -1.78496140888
 
-Difference: 5 mas in longitude, 19 mas in latitude. The latitude difference comes from the definition of the J2000 ecliptic: Horizons uses the obliquity of IAU 1976/1980 (84381.448"), the Swiss Ephemeris that of IAU 2006 (84381.406"). With the Horizons mode (-jplhora, only with the JPL file), the latitude difference becomes small:
+Difference: at most 0.09 mas, below the rounding of the Horizons values (7 decimals, 0.18 mas). The option -jplhor is needed because Horizons defines the J2000 ecliptic with the obliquity of IAU 1976/1980 (84381.448"), the Swiss Ephemeris with that of IAU 2006 (84381.406"); without it, the latitude differs by 19 mas.
 
-    swetest -bj2457686.5 -n3 -s1 -p4 -hel -j2000 -icrs -jplhora -ejplde441.eph -fTlb -ep -head
-    25.10.2016  333.29455695501 -1.79516184721
-    26.10.2016  333.92964485362 -1.79017209559
-    27.10.2016  334.56477670669 -1.78496214641
+Horizons quantity 18 ("Heliocentric ecliptic lon. & lat.") is described as "Geometric heliocentric J2000 ecliptic longitude and latitude of target center at the instant light leaves it to be observed at print time (print time minus down-leg light-time)". It gives the same values as quantity 31, with one decimal less.
 
-Difference: 6 mas in longitude, 3 mas in latitude. The remaining difference in longitude is not caused by aberration (quantity 18, without aberration, gives the same Horizons values); its cause is not yet clear. The equatorial positions above (quantity 1) agree within 0.04 mas.
 
 ### Test 5: Ephemerides before 1962
 
