@@ -6960,6 +6960,15 @@ The changes resulting from this are minimal:
 [seleapsec.txt]{.file} was removed as the CGPM decided in 2026 that there won't
 be any future leap seconds.
 
+**(f)** Heliocentric positions (`SEFLG_HELCTR`) include the aberration
+caused by the motion of the Sun around the barycentre of the solar
+system (up to about 0.01"), for the planets, the Earth, the Moon and
+the asteroids, as JPL Horizons does (general documentation, Appendix C,
+Test 4). Planetary moons and centers of body stay without it. SE2 gave
+astrometric heliocentric positions; with SE3 add `SEFLG_NOABERR` to get
+them. Accordingly, [swe_calc()]{.fn} no longer returns `SEFLG_NOABERR` for
+heliocentric positions of these bodies.
+
 ## 29.4 Changes from version 2.10.03 to version 2.10.04 
 
 -   SE now provides ephemerides based on JPL ephemeris DE441 as a

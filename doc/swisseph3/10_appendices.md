@@ -209,7 +209,7 @@ Without -jplhora, swetest gives positions according to the current IAU models (a
 
 ### Test 4: Heliocentric positions
 
-Mars as seen from the Sun (Horizons center 500\@10). The heliocentric positions of the Swiss Ephemeris include the light-time and, for the Moon and the planets Mercury to Pluto, the aberration caused by the motion of the Sun around the barycentre of the solar system (up to about 0.01"). There is no deflection of light for an observer at the Sun. With the option -noaberr (SEFLG_NOABERR), the Swiss Ephemeris gives astrometric heliocentric positions.
+Mars as seen from the Sun (Horizons center 500\@10). The heliocentric positions of the Swiss Ephemeris include the light-time and the aberration caused by the motion of the Sun around the barycentre of the solar system (up to about 0.01"), for the planets, the Earth, the Moon and the asteroids (not for planetary moons and centers of body). There is no deflection of light for an observer at the Sun. With the option -noaberr (SEFLG_NOABERR), the Swiss Ephemeris gives astrometric heliocentric positions.
 
 Astrometric right ascension and declination (Horizons quantity 1: light-time, but no aberration and no deflection of light):
 

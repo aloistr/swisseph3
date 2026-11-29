@@ -4071,8 +4071,14 @@ static int app_pos_etc_sun(int32 iflag, char *serr)
    * 'annual' aberration of light   *
    **********************************/
   if (!(iflag & SEFLG_TRUEPOS) && !(iflag & SEFLG_NOABERR)) {
-		/* SEFLG_NOABERR is on, if SEFLG_HELCTR or SEFLG_BARYCTR */
-    swi_aberr_light(xx, xobs, iflag);
+		/* SEFLG_NOABERR is on, if SEFLG_BARYCTR; with SEFLG_HELCTR (the
+		 * heliocentric Earth, since 29-nov-2026) the observer is the
+		 * center of the Sun: aberration of its barycentric velocity,
+		 * not that of the Earth (would be 20.5") */
+    if (iflag & SEFLG_HELCTR)
+      swi_aberr_light(xx, psdp->x, iflag);
+    else
+      swi_aberr_light(xx, xobs, iflag);
   }
   if (!(iflag & SEFLG_SPEED))
     for (i = 3; i <= 5; i++)
@@ -6170,16 +6176,19 @@ static int32 plaus_iflag(int32 iflag, int32 ipl, double tjd, char *serr)
     iflag = iflag & ~(SEFLG_BARYCTR); 
   /* if heliocentric or barycentric bit, turn light deflection off.
    * Aberration is turned off too, except for heliocentric positions of
-   * the Moon (app_pos_etc_moon()) and the planets Mercury - Pluto
-   * (app_pos_etc_plan()): there the
+   * the Moon (app_pos_etc_moon()), the planets Mercury - Pluto, the Earth
+   * and the asteroids (app_pos_etc_plan()): there the
    * observer is the center of the Sun, and its velocity relative to the
    * solar system barycenter (up to ca. 15 m/s, i.e. ca. 0.01") causes an
-   * aberration. 
+   * aberration. (Earth and asteroids since 29-nov-2026, Dieter: "please
+   * do so"; planetary moons and centers of body not.)
    */
   if (iflag & (SEFLG_HELCTR|SEFLG_BARYCTR)) {
     iflag |= SEFLG_NOGDEFL; /*iflag |= SEFLG_TRUEPOS;*/
-    if (!((iflag & SEFLG_HELCTR) 
-        && (ipl == SE_MOON || (ipl >= SE_MERCURY && ipl <= SE_PLUTO))))
+    if (!((iflag & SEFLG_HELCTR)
+        && (ipl == SE_MOON || (ipl >= SE_MERCURY && ipl <= SE_PLUTO)
+          || ipl == SE_EARTH || (ipl >= SE_CHIRON && ipl <= SE_VESTA)
+          || ipl > SE_AST_OFFSET)))
       iflag |= SEFLG_NOABERR;
   }
   /* if no_precession bit is set, set also no_nutation bit */
