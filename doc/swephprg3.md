@@ -1701,7 +1701,7 @@ default ephemeris. The default ephemeris is defined in [swephexp.h]{.file}:
 ```
 
 If the data files of the compressed ephemeris are not found in the
-system, SE3 uses built-in data. The time range ist limited to 1000 CE --
+system, SE3 uses built-in data. The time range is limited to 1200 CE --
 2400 CE.
 
 (If the data files are missing, older versions SE2 or SE1 provide a
