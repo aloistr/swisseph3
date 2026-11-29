@@ -71,6 +71,9 @@
 #include "swephexp.h"
 #include "sweph.h"
 #include "swephlib.h"
+
+/* test mode for the heliacal functions (moved here from swephexp.h) */
+#define SIMULATE_VICTORVB 1
 #include <sys/stat.h>
 
 #define PLSV   0 /*if Planet, Lunar and Stellar Visibility formula is needed PLSV=1*/
@@ -113,7 +116,7 @@
 
 /* WGS84 ellipsoid constants
  * http://w3sli.wcape.gov.za/Surveys/Mapping/wgs84.htm*/
-#define Ra   6378136.6   /*'[m]*/
+#define Ra   6378137.0   /*'[m]*/ /* until 27-nov-2026: 6378136.6, not the WGS84 value */
 #define Rb   6356752.314 /*'[m]*/
 
 /* choices in Schaefer's model */
@@ -240,14 +243,6 @@ static double OpticFactor(double Bback, double kX, double *dobs, double JDNDaysU
      OpticTrans = 1;
      OpticDia = Pst;
   }
-#if 0 /*is done in default_heliacal_parameters()*/
-  if (OpticMag == 0) { /*OpticMagn=0 (undefined) using eye*/
-    OpticTrans = 1;
-    OpticDia = Pst;
-    Binocular = 1;
-    OpticMag = 1;
-  }
-#endif
   /* Schaefer, Astronomy and the limits of vision, Archaeoastronomy, 1993*/
   CIb = 0.7; /* color of background (from Ben Sugerman)*/
   CIi = 0.5; /* Color index for white (from Ben Sugerman), should be function of ObjectName*/
@@ -335,33 +330,6 @@ static int32 DeterObject(char *ObjectName)
   return -1;
 }
 
-#if 0
-int32 call_swe_calc(double tjd, int32 ipl, int32 iflag, double *x, char *serr) 
-{
-  int32 retval = OK, ipli, i;
-  double dtjd;
-  static TLS double tjdsv[3];
-  static TLS double xsv[3][6];
-  static TLS int32 iflagsv[3];
-  ipli = ipl;
-  if (ipli > SE_MOON) 
-    ipli = 2;
-  dtjd = tjd - tjdsv[ipli];
-  if (tjdsv[ipli] != 0 && iflag == iflagsv[ipli] && fabs(dtjd) < 5.0 / 1440.0) {
-    for (i = 0; i < 3; i++) 
-      x[i] = xsv[ipli][i] + dtjd * xsv[ipli][i+3];
-    for (i = 3; i < 6; i++) 
-      x[i] = xsv[ipli][i];
-  } else {
-    retval = swe_calc(tjd, ipl, iflag, x, serr);
-    tjdsv[ipli] = tjd;
-    iflagsv[ipli] = iflag;
-    for (i = 0; i < 6; i++) 
-      xsv[ipli][i] = x[i];
-  }
-  return retval;
-}
-#endif
 
 /* avoids problems with star name string that may be overwritten by 
    swe_fixstar() */
@@ -1126,30 +1094,6 @@ static int32 Magnitude(double JDNDaysUT, double *dgeo, char *ObjectName, int32 h
   return OK;
 }
 
-#if 0
-static int32 fast_magnitude(double tjd, double *dgeo, char *ObjectName, int32 helflag, double *dmag, char *serr)
-{
-  int32 retval = OK, ipl, ipli;
-  double dtjd;
-  static TLS double tjdsv[3];
-  static TLS double dmagsv[3];
-  static TLS int32 helflagsv[3];
-  ipl = DeterObject(ObjectName);
-  ipli = ipl;
-  if (ipli > SE_MOON) 
-    ipli = 2;
-  dtjd = tjd - tjdsv[ipli];
-  if (tjdsv[ipli] != 0 && helflag == helflagsv[ipli] && fabs(dtjd) < 5.0 / 1440.0) {
-    *dmag = dmagsv[ipli];
-  } else {
-    retval = Magnitude(tjd, dgeo, ObjectName, helflag, dmag, serr);
-    tjdsv[ipli] = tjd;
-    helflagsv[ipli] = helflag;
-    dmagsv[ipli] = *dmag;
-  }
-  return retval;
-}
-#endif
 
 /*###################################################################
 ' dist [km]
@@ -1434,11 +1378,6 @@ if ((0)) {
   fprintf(stderr, "CorrFactor2=%f\n", CorrFactor2);
 #endif
   /* Visual limiting magnitude of point source*/
-#if 0
-  if (SN <= 0.00000001)
-    SN = 0.00000001;
-  return -16.57 - 2.5 * (log(Th) / log10) - kX + 5.0 * (log(SN) / log10);*/
-#endif
   return -16.57 - 2.5 * (log(Th) / log10);
 }
 
@@ -2073,24 +2012,6 @@ output_heliacal_pheno:
   return OK;
 }
 
-#if 0
-int32 HeliacalJDut(double JDNDaysUTStart, double Age, double SN, double Lat, double Longitude, double HeightEye, double Temperature, double Pressure, double RH, double VR, char *ObjectName, int TypeEvent, char *AVkind, double *dret, char *serr)
-{
-  double dgeo[3], datm[4], dobs[6];
-  int32 helflag = SE_HELFLAG_HIGH_PRECISION;
-  helflag |= SE_HELFLAG_AVKIND_VR;
-  dgeo[0] = Longitude;
-  dgeo[1] = Lat;
-  dgeo[2] = HeightEye;
-  datm[0] = Pressure;
-  datm[1] = Temperature;
-  datm[2] = RH;
-  datm[3] = VR;
-  dobs[0] = Age;
-  dobs[1] = SN;
-  return swe_heliacal_ut(JDNDaysUTStart, dgeo, datm, dobs, ObjectName, TypeEvent, helflag, dret, serr);
-}
-#endif
 
 static double get_synodic_period(int Planet) 
 {
@@ -2320,17 +2241,6 @@ static int32 heliacal_ut_arc_vis(double JDNDaysUTStart, double *dgeo, double *da
 	if (AziS >= 360) AziS = AziS - 360;
 	AltS = xaz[1];
 	/* determine Moon's position */
-#if 0
-  double AltM, AziM;
-	if ((retval = swe_calc(tjd_tt, SE_MOON, iflag, x, serr)) == ERR)
-	  goto swe_heliacal_err;
-	xin[0] = x[0];
-	xin[1] = x[1];
-	swe_azalt(JDNarcvisUT, SE_EQU2HOR, dgeo, Pressure, Temperature, xin, xaz);
-	AziM = xaz[0] + 180;
-	if (AziM >= 360) AziM = AziM - 360;
-	AltM = xaz[1];
-#endif
 	/* determine object's position */
 	if (Planet != -1) {
 	  if ((retval = swe_calc(tjd_tt, Planet, iflag, x, serr)) == ERR)
@@ -2373,15 +2283,6 @@ static int32 heliacal_ut_arc_vis(double JDNDaysUTStart, double *dgeo, double *da
     sprintf(serr, "heliacal event not found within maxlength %f\n", maxlength);
     goto swe_heliacal_err;
   } 
-#if 0
-  if (helflag & SE_HELFLAG_AVKIND_VR) {
-    double darr[40];
-    if (swe_heliacal_pheno_ut(JDNarcvisUT, dgeo, datm, dobs, ObjectName, TypeEvent, helflag, darr, serr) != OK)
-      return ERR;
-    JDNarcvisUT = darr[13];
-    }
-  }
-#endif
   direct = TimeStepDefault / 24.0 / 60.0;
   if (DayStep < 0) direct = -direct;
   if (helflag & SE_HELFLAG_AVKIND_VR) {
@@ -2508,23 +2409,6 @@ static int32 get_asc_obl_diff(double tjd, int32 ipl, char *star, int32 iflag, do
   return OK;
 }
 
-#if 0
-static int32 get_asc_obl_diff_old(double tjd, int32 ipl, char *star, int32 iflag, double *dgeo, AS_BOOL desc_obl, double *dsunpl, char *serr)
-{
-  int32 retval = OK;
-  double aosun, aopl;
-  /* ascensio obliqua of sun */
-  retval = get_asc_obl(tjd, SE_SUN, "", iflag, dgeo, desc_obl, &aosun, serr);
-  if (retval != OK)
-    return retval;
-  /* ascensio obliqua of body */
-  retval = get_asc_obl(tjd, ipl, star, iflag, dgeo, desc_obl, &aopl, serr);
-  if (retval != OK)
-    return retval;
-  *dsunpl = swe_degnorm(aosun - aopl);
-  return OK;
-}
-#endif
 
 /* times of 
  * - superior and inferior conjunction (Mercury and Venus)
@@ -2738,7 +2622,6 @@ static int32 get_heliacal_day(double tjd, double *dgeo, double *datm, double *do
     retval = swe_vis_limit_mag(tret, dgeo, datm, dobs, ObjectName, helflag, darr, serr);
     if (retval == ERR)
       return ERR;
-#if 1
     /*  object has appeared above horizon: reduce daystep */
     if (retval_old == -2 && retval >= 0 && daystep > 1) {
       retval_old = retval;
@@ -2752,7 +2635,6 @@ static int32 get_heliacal_day(double tjd, double *dgeo, double *datm, double *do
       continue;
     }
     retval_old = retval;
-#endif
     /*  object below horizon: try next day */
     if (retval == -2)
       continue;
@@ -2945,11 +2827,7 @@ static int32 get_acronychal_day(double tjd, double *dgeo, double *datm, double *
     direct = 1;
   }
   dtret = 999;
-#if 0
-  while (fabs(dtret) > 0.5) {
-#else
   while (fabs(dtret) > 0.5 / 1440.0) {
-#endif
     tjd += 0.7 * direct;
     if (direct < 0) tjd -= 1;
     retval = my_rise_trans(tjd, ipl, ObjectName, is_rise_or_set, helflag, dgeo, datm, &tjd, serr);
@@ -2965,15 +2843,7 @@ static int32 get_acronychal_day(double tjd, double *dgeo, double *datm, double *
     if (retval == ERR) return ERR;
     retval = time_limit_invisible(tjd, dgeo, datm, dobs, ObjectName, helflag | SE_HELFLAG_VISLIM_NOMOON, direct, &tret, serr);
     if (retval == ERR) return ERR;
-#if 0
-    if (azalt_cart(tret_dark, dgeo, datm, ObjectName, helflag, darr, serr) == ERR)
-      return ERR;
-    if (azalt_cart(tret, dgeo, datm, ObjectName, helflag, darr+6, serr) == ERR)
-      return ERR;
-    dtret = acos(swi_dot_prod_unit(darr+3, darr+9)) / DEGTORAD;
-#else
     dtret = fabs(tret - tret_dark);
-#endif
   }
   if (azalt_cart(tret, dgeo, datm, "sun", helflag, darr, serr) == ERR)
     return ERR;
@@ -3174,7 +3044,6 @@ static int32 moon_event_vis_lim(double tjdstart, double *dgeo, double *datm, dou
   retval = time_limit_invisible(dret[1], dgeo, datm, dobs, ObjectName, helflag, direct, &tjd, serr);
   dret[0] = tjd;
   if (retval == ERR) goto moon_event_err;
-#if 1
   /* if the moon is visible before sunset, we return sunset as start time */
   if (TypeEvent == 3) {
     if ((retval = my_rise_trans(tjd, SE_SUN, "", SE_CALC_SET, helflag, dgeo, datm, &trise, serr)) == ERR)
@@ -3194,7 +3063,6 @@ static int32 moon_event_vis_lim(double tjdstart, double *dgeo, double *datm, dou
       /*strcpy(serr, "end time given is sunrise, but moon is observable after that");*/
     }
   }
-#endif
   /* correct order of the three times: */
   if (TypeEvent == 4) {
     tjd = dret[0];

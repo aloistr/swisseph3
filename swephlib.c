@@ -645,14 +645,6 @@ static void pre_pequ(double tjd, double *veq)
     veq[2] = 0;
 }
 
-#if 0
-static void swi_cross_prod(double *a, double *b, double *x)
-{
-  x[0] = a[1] * b[2] - a[2] * b[1];
-  x[1] = a[2] * b[0] - a[0] * b[2];
-  x[2] = a[0] * b[1] - a[1] * b[0];
-}
-#endif
 
 /* precession matrix */
 static void pre_pmat(double tjd, double *rp)
@@ -1100,51 +1092,6 @@ static int precess_1(double *R, double J, int direction, int prec_method)
     Z =  ((((((-0.00000000013*T - 0.0000003040)*T - 0.000005708)*T + 0.01801752)*T + 0.3023262)*T + 2306.080472)*T + 2.72767)*DEGTORAD/3600;
     z =  ((((((-0.00000000005*T - 0.0000002486)*T - 0.000028276)*T + 0.01826676)*T + 1.0956768)*T + 2306.076070)*T - 2.72767)*DEGTORAD/3600;
     TH = ((((((0.000000000009*T + 0.00000000036)*T -0.0000001127)*T - 0.000007291)*T - 0.04182364)*T - 0.4266980)*T + 2004.190936)*T*DEGTORAD/3600;
-#if 0
-  } else if (prec_method == SEMOD_PREC_NEWCOMB) {
-    double t1 = (J2000 - 2415020.3135) / 36524.2199;
-    double T = (J - J2000) / 36524.2199;
-    double T2 = T * T; double T3 = T2 * T;
-    Z = (2304.250 + 1.396 * t1) * T + 0.302 * T2 + 0.0179 * T3;
-    z = (2304.250 + 1.396 * t1) * T + 1.093 * T2 + 0.0192 * T3;
-    TH =(2004.682 - 0.853 * t1) * T - 0.426 * T2 - 0.0416 * T3;
-    Z *= (DEGTORAD/3600.0);
-    z *= (DEGTORAD/3600.0);
-    TH *= (DEGTORAD/3600.0);
-#endif
-#if 0
-  // from Newcomb, "Compendium" (1906), pp. 245f., relative to 1850
-/* } else if (prec_method == SEMOD_PREC_NEWCOMB) {
-    double cties = 36524.2198782; // trop. centuries
-    double T = (J - B1850) / cties;
-    double T2 = T * T; double T3 = T2 * T;
-    double Z1 = 2303.56;
-    Z = 2303.56 * T + 0.3023 * T2 + 0.018 * T3;
-    z = 2303.55 * T + 1.094 * T2 + 0.018 * T3;
-    TH = 2005.11 * T - 0.43 * T2 - 0.041 * T3;
-    Z *= (DEGTORAD/3600.0);
-    z *= (DEGTORAD/3600.0);
-    TH *= (DEGTORAD/3600.0);
-*/
-#endif
-#if 0
-  // Newcomb from Expl. supp. 61 pg. 38 
-  // "Andoyar (Woolard and Clemence) expressions":
-  } else if (prec_method == SEMOD_PREC_NEWCOMB) {
-    double mills = 365242.198782; // trop. millennia
-    double t1 = (J2000 - B1850) / mills;
-    double t2 = (J - B1850) / mills;
-    double T = t2 - t1;
-    double T2 = T * T; double T3 = T2 * T;
-    double Z1 = 23035.545 + 139.720 * t1 + 0.060 * t1 * t1;
-    Z = Z1 * T + (30.240 - 0.270 * t1) * T2 + 17.995 * T3;
-    z = Z1 * T + (109.480 - 0.390 * t1) * T2 + 18.325 * T3;
-    TH = (20051.12 - 85.29 * t1 - 0.37 * t1 * t1) * T + (-42.65 - 0.37 * t1) * T2 - 41.80 * T3;
-    Z *= (DEGTORAD/3600.0);
-    z *= (DEGTORAD/3600.0);
-    TH *= (DEGTORAD/3600.0);
-#endif
-#if 1
   // Newcomb according to Kinoshita 1975, very close to ExplSuppl/Andoyer;
   // one additional digit.
   } else if (prec_method == SEMOD_PREC_NEWCOMB) {
@@ -1160,23 +1107,6 @@ static int precess_1(double *R, double J, int direction, int prec_method)
     Z *= (DEGTORAD/3600.0);
     z *= (DEGTORAD/3600.0);
     TH *= (DEGTORAD/3600.0);
-#endif
-#if 0
-  // from Lieske, "Expressions for the Precession Quantities..." (1967), p. 20
-  } else if (prec_method == SEMOD_PREC_NEWCOMB) {
-    double cties = 36524.2198782; // trop. centuries
-    double t1 = (J2000 - J1900) / cties;
-    double t2 = (J - J1900) / cties;
-    double T = t2 - t1;
-    double T2 = T * T; double T3 = T2 * T;
-    double Z1 = 2304.253 + 1.3972 * t1 + 0.000125 * t1 * t1;
-    Z = Z1 * T + (0.3023 - 0.000211 * t1) * T2 + 0.0180 * T3;
-    z = Z1 * T + (1.0949 - 0.00046 * t1) * T2 + 0.0183 * T3;
-    TH = (2004.684 - 0.8532 * t1 - 0.000317 * t1 * t1) * T + (-0.4266 - 0.00032 * t1) * T2 - 0.0418 * T3;
-    Z *= (DEGTORAD/3600.0);
-    z *= (DEGTORAD/3600.0);
-    TH *= (DEGTORAD/3600.0);
-#endif
   } else {
     return 0;
   }
@@ -1515,43 +1445,32 @@ int swi_precess(double *R, double J, int32 iflag, int direction )
 
 /* influence of precession on speed 
  * xx		position and speed of planet in equatorial cartesian
- *		coordinates */
+ *		coordinates; the position has already been precessed with
+ *		swi_precess(xx, t, iflag, direction), the speed not yet.
+ * The speed vector is rotated like the position, and the rate of the
+ * rotation is added. The rate is derived from the precession at t - 1 and
+ * t + 1 day; it fits every precession model (also the blend of
+ * SEMOD_PREC_VONDRAK_OWEN) and contains the motion of the ecliptic.
+ * (Until Nov. 2026: rate of the precession in longitude only, Vondrak 2011
+ * also where the positions used Owen 1990; up to 4e-7 deg/day.) */
 void swi_precess_speed(double *xx, double t, int32 iflag, int direction) 
 {
-  struct epsilon *oe;
-  double fac, dpre, dpre2;
-  double tprec = (t - J2000) / 36525.0;
-  int prec_model = swed.astro_models[SE_MODEL_PREC_LONGTERM];
-  if (prec_model == 0) prec_model = SEMOD_PREC_DEFAULT;
-  if (direction == J2000_TO_J) {
-    fac = 1;
-    oe = &swed.oec;
-  } else {
-    fac = -1;
-    oe = &swed.oec2000;
-  }
-  /* first correct rotation.
-   * this costs some sines and cosines, but neglect might
-   * involve an error > 1"/day */
-  swi_precess(xx+3, t, iflag, direction); 
-  /* then add 0.137"/day */
-  swi_coortrf2(xx, xx, oe->seps, oe->ceps);
-  swi_coortrf2(xx+3, xx+3, oe->seps, oe->ceps);
-  swi_cartpol_sp(xx, xx);
-if (1) {
-  if (prec_model == SEMOD_PREC_VONDRAK_2011 ||
-     (prec_model == SEMOD_PREC_VONDRAK_OWEN /* && t >= J0000 && t <= J4000 */)) {
-    swi_ldp_peps(t, &dpre, NULL);
-    swi_ldp_peps(t + 1, &dpre2, NULL);
-    xx[3] += (dpre2 - dpre) * fac;
-  } else {
-    xx[3] += (50.290966 + 0.0222226 * tprec) / 3600 / 365.25 * DEGTORAD * fac;
-			/* formula from Montenbruck, German 1994, p. 18 */
-  }
-}
-  swi_polcart_sp(xx, xx);
-  swi_coortrf2(xx, xx, -oe->seps, oe->ceps);
-  swi_coortrf2(xx+3, xx+3, -oe->seps, oe->ceps);
+  double x0[3], xp[3], xm[3], dt = 1.0;
+  int i;
+  int back = (direction == J2000_TO_J) ? J_TO_J2000 : J2000_TO_J;
+  /* rotation of the speed vector */
+  swi_precess(xx+3, t, iflag, direction);
+  /* the position in the frame before the precession */
+  for (i = 0; i <= 2; i++)
+    x0[i] = xx[i];
+  swi_precess(x0, t, iflag, back);
+  /* rate of the rotation */
+  for (i = 0; i <= 2; i++)
+    xp[i] = xm[i] = x0[i];
+  swi_precess(xp, t + dt, iflag, direction);
+  swi_precess(xm, t - dt, iflag, direction);
+  for (i = 0; i <= 2; i++)
+    xx[3+i] += (xp[i] - xm[i]) / (2 * dt);
 }
 
 /* Nutation in longitude and obliquity
@@ -1719,7 +1638,6 @@ static const short nt[] = {
  2, 0, 0, 2, 0,     1,  0,    0,  0,
  0, 0, 2, 4, 2,    -1,  0,    0,  0,
  0, 1, 0, 1, 0,     1,  0,    0,  0,
-#if 1
 /*#if NUT_CORR_1987  switch is handled in function calc_nutation_iau1980() */
 /* corrections to IAU 1980 nutation series by Herring 1987
  *             in 0.00001" !!!
@@ -1733,7 +1651,6 @@ static const short nt[] = {
  102, 1, 0, 0, 0,  61, 0, -24, 0,
  102, 0, 2,-2, 2,-118, 0, -47, 0,
 /*#endif*/
-#endif
  ENDMARK,
 };
 
@@ -2053,7 +1970,6 @@ static int calc_nutation_iau2000ab(double J, double *nutlo)
     }
     nutlo[0] += dpsi * O1MAS2DEG;
     nutlo[1] += deps * O1MAS2DEG;
-#if 1
     /* changes required by adoption of P03 precession 
      * according to Capitaine et al. A & A 412, 366 (2005) = IAU 2006 */
     dpsi = -8.1 * sin(OM) - 0.6 * sin(2 * F - 2 * D + 2 * OM);
@@ -2061,7 +1977,6 @@ static int calc_nutation_iau2000ab(double J, double *nutlo)
     deps = T * (-25.6 * cos(OM) - 1.6 * cos(2 * F - 2 * D + 2 * OM));
     nutlo[0] += dpsi / (3600.0 * 1000000.0);
     nutlo[1] += deps / (3600.0 * 1000000.0);
-#endif
   }
   nutlo[0] *= DEGTORAD;
   nutlo[1] *= DEGTORAD;
@@ -2164,9 +2079,6 @@ static double bessel(double *v, int n, double t)
     d[i] = d[i+1] - d[i];
   B = 0.25 * p * (p - 1.0);
   ans += B * (d[1] + d[2]);
-#if DEMO
-  printf("B %.4lf, ans %.4lf\n", B, ans);
-#endif
   if (iy + 2 >= n)
     goto done;
   /* Compute third differences */
@@ -2174,9 +2086,6 @@ static double bessel(double *v, int n, double t)
     d[i] = d[i + 1] - d[i];
   B = 2.0 * B / 3.0;
   ans += (p - 0.5) * B * d[1];
-#if DEMO
-  printf("B %.4lf, ans %.4lf\n", B * (p - 0.5), ans);
-#endif
   if ((iy - 2 < 0) || (iy + 3 > n))
     goto done;
   /* Compute fourth differences */
@@ -2184,9 +2093,6 @@ static double bessel(double *v, int n, double t)
     d[i] = d[i + 1] - d[i];
   B = 0.125 * B * (p + 1.0) * (p - 2.0);
   ans += B * (d[0] + d[1]);
-#if DEMO
-  printf("B %.4lf, ans %.4lf\n", B, ans);
-#endif
 done:
   return ans;
 }
@@ -2217,9 +2123,6 @@ static int calc_nutation(double J, int32 iflag, double *nutlo)
       deps = bessel(swed.deps, n + 1, J2 - swed.eop_tjd_beg);
       nutlo[0] += dpsi / 3600.0 * DEGTORAD;
       nutlo[1] += deps / 3600.0 * DEGTORAD;
-#if 0
-      printf("tjd=%f, dpsi=%f, deps=%f\n", J, dpsi * 1000, deps * 1000);
-#endif
     } else {
       nutlo[0] += DPSI_IAU1980_TJD0 / 3600.0 * DEGTORAD;
       nutlo[1] += DEPS_IAU1980_TJD0 / 3600.0 * DEGTORAD;
@@ -2329,13 +2232,6 @@ static void swi_approx_jplhor(double *x, double tjd, int32 iflag, AS_BOOL backwa
 /* GCRS to J2000 */
 void swi_bias(double *x, double tjd, int32 iflag, AS_BOOL backward)
 {
-#if 0
-  double DAS2R = 1.0 / 3600.0 * DEGTORAD;
-  double dpsi_bias = -0.041775 * DAS2R;
-  double deps_bias = -0.0068192 * DAS2R;
-  double dra0 = -0.0146 * DAS2R;
-  double deps2000 = 84381.448 * DAS2R; 
-#endif
   double xx[6], rb[3][3];
   int i;
   int bias_model = swed.astro_models[SE_MODEL_BIAS];
@@ -2374,17 +2270,6 @@ void swi_bias(double *x, double tjd, int32 iflag, AS_BOOL backward)
     rb[2][2] = +0.9999999999999962;
   }
 /*#endif*/
-#if 0
-rb[0][0] = +0.9999999999999968;
-rb[1][0] = +0.0000000000000000;
-rb[2][0] = +0.0000000805621715;
-rb[0][1] = -0.0000000000000027;
-rb[1][1] = +0.9999999999999994;
-rb[2][1] = +0.0000000330604145;
-rb[0][2] = -0.0000000805621715;
-rb[1][2] = -0.0000000330604145;
-rb[2][2] = +0.9999999999999962; 
-#endif
   if (backward) {
     swi_approx_jplhor(x, tjd, iflag, TRUE);
     for (i = 0; i <= 2; i++) {
@@ -2416,12 +2301,6 @@ rb[2][2] = +0.9999999999999962;
 /* GCRS to FK5 */
 void swi_icrs2fk5(double *x, int32 iflag, AS_BOOL backward)
 {
-#if 0
-  double DAS2R = 1.0 / 3600.0 * DEGTORAD;
-  double dra0 = -0.0229 * DAS2R;
-  double dxi0 =  0.0091 * DAS2R;
-  double det0 = -0.0199 * DAS2R;
-#endif
   double xx[6], rb[3][3];
   int i;
   rb[0][0] = +0.9999999999999928;
@@ -2618,11 +2497,12 @@ static TLS double dt[TABSIZ_SPACE] = {
 /* 2010.0 - 2019.0 */
 66.0699, 66.3246, 66.6030, 66.9069, 67.2810, 67.6439, 68.1024, 68.5927, 68.9676, 69.2202,
 /* recent values (from https://maia.usno.navy.mil/ser7/deltat.data): */
-/* 2020.0 - 2025.0        */
-69.3612, 69.3594, 69.2945, 69.2093, 69.1752, 69.1377, 
-/* extrapolated values, preliminary (from https://maia.usno.navy.mil/ser7/deltat.preds): 
- * 2026.0 - 2029.0 */
-                                                       69.05,   69.14,   69.34,  69.63,
+/* 2020.0 - 2026.0        */
+69.3612, 69.3594, 69.2945, 69.2039, 69.1752, 69.1377, 69.1099,
+/* extrapolated values, preliminary (from https://maia.usno.navy.mil/ser7/deltat.preds,
+ * last updated in 2022): 
+ * 2027.0 - 2029.0 */
+                                                                69.14,   69.34,  69.63,
 /* 2030.0 - 2033.0 */
 69.97,   70.32,   70.62,   70.98,
 };
@@ -2674,7 +2554,6 @@ static const short dt97[TAB97_SIZ] = {
  * If iflag = -1, then the default tidal acceleration is ussed (i.e.
  * that of DE441).
  */
-#define DEMO 0
 static int32 calc_deltat(double tjd, int32 iflag, double *deltat, char *serr)
 {
   double ans = 0;
@@ -2904,9 +2783,6 @@ static double deltat_aa(double tjd, double tid_acc)
       d[i] = d[i+1] - d[i];
     B = 0.25*p*(p-1.0);
     ans += B*(d[1] + d[2]);
-#if DEMO
-    printf( "B %.4lf, ans %.4lf\n", B, ans );
-#endif
     if( iy+2 >= tabsiz )
       goto done;
     /* Compute third differences */
@@ -2914,9 +2790,6 @@ static double deltat_aa(double tjd, double tid_acc)
       d[i] = d[i+1] - d[i];
     B = 2.0*B/3.0;
     ans += (p-0.5)*B*d[1];
-#if DEMO
-    printf( "B %.4lf, ans %.4lf\n", B*(p-0.5), ans );
-#endif
     if( (iy-2 < 0) || (iy+3 > tabsiz) )
       goto done;
     /* Compute fourth differences */
@@ -2924,9 +2797,6 @@ static double deltat_aa(double tjd, double tid_acc)
       d[i] = d[i+1] - d[i];
     B = 0.125*B*(p+1.0)*(p-2.0);
     ans += B*(d[0] + d[1]);
-#if DEMO
-    printf( "B %.4lf, ans %.4lf\n", B, ans );
-#endif
     done:
     ans = adjust_for_tidacc(ans, Y, tid_acc, SE_TIDAL_26, FALSE);
     return ans / 86400.0;
@@ -3083,7 +2953,6 @@ static double deltat_stephenson_morrison_2004_1600(double tjd, double tid_acc)
 #define NDTCF20 58 
 double dtcf20[NDTCF20][6] =
 {
-#if 1
 /*1*/ {1458077.5, 1684532.5, 20371.848, -9999.586, 776.247, 409.160}, /* years -720 to -100 */
 /*2*/ {1684532.5, 1867157.5, 11557.668, -5822.270, 1303.151, -503.433}, /* years -100 to 400 */
 /*3*/ {1867157.5, 2086307.5, 6535.116, -5671.519, -298.291, 1085.087}, /* years 400 to 1000 */
@@ -3142,8 +3011,6 @@ double dtcf20[NDTCF20][6] =
 /*56*/ {2455197.5, 2456293.5, 66.061, 0.839, -0.109, 0.128}, /* years 2010 to 2013 */
 /*57*/ {2456293.5, 2457388.5, 66.920, 1.007, 0.277, -0.095}, /* years 2013 to 2016 */
 /*58*/ {2457388.5, 2458484.5, 68.109, 1.277, -0.007, -0.139}, /* years 2016 to 2019 */
-#else
-#endif
 };
 static double deltat_stephenson_etc_2020(double tjd, double tid_acc)
 {
@@ -3165,18 +3032,15 @@ static double deltat_stephenson_etc_2020(double tjd, double tid_acc)
   if (irec >= 0) {
     t = (tjd - dtcf20[irec][0]) / (dtcf20[irec][1] - dtcf20[irec][0]);
     dt = dtcf20[irec][2] + dtcf20[irec][3] * t + dtcf20[irec][4] * t * t + dtcf20[irec][5] * t * t * t;
-#if 0 // can be used to find the correction to make curve continuous in 720
-    double t2 = (dyear - 1825) / 100.0;
-    double dt2 = 65 + 31.351922682 * t2 * t2;
-    printf("dt2-dt= %.7f - %.7f = %.7f\n", dt2, dt, dt2-dt);
-#endif
   // for earlier epochs, use long term parabola
   } else if (iyear < -720) {
-    t = (dyear - 1825) / 100.0;
     // formula used by horizons according to Horizons manual: 
     // https://ssd.jpl.nasa.gov/horizons/manual.html#frames
-    dt = 65 + 31.351922682 * t * t; 
-    dt += 0.6754326; // to make curve continous on 1 Jan -720 (D. Koch)
+    // T = Julian centuries since 1825 Jan 1.0 (JD 2387627.5), as in Horizons;
+    // agrees with Horizons within 0.001 s and meets the curve above at -720
+    // within 0.001 s (A. Treindl, D. Koch, 25 Nov 2026)
+    t = (tjd - 2387627.5) / 36525.0;
+    dt = 65.62 + 31.351922682 * t * t;
   // future
   // we never come into this bracket; future is handled in function deltat_aa().
   } else {
@@ -3420,20 +3284,12 @@ return tabsiz;
 static double adjust_for_tidacc(double ans, double Y, double tid_acc, double tid_acc0, AS_BOOL adjust_after_1955)
 {
   double B;
-#if 0 
-  // simplified AA version, up to SE 2.10.3
-  if( Y < 1955.0 || adjust_after_1955) {
-    B = (Y - 1955.0);
-    ans += -0.000091 * (tid_acc - tid_acc0) * B * B;
-  }
-#else 
   // correct version, from SE 3.0 and SE 2.10.4 on, according to
   // https://webspace.science.uu.nl/~gent0113/deltat/deltat_modern.htm
   if (Y < 1955.5 || adjust_after_1955) {
     B = (Y - 1955.5);
     ans += -0.000091072 * (tid_acc - tid_acc0) * B * B;
   }
-#endif
   return ans;
 }
 
@@ -3544,16 +3400,15 @@ int32 swi_set_tid_acc(double tjd_ut, int32 iflag, int32 denum, char *serr)
  * sidereal time is derived.
  * The algoritm provides exact agreement for epoch 1 Jan. 2003 with the 
  * definition of sidereal time as given in the IERS Convention 2010.
+ * deltat = Delta T in days at tjd_ut.
  */
-/*#define SIDT_LTERM   TRUE
-#if SIDT_LTERM*/
-static double sidtime_long_term(double tjd_ut, double eps, double nut)
+static double sidtime_long_term(double tjd_ut, double deltat, double eps, double nut)
 {
   double tsid = 0, tjd_et;
   double dlon, xs[6], xobl[6], dhour, nutlo[2];
   double dlt = AUNIT / CLIGHT / 86400.0;
   double t, t2, t3;
-  tjd_et = tjd_ut + swe_deltat_ex(tjd_ut, -1, NULL);
+  tjd_et = tjd_ut + deltat;
   t = (tjd_et - J2000) / 365250.0;
   t2 = t * t; t3 = t * t2;
   /* mean longitude of earth J2000 */
@@ -3724,14 +3579,58 @@ static double sidtime_non_polynomial_part(double tt)
 /* sidtime_long_term() is not used between the following two dates */
 #define SIDT_LTERM_T0  2396758.5  /* 1 Jan 1850  */
 #define SIDT_LTERM_T1  2469807.5  /* 1 Jan 2050  */
-#define SIDT_LTERM_OFS0   (0.000378172 / 15.0)
-#define SIDT_LTERM_OFS1   (0.001385646 / 15.0)
+
+/* mean sidereal time in hours, ERA-based expression for Greenwich Sidereal
+ * Time based on the IAU 2006 precession (IERS Conventions 2010), without
+ * the equation of the equinoxes; deltat = Delta T in days at tjd */
+static double sidtime_iers_mean(double tjd, double deltat)
+{
+  double jdrel = tjd - J2000;
+  double tt = (tjd + deltat - J2000) / 36525.0;
+  double gmst = swe_degnorm((0.7790572732640 + 1.00273781191135448 * jdrel) * 360);
+  gmst += (0.014506 + tt * (4612.156534 +  tt * (1.3915817 + tt * (-0.00000044 + tt * (-0.000029956 + tt * -0.0000000368))))) / 3600.0;
+  gmst = swe_degnorm(gmst + sidtime_non_polynomial_part(tt));
+  return gmst / 15.0;
+}
+
+/* Offset of sidtime_long_term() from the IERS expression at 1 Jan 1850
+ * (i = 0) or 1 Jan 2050 (i = 1). It is subtracted before 1850 and after 2050,
+ * so that sidereal time is continuous at these dates. sidtime_long_term()
+ * takes the mean Sun at TT and changes by 0.0027 s per second of Delta T;
+ * therefore the offset is computed with the Delta T of the current model at
+ * that date (not with a user-defined Delta T, which would shift sidereal
+ * time far from these dates) and the current precession model. (Until
+ * Nov. 2026 constants 0.000378172 / 15 and 0.001385646 / 15 hours, which fit
+ * Delta T 6.9 s at 1850 and 121 s at 2050; with the Delta T of SE 2.10.04
+ * sidereal time jumped by 0.007 s at 1850 and 0.125 s at 2050.) */
+static double sidt_lterm_offset(int i)
+{
+  static TLS double dt_save[2] = {-1e10, -1e10}, ofs_save[2];
+  static TLS int prec_save[2] = {-1, -1}, prec_short_save[2] = {-1, -1};
+  double tjd = (i == 0) ? SIDT_LTERM_T0 : SIDT_LTERM_T1;
+  double dt, d;
+  int prec = swed.astro_models[SE_MODEL_PREC_LONGTERM];
+  int prec_short = swed.astro_models[SE_MODEL_PREC_SHORTTERM];
+  calc_deltat(tjd, -1, &dt, NULL);
+  if (dt != dt_save[i] || prec != prec_save[i] || prec_short != prec_short_save[i]) {
+    /* mean sidereal time: eps != 0 and nut = 0 */
+    d = sidtime_long_term(tjd, dt, 1, 0) - sidtime_iers_mean(tjd, dt);
+    if (d > 12) d -= 24;
+    if (d < -12) d += 24;
+    ofs_save[i] = d;
+    dt_save[i] = dt;
+    prec_save[i] = prec;
+    prec_short_save[i] = prec_short;
+  }
+  return ofs_save[i];
+}
+
 double CALL_CONV swe_sidtime0(double tjd, double eps, double nut)
 {
   double jd0;    	/* Julian day at midnight Universal Time */
   double secs;   	/* Time of day, UT seconds since UT midnight */
-  double eqeq, jd, tu, tt, msday, jdrel;
-  double gmst, dadd;
+  double eqeq, jd, tu, tt, msday;
+  double gmst;
   int prec_model_short = swed.astro_models[SE_MODEL_PREC_SHORTTERM];
   int sidt_model = swed.astro_models[SE_MODEL_SIDT];
   if (prec_model_short == 0) prec_model_short = SEMOD_PREC_DEFAULT_SHORT;
@@ -3739,11 +3638,11 @@ double CALL_CONV swe_sidtime0(double tjd, double eps, double nut)
   swi_init_swed_if_start();
   if (sidt_model == SEMOD_SIDT_LONGTERM) {
     if (tjd <= SIDT_LTERM_T0 || tjd >= SIDT_LTERM_T1) {
-      gmst = sidtime_long_term(tjd, eps, nut);
+      gmst = sidtime_long_term(tjd, swe_deltat_ex(tjd, -1, NULL), eps, nut);
       if (tjd <= SIDT_LTERM_T0)
-	gmst -= SIDT_LTERM_OFS0;
+	gmst -= sidt_lterm_offset(0);
       else if (tjd >= SIDT_LTERM_T1)
-	gmst -= SIDT_LTERM_OFS1;
+	gmst -= sidt_lterm_offset(1);
       if (gmst >= 24) gmst -= 24;
       if (gmst < 0) gmst += 24;
       goto sidtime_done;
@@ -3765,14 +3664,7 @@ double CALL_CONV swe_sidtime0(double tjd, double eps, double nut)
   if (sidt_model == SEMOD_SIDT_IERS_CONV_2010 || sidt_model == SEMOD_SIDT_LONGTERM) {
     /*  ERA-based expression for Greenwich Sidereal Time (GST) based 
      *  on the IAU 2006 precession */
-    jdrel = tjd - J2000;
-    tt = (tjd + swe_deltat_ex(tjd, -1, NULL) - J2000) / 36525.0;
-    gmst = swe_degnorm((0.7790572732640 + 1.00273781191135448 * jdrel) * 360);
-    gmst += (0.014506 + tt * (4612.156534 +  tt * (1.3915817 + tt * (-0.00000044 + tt * (-0.000029956 + tt * -0.0000000368))))) / 3600.0;
-    dadd = sidtime_non_polynomial_part(tt);
-    gmst = swe_degnorm(gmst + dadd);
-    /*printf("gmst iers=%f \n", gmst);*/
-    gmst = gmst / 15.0 * 3600.0;
+    gmst = sidtime_iers_mean(tjd, swe_deltat_ex(tjd, -1, NULL)) * 3600.0;
   /* sidt_model == SEMOD_SIDT_IAU_2006, older standards according to precession model */
   } else if (sidt_model == SEMOD_SIDT_IAU_2006) {
     tt = (jd0 + swe_deltat_ex(jd0, -1, NULL) - J2000)/36525.0; /* TT in centuries after J2000 */
@@ -3817,6 +3709,11 @@ void CALL_CONV swe_set_interpolate_nut(AS_BOOL do_interpolate)
   swed.interpol.nut_deps0 = 0;
   swed.interpol.nut_deps1 = 0;
   swed.interpol.nut_deps2 = 0;
+  /* nutation and positions computed with the other setting must not be
+   * reused (until Nov. 2026 a cached position of the same date was) */
+  swed.nut.tnut = 0;
+  swed.nutv.tnut = 0;
+  swi_force_app_pos_etc();
 }
 
 /* sidereal time, without eps and nut as parameters.
@@ -3924,10 +3821,6 @@ void swi_gen_filename(double tjd, int ipli, char *fname)
     sprintf(fname + strlen(fname), "%02d.%s", icty_abs, SE3_FILE_SUFFIX);
   else 
     sprintf(fname + strlen(fname), "%02d.%s", icty_abs, SE1_FILE_SUFFIX);
-#if 0
-  printf("fname  %s\n", fname); 
-  fflush(stdout);
-#endif
 }
 
 /**************************************************************
@@ -4108,7 +4001,16 @@ char *CALL_CONV swe_cs2timestr(CSEC t, int sep, AS_BOOL suppressZero, char *a)
   centisec h,m,s;
   strcpy (a, "        ");
   a[2] = a [5] = sep;
-  t = ((t + 50) / 100) % (24L *3600L); /* round to seconds */
+  /* round to seconds; times < 0 wrap into 0 .. 24h like times >= 24h
+   * (until 26-nov-2026 they gave non-digit characters) */
+  t += 50;
+  if (t % 100 < 0)
+    t = t / 100 - 1;
+  else
+    t = t / 100;
+  t %= 24L * 3600L;
+  if (t < 0)
+    t += 24L * 3600L;
   s = t % 60L;
   m = (t / 60) % 60L;
   h = t / 3600 % 100L;
@@ -4159,8 +4061,28 @@ char *CALL_CONV swe_cs2degstr(CSEC t, char *a)
   /* does  suppress leading zeros in degrees */
 {
   /* char a[9];	 must be initialized at each call */
-  centisec h,m,s;
-  t = t  / 100 % (30L*3600L); /* truncate to seconds */
+  centisec h,m,s,tr;
+  /* round to seconds, like swe_cs2timestr() and swe_cs2lonlatstr(); a
+   * value below a multiple of 30 degrees is never rounded up to it (to the
+   * next sign), like in swe_csroundsec(): 29°59'59.50 -> 29°59'59, not
+   * 0°00'00 (until 26-nov-2026 the seconds were truncated).
+   * Degrees within the sign (0 .. 30); values < 0 wrap like values >= 30
+   * degrees, e.g. -1 degree -> 29°00'00 (until 26-nov-2026 they gave
+   * e.g. "-23°-59'-59"). */
+  tr = t + 50;
+  if (tr % 100 < 0)
+    tr = tr / 100 - 1;
+  else
+    tr = tr / 100;
+  if (tr % (30L * 3600L) == 0 && tr * 100 > t) {
+    if (t % 100 < 0)
+      tr = t / 100 - 1;
+    else
+      tr = t / 100;
+  }
+  t = tr % (30L * 3600L);
+  if (t < 0)
+    t += 30L * 3600L;
   s = t % 60L;
   m = t / 60 % 60L;
   h = t / 3600 % 100L;	/* only 0..99 degrees */ 
@@ -4432,11 +4354,23 @@ S4 SEMOD_SIDT_LONGTERM
 # define AMODELS_SE_2_06    "5,9,9,4,3,0,0,4"
 # define AMODELS_SE_2_1004  "6,9,9,4,3,0,0,4"
 # define AMODELS_SE_3_00    "6,12,12,4,3,0,0,4"
+/* the models of versions before 2.00 come with a tidal acceleration; a later
+ * call for another version sets it back to automatic (until 27-nov-2026 it
+ * remained, e.g. Delta T in -3000 246 s off after "SE1.80" and "") */
+static TLS AS_BOOL tid_acc_by_astro_models = FALSE;
+
 void CALL_CONV swe_set_astro_models(char *samod, int32 iflag)
 {
-  double dversion;
+  double dversion, tid_before;
   char s[30], *sp;
+  AS_BOOL manual_before;
   swi_init_swed_if_start();
+  if (tid_acc_by_astro_models) {
+    swe_set_tid_acc(SE_TIDAL_AUTOMATIC);
+    tid_acc_by_astro_models = FALSE;
+  }
+  manual_before = swed.is_tid_acc_manual;
+  tid_before = swed.tid_acc;
   if (*samod != '\0' && isdigit((int) *samod)) {
     set_astro_models(samod);
   } else if (*samod == '\0' || strncmp(samod, "SE", 2) == 0) {
@@ -4485,7 +4419,17 @@ void CALL_CONV swe_set_astro_models(char *samod, int32 iflag)
       set_astro_models(AMODELS_SE_1_00);
       swe_set_tid_acc(-25.7376);
     }
+    if (swed.is_tid_acc_manual && (!manual_before || swed.tid_acc != tid_before))
+      tid_acc_by_astro_models = TRUE;
   }
+  /* obliquity, nutation and positions computed with the previous models
+   * must not be reused (until Nov. 2026 they were, e.g. the obliquity of
+   * J2000 for all dates) */
+  swed.oec.teps = 0;
+  swed.oec2000.teps = 0;
+  swed.nut.tnut = 0;
+  swed.nutv.tnut = 0;
+  swi_force_app_pos_etc();
 }
 
 /* function for inhouse testing only */
@@ -4705,8 +4649,8 @@ void CALL_CONV swe_get_astro_models(char *samod, char *sdet, int32 iflag)
   }
   /*if (samod != NULL) 
     strcpy(samod, samod0);*/
-  *sdet = '\0';
   if (sdet != NULL) {
+    *sdet = '\0';
     /* JPL ephemeris number and tidal acceleration used with it */
     sprintf(sdet + strlen(sdet), "JPL eph. %d; tidal acc. Moon used by SE: %.4f\n", 
       swi_get_denum(SEI_SUN, iflag), swe_get_tid_acc());
@@ -4744,7 +4688,10 @@ void CALL_CONV swe_get_astro_models(char *samod, char *sdet, int32 iflag)
     strcat(sdet, "\n");
     /* list all available astronomical models */
     if (!list_all_models) {
-      sprintf(sdet + strlen(sdet), "For list of all available astronomical models, add a '+' to the version string\n(swetest parameter -amod%s+ or -amod%s+)\n", samod, samod0);
+      if (samod == NULL)
+        sprintf(sdet + strlen(sdet), "For list of all available astronomical models, add a '+' to the version string\n(swetest parameter -amod%s+)\n", samod0);
+      else
+        sprintf(sdet + strlen(sdet), "For list of all available astronomical models, add a '+' to the version string\n(swetest parameter -amod%s+ or -amod%s+)\n", samod, samod0);
     } else {
       strcat(sdet, "DELTA T MODELS (D)\n");
       for (i = 0; i <= SEMOD_NDELTAT; i++) {

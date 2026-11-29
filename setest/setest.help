@@ -12,7 +12,12 @@ Allowed options:
 (--parameters)
 -P command        Generate fixture file from own command
 (--preprocess)
--s selstring      Select test suite, test case or iteration
+-s selection      Select test suites, test cases or iterations: comma-separated
+                  list of suite[.testcase[.iteration]], suite and testcase
+                  may be ranges a-b; e.g. -s 1,5-7,6.3,8.2-4,9.1.12
+                  (not with -g)
+-l                List the test suites and test cases (with -s: the selected)
+(--list)
 -?                This help
 
 Return Value 

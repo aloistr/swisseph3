@@ -133,6 +133,19 @@ void check_equals_d_internal(const double act, const double exp, const char* nam
     double t = tolerance_for(name, exp, ctx);
     if (t >= 0) tol = t;
   }
+// Optional log of every comparison with its tolerance, to find tolerances
+// that are much larger than the deviations (environment variable
+// SETEST_TOLLOG = file name; tollog.pl summarizes it); since 2026-11-27
+  static FILE *tollog = NULL;
+  static int tollog_init = 0;
+  if (!tollog_init) {
+    const char *fn = getenv("SETEST_TOLLOG");
+    tollog_init = 1;
+    if (fn != NULL && *fn != '\0') tollog = fopen(fn, "w");
+  }
+  if (tollog != NULL) {
+    fprintf(tollog, "%d.%d %s %.6e %.6e\n", ctx->current.suite.id, ctx->current.testcase.id, name, fabs(exp - act), tol);
+  }
   if (isnan(act) || isnan(exp) || fabs(exp - act) > tol ) {
     failure f = {
       .class = WRONG_VALUE,
@@ -283,6 +296,9 @@ void handle_failures( test_context *ctx) {
 
   ctx->count.failures += ff->length;
   if (ff->length > 0) ctx->count.failed_iterations++;
+  // per suite, for the summary of print_stats()
+  int sid = ctx->current.suite.id;
+  if (ff->length > 0 && sid > 0 && sid < SETEST_MAX_SUITES) ctx->suite_failed_iterations[sid]++;
 
   for (int i=0;i<ff->length;i++) {
     failure *f = &ff->entry[i];

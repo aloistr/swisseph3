@@ -288,34 +288,6 @@ static int32 fsizer(char *serr)
    */
   if (ksize == 1546) 
     ksize = 1652;
-#if 0		/* we prefer to compute ksize to be comaptible
-                   with new DE releases */
-  switch (numde) {
-    case 403:
-    case 405:
-    case 410:
-    case 413:
-    case 414:
-    case 418:
-    case 421:
-      ksize = 2036;
-      break;
-    case 404:
-    case 406:
-      ksize = 1456;
-      break;
-    case 200:
-      ksize = 1652;
-      break;
-    case 102:
-      ksize = 1652;     /* de102 is filled with blanks to length of de200 */
-      break;
-    default:
-      if (serr != NULL)
-	sprintf(serr,"unknown numde value %d;", numde);
-      return ERR;
-  }
-#endif
   if (ksize < 1000 || ksize > 5000) {
     if (serr != NULL)
       sprintf(serr, "JPL ephemeris file does not provide valid ksize (%d)", ksize);/**/

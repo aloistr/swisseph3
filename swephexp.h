@@ -403,9 +403,7 @@ extern "C" {
 #  define SE_EPHE_PATH    "\\sweph\\ephe\\"
 #else
 #  define SE_EPHE_PATH    ".:/home/ephe/:ephe/"	
-    /* At Astrodienst, we maintain two ephemeris areas for the 600'000+  asteroid files:
-       the short files in /users/ephe/ast*, the long file in /users/ephe2/ast*.
-       /users  is a synonym for /home on many systems */
+    /* at Astrodienst, all ephemeris files are in /home/ephe (asteroids in /home/ephe/ast*) */
 #endif
 #endif  /* SE_EPHE_PATH */
 
@@ -450,23 +448,6 @@ extern "C" {
 #define SE_HELFLAG_AVKIND_MIN9 		(1 << 19)
 #define SE_HELFLAG_AVKIND (SE_HELFLAG_AVKIND_VR|SE_HELFLAG_AVKIND_PTO|SE_HELFLAG_AVKIND_MIN7|SE_HELFLAG_AVKIND_MIN9)
 #define TJD_INVALID		 	99999999.0
-#define SIMULATE_VICTORVB               1
-
-#if 0  // unused and redundant
-#define SE_HELIACAL_LONG_SEARCH 	128
-#define SE_HELIACAL_HIGH_PRECISION 	256
-#define SE_HELIACAL_OPTICAL_PARAMS	512
-#define SE_HELIACAL_NO_DETAILS		1024
-#define SE_HELIACAL_SEARCH_1_PERIOD	(1 << 11)  /*  2048 */
-#define SE_HELIACAL_VISLIM_DARK		(1 << 12)  /*  4096 */
-#define SE_HELIACAL_VISLIM_NOMOON	(1 << 13)  /*  8192 */
-#define SE_HELIACAL_VISLIM_PHOTOPIC	(1 << 14)  /* 16384 */
-#define SE_HELIACAL_AVKIND_VR 		(1 << 15)  /* 32768 */
-#define SE_HELIACAL_AVKIND_PTO 		(1 << 16)
-#define SE_HELIACAL_AVKIND_MIN7 		(1 << 17)
-#define SE_HELIACAL_AVKIND_MIN9 		(1 << 18)
-#define SE_HELIACAL_AVKIND (SE_HELFLAG_AVKIND_VR|SE_HELFLAG_AVKIND_PTO|SE_HELFLAG_AVKIND_MIN7|SE_HELFLAG_AVKIND_MIN9)
-#endif
 
 #define SE_PHOTOPIC_FLAG		0
 #define SE_SCOTOPIC_FLAG		1
@@ -609,13 +590,10 @@ extern "C" {
 #define SEMOD_DELTAT_DEFAULT   SEMOD_DELTAT_STEPHENSON_ETC_2020
 
 /**************************************************************
- * here follow some ugly definitions which are only required
- * if SwissEphemeris is compiled on Windows, either to use a DLL
- * or to create a DLL.
- * Unix users can savely ignore his section
- * and skip to the export function decarations below.
+ * Windows: definitions to create the DLL (MAKE_DLL) or to use it (USE_DLL).
+ * On other systems CALL_CONV and EXP32 are empty.
  ************************************************************/
-#if defined(MAKE_DLL) || defined(USE_DLL) || defined(_WIN32)
+#ifdef _WIN32
 #  include <windows.h>
 extern HANDLE dllhandle;        // set by swedllst::DllMain, 
 				// defined in sweph.c
@@ -627,27 +605,15 @@ extern HANDLE dllhandle;        // set by swedllst::DllMain,
 #endif
 
 
-/* DLL defines
-  Define UNDECO_DLL for un-decorated dll
-  verify compiler option __cdecl for un-decorated and __stdcall for decorated */
-/*#define UNDECO_DLL*/
+/* calling convention of the DLL: __stdcall (decorated names in the 32-bit DLL,
+   e.g. _swe_calc@24; required by VBA) */
 #ifdef MAKE_DLL
-  #if defined (PASCAL) || defined(__stdcall)
-   #if defined UNDECO_DLL
-    #define CALL_CONV __cdecl
-   #else
-    #define CALL_CONV __stdcall
-   #endif 
-  #else
-    #define CALL_CONV 
-  #endif
-  /* To export symbols in the new DLL model of Win32, Microsoft 
-     recommends the following approach */ 
-  #define EXP32  __declspec( dllexport )
-#else 
-  #define CALL_CONV 
-  #define EXP32 
-#endif  
+# define CALL_CONV __stdcall
+# define EXP32  __declspec( dllexport )
+#else
+# define CALL_CONV
+# define EXP32
+#endif
 
 
 #ifndef _SWEDLL_H

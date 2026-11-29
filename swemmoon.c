@@ -161,13 +161,8 @@
  *   Astrophysics Suppl. Ser. 109, 181-192 (1994)
  *
  *
- * Entry swi_moshmoon2() returns the geometric position of the Moon
- * relative to the Earth.  Its calling procedure is as follows:
- *
- * double JD;       input Julian Ephemeris Date
- * double pol[3];   output ecliptic polar coordinatees in radians and au
- *                  pol[0] longitude, pol[1] latitude, pol[2] radius
- * swi_moshmoon2( JD, pol );
+ * Of the Moshier lunar ephemeris (swi_moshmoon2(), removed in SE3) only
+ * the elements of the mean node and the mean apogee are left here.
  *
  * - S. L. Moshier, August, 1991
  * DE200 fit: July, 1992
@@ -578,7 +573,6 @@ Multiply by T^2
  * The first three and the last four values, which are near the beginning and end 
  * of the ephemeris, were extrapolated from the other values. */
 static const double mean_node_corr_de441[] = {
-#if 1
 -4.01593616,
 -3.91021313, -3.80449010, 
 -3.69937915, -3.59256140, -3.49110880, -3.38997360, -3.29198269, -3.19748755, -3.10247616, -3.01217186,
@@ -613,7 +607,6 @@ static const double mean_node_corr_de441[] = {
 -1.42499399, -1.47337970, -1.52452078, -1.57761101, -1.63074667, -1.68660114, -1.74341360, -1.80184841, -1.86291863,
 -1.92331059,
 -1.98398392, -2.04465725, -2.10533058,
-#endif
 };
 
 /* For a DE431-derived mean lunar node:
@@ -621,7 +614,6 @@ static const double mean_node_corr_de441[] = {
  * in 100-year steps. corrections are set to 0 between the years 0 and 3000.
  * For more info see explanation above on the values for DE441. */
 static const double mean_node_corr_de431[] = {
-#if 1
 -2.56591060,
 -2.48277002, -2.40068213,
 
@@ -658,7 +650,6 @@ static const double mean_node_corr_de431[] = {
 
 -3.50119269,
 -3.59996365, -3.70288954, -3.81097035,
-#endif
 };
 
 /* For a DE441-derived mean lunar apogee:
@@ -670,7 +661,6 @@ static const double mean_node_corr_de431[] = {
  * The first three and the last four values, which are near the beginning and end 
  * of the ephemeris, were extrapolated from the other values. */
 static const double mean_apsis_corr_de441[] = {
-#if 1
 
 9.02098656,
 8.77114719, 8.52130782,
@@ -708,7 +698,6 @@ static const double mean_apsis_corr_de441[] = {
 
 9.09076115,
 9.30766729, 9.52457343, 9.74147957,
-#endif
 };
 
 
@@ -716,7 +705,6 @@ static const double mean_apsis_corr_de441[] = {
  * in 100-year steps. corrections are set to 0 between the years 0 and 3000 
  * For more info see explanation above on the values for DE441. */
 static const double mean_apsis_corr_de431[] = {
-#if 1
 7.48871560, 
 7.26946763, 7.05021966,
 
@@ -753,7 +741,6 @@ static const double mean_apsis_corr_de431[] = {
 
 11.03167516, 
 11.43932472, 11.84697428, 12.25462384,
-#endif
 };
 
 /* The following times are set up by update() and refer
@@ -1130,16 +1117,13 @@ static double corr_mean_node(double J, int iflag)
  */
 int swi_mean_node(double J, int32 iflag, double *pol, char *serr)
 {
-#if 0
-  double a, b, c;
-#endif
   char s[AS_MAXCH];
   double dcor;
   T = (J-J2000)/36525.0;
   T2 = T*T;
   T3 = T*T2;
   T4 = T2*T2;
-  /* with elements from swi_moshmoon2(), which are fitted to jpl-ephemeris */
+  /* with elements of Moshier's lunar theory, fitted to the JPL ephemeris */
   if (J < MOSHNDEPH_START || J > MOSHNDEPH_END) {
     if (serr != NULL) {
       sprintf(s, "jd %f outside mean node range %.2f .. %.2f ",
@@ -1158,16 +1142,6 @@ int swi_mean_node(double J, int32 iflag, double *pol, char *serr)
   /* distance */
   pol[2] = MOON_MEAN_DIST / AUNIT; /* or should it be derived from mean
 				    * orbital ellipse? */
-#if 0
-  a = pol[0];
-  /* Chapront, according to Meeus, German, p. 339 */
-  pol[0] = 125.0445550 - 1934.1361849 * T + 0.0020762 * T2 +
-	   T3 / 467410 - T4 / 60616000;
-  pol[0] = swi_mod2PI(pol[0] * DEGTORAD);
-  c = pol[0];
-  printf ("mean node\n");
-  printf ("moshier de404 - chapront %f\"\n", (a-c) * RADTODEG * 3600);
-#endif
   return OK;
 }
 
@@ -1218,18 +1192,13 @@ static double corr_mean_apog(double J, int32 iflag)
  */
 int swi_mean_apog(double J, int32 iflag, double *pol, char *serr)
 {
-#if 0
-  int i;
-  double a, b;
-  double x[3];
-#endif
   double node, dcor;
   char s[AS_MAXCH];
   T = (J-J2000)/36525.0;
   T2 = T*T;
   T3 = T*T2;
   T4 = T2*T2;
-  /* with elements from swi_moshmoon2(), which are fitted to jpl-ephemeris */
+  /* with elements of Moshier's lunar theory, fitted to the JPL ephemeris */
   if (J < MOSHNDEPH_START || J > MOSHNDEPH_END) {
     if (serr != NULL) {
       sprintf(s, "jd %f outside mean apogee range %.2f .. %.2f ",

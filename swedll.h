@@ -74,20 +74,8 @@ extern "C" {
 #define DllImport  __declspec( dllimport )
 # endif
 
-/* DLL defines
-  Define UNDECO_DLL for un-decorated dll
-  verify compiler option __cdecl for un-decorated and __stdcall for decorated */
-/*#define UNDECO_DLL */
-
-#if defined (PASCAL) || defined(__stdcall)
-  #if defined UNDECO_DLL
-    #define CALL_CONV_IMP __cdecl
-  #else
-    #define CALL_CONV_IMP __stdcall
-  #endif 
-#else
-  #define CALL_CONV_IMP 
-#endif
+/* calling convention of the DLL (see CALL_CONV in swephexp.h) */
+#define CALL_CONV_IMP __stdcall
 
 DllImport int32 CALL_CONV_IMP swe_heliacal_ut(double JDNDaysUTStart, double *geopos, double *datm, double *dobs, char *ObjectName, int32 TypeEvent, int32 iflag, double *dret, char *serr);
 DllImport int32 CALL_CONV_IMP swe_heliacal_pheno_ut(double JDNDaysUT, double *geopos, double *datm, double *dobs, char *ObjectName, int32 TypeEvent, int32 helflag, double *darr, char *serr);

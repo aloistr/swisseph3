@@ -140,6 +140,10 @@ static double Asc2(double, double, double, double);
  * polar circle the total d/dt was found to differ from these speeds by up to
  * 18 degrees per day, at a cusp moving about 6000 degrees per day (0.3 per
  * cent; test of 2026-11-13).
+ * setest 22.1 compares these speeds with the total d/dt: the Sunshine cusps
+ * differ by up to 0.70 deg/day at latitude 60, 0.23 at 50 and 0.07 at 30
+ * (2000 - 2020); the derivative with sundec and eps held fixed agrees within
+ * 2e-4 deg/day (test of 2026-11-27). Not changed (decision of 2026-11-27).
  * In sidereal mode the motion of the sidereal frame is included: the rate
  * of the ayanamsa in the traditional mode (sidereal_houses_trad()), the rates
  * of the auxiliary frame in the ECL_T0 and SSY_PLANE modes
@@ -236,9 +240,6 @@ static int sunshine_solution_makransky(double ramc, double lat, double ecl, stru
 static double makransky_cusp_from_w(double w, double pole, double ecl, int ih, double lat);
 static double makransky_slope_w(double w, double pole, double ecl, int ih, double lat);
 static int sunshine_solution_treindl(double ramc, double lat, double ecl, struct houses *hsp);
-#if 0
-static void test_Asc1();
-#endif
 
 /* housasp.c 
  * cusps are returned in double cusp[13],
@@ -1062,15 +1063,6 @@ int CALL_CONV swe_houses_armc_ex2(
       }
     }
   }
-#if 0 
-/* for test of swe_house_pos(). 
- * 1st house will be 0, second 30, etc. */
-for (i = 1; i <=12; i++) {
-  double x[6];
-  x[0] = cusp[i]; x[1] = 0; x[2] = 1;
-  cusp[i] = (swe_house_pos(armc, geolat, eps, hsys, x, NULL) - 1) * 30;
-}
-#endif
   return retc;
 }
 
@@ -1507,19 +1499,23 @@ static int CalcH(
       hsp->cusp_speed[2] = AscDash(th + 90 + xh2, fh2, sine, cose);
       hsp->cusp_speed[3] = AscDash(th + 90 + xh1, fh1, sine, cose);
     }
-    /* within polar circle, when mc sinks below horizon and 
-	 * ascendant changes to western hemisphere, all cusps
-     * must be added 180 degrees. 
-     * houses will be in clockwise direction */
-    if (fabs(fi) >= 90 - ekl) {  /* within polar circle */
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      if (acmc < 0) {
-        hsp->ac = swe_degnorm(hsp->ac + 180);
-        hsp->mc = swe_degnorm(hsp->mc + 180);
+    /* cusp 1 must lie in the east (hour angle 180 - 360 degrees; th was
+     * increased by 180 above, the cusps are turned by 180 below). Within
+     * the tropics the transformed fi is >= 90 - ekl, and Asc1() can return
+     * the western intersection of the prime vertical with the ecliptic;
+     * then the cusps 1 - 3, 11, 12 are turned by 180 degrees. (Until Nov.
+     * 2026 the polar circle rule of the other systems stood here; with the
+     * transformed fi it did not catch this case: at the equator cusp 1 was
+     * in the west for half of all ARMC.) */
+    {
+      double c1 = swe_degnorm(hsp->cusp[1] + 180);
+      double ra = swe_degnorm(atan2(sind(c1) * cose, cosd(c1)) * RADTODEG);
+      double ha = swe_degnorm(th - 180 - ra);
+      if (ha > 0 && ha < 180) {
 	for (i = 1; i <= 12; i++) {
 	  if (i >= 4 && i < 10) continue;
 	  hsp->cusp[i] = swe_degnorm(hsp->cusp[i] + 180);
-        }
+	}
       }
     }
     for (i = 1; i <= 3; i++)

@@ -29,6 +29,14 @@ clean:
 test:	all
 	@cd t; ./test.sh 
 
+# documentation checks (since 2026-11-27): examples, constants, prototypes vs
+# ../swetest and ../swephexp.h; DOCS is the directory of the SE3 manuals
+DOCS = /udn/doc
+docs-check:
+	-./docs_examples.pl $(DOCS)/se3doc/*.md $(DOCS)/swephprg3.md
+	-./docs_defines.pl ../swephexp.h $(DOCS)/swephprg3.md $(DOCS)/se3doc/*.md
+	-./docs_prototypes.pl ../swephexp.h $(DOCS)/swephprg3.md
+
 # Include path to a recent swisseph directory, the include file swephexp.h is needed
 #INCL = -I../sweph
 INCL = -I..
@@ -71,7 +79,7 @@ gen_run_tests.c: $(SUITES) testsuite_runner.m4 testsuite_end.m4
 
 
 ### Dependencies
-$(GENERATED:.c=.o): setest.h checkpoints.h testsuite_final.h globals.h globals_suite.h
+$(GENERATED:.c=.o): setest.h checkpoints.h testsuite_final.h globals.h globals_suite.h $(wildcard data/*.inc)
 setest.o: setest.c setest.h globals.h 
 suite_2.o: suite_2.c testsuite_facade.h
 suite_1.o: suite_1.c testsuite_facade.h
@@ -82,4 +90,4 @@ reader.o: reader.h globals.h
 tolerances.o: tolerances.c setest.h
 environment.o: environment.c setest.h
 
-.PHONY: all clean test
+.PHONY: all clean test docs-check

@@ -317,10 +317,9 @@ static TLS int leap_seconds[NLEAP_SECONDS_SPACE] = {
  *   Note: UTC was introduced in 1961. From 1961 - 1971, the length of the
  *   UTC second was regularly changed, so that UTC remained very close to UT1.
  * - From 1972 on, input time is treated as UTC.
- * - If delta_t - nleap - 32.184 > 1, the input time is treated as UT1.
- *   Note: Like this we avoid errors greater than 1 second in case that
- *   the leap seconds table (or the Swiss Ephemeris version) is not updated
- *   for a long time.
+ * - After the last leap second of the table, UTC = TAI - 37 s: the table is
+ *   taken as complete, no more leap seconds are expected (decided
+ *   27-nov-2026; until then swe_jdet_to_utc() switched to UT1 there).
 */
 int32 CALL_CONV swe_utc_to_jd(int32 iyear, int32 imonth, int32 iday, int32 ihour, int32 imin, double dsec, int32 gregflag, double *dret, char *serr)
 {
@@ -416,10 +415,9 @@ int32 CALL_CONV swe_utc_to_jd(int32 iyear, int32 imonth, int32 iday, int32 ihour
  *   Note: UTC was introduced in 1961. From 1961 - 1971, the length of the
  *   UTC second was regularly changed, so that UTC remained very close to UT1.
  * - From 1972 on, output is UTC.
- * - If delta_t - nleap - 32.184 > 1, the output is UT1.
- *   Note: Like this we avoid errors greater than 1 second in case that
- *   the leap seconds table (or the Swiss Ephemeris version) has not been
- *   updated for a long time.
+ * - After the last leap second of the table, UTC = TAI - 37 s, as in
+ *   swe_utc_to_jd() (until 27-nov-2026 the output was UT1 there if
+ *   delta_t - nleap - 32.184 >= 1 s, and the round trip failed).
  */
 void CALL_CONV swe_jdet_to_utc(double tjd_et, int32 gregflag, int32 *iyear, int32 *imonth, int32 *iday, int32 *ihour, int32 *imin, double *dsec) 
 {
@@ -482,22 +480,6 @@ void CALL_CONV swe_jdet_to_utc(double tjd_et, int32 gregflag, int32 *iyear, int3
   d *= 60;
   *imin = (int32) d;
   *dsec = (d - (double) *imin) * 60.0 + second_60;
-  /*
-   * For input dates > today:
-   * If leap seconds table is not up to date, we'd better interpret the
-   * input time as UT1, not as UTC. How do we find out? 
-   * Check, if delta_t - nleap - 32.184 > 0.9
-   */
-  d = swe_deltat_ex(tjd_et, -1, NULL);
-  d = swe_deltat_ex(tjd_et - d, -1, NULL);
-  if (d * 86400.0 - (double) (nleap + NLEAP_INIT) - 32.184 >= 1.0) {
-    swe_revjul(tjd_et - d, SE_GREG_CAL, iyear, imonth, iday, &d);
-    *ihour = (int32) d;
-    d -= (double) *ihour;
-    d *= 60;
-    *imin = (int32) d;
-    *dsec = (d - (double) *imin) * 60.0;
-  }
   if (gregflag == SE_JUL_CAL) {
     tjd = swe_julday(*iyear, *imonth, *iday, 0, SE_GREG_CAL);
     swe_revjul(tjd, gregflag, iyear, imonth, iday, &d);
@@ -513,10 +495,8 @@ void CALL_CONV swe_jdet_to_utc(double tjd_et, int32 gregflag, int32 *iyear, int3
  *   Note: UTC was introduced in 1961. From 1961 - 1971, the length of the
  *   UTC second was regularly changed, so that UTC remained very close to UT1.
  * - From 1972 on, output is UTC.
- * - If delta_t - nleap - 32.184 > 1, the output is UT1.
- *   Note: Like this we avoid errors greater than 1 second in case that
- *   the leap seconds table (or the Swiss Ephemeris version) has not been
- *   updated for a long time.
+ * - After the last leap second of the table, UTC = TAI - 37 s, as in
+ *   swe_utc_to_jd() and swe_jdet_to_utc().
  */
 void CALL_CONV swe_jdut1_to_utc(double tjd_ut, int32 gregflag, int32 *iyear, int32 *imonth, int32 *iday, int32 *ihour, int32 *imin, double *dsec) 
 {

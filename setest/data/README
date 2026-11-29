@@ -1,0 +1,24 @@
+Data files included by the suites (generated, do not edit by hand):
+
+nasa_se2001_2100.inc, nasa_le2001_2100.inc  suite 47
+    /udn/test3x/nasa_tools/mk_nasa_rows.pl solar|lunar <SE|LE2001-2100.html>
+iers_tt_ut1.inc                              suite 33 (33.5)
+    /udn/test3x/nasa_tools/mk_iers_dt_rows.pl eopc04.1962-now Leap_Second.dat
+iers_leap_seconds.inc                        suite 12 (12.5)
+    the awk command in its header, on Leap_Second.dat
+horizons_moons_vec.inc, horizons_moons_q1.inc  suite 48
+    /udn/test3x/horizons/mk_moon_rows.pl vec|q1
+horizons_sites.inc                           suite 25 (25.4)
+    /udn/test3x/horizons/mk_site_rows.pl
+horizons_azel.inc                            suite 25 (25.5)
+    /udn/test3x/horizons/mk_azel_rows.pl
+horizons_pctr.inc                            suite 26 (26.4)
+    /udn/test3x/horizons/mk_pctr_rows.pl
+horizons_rates.inc, horizons_rates_1min.inc,   suite 49
+horizons_rates_topo.inc
+    /udn/test3x/horizons/mk_rate_rows.pl /home/se3work/setest/data
+stars/sefstars.txt                           suite 24 (24.5), star file
+    /udn/test3x/erfa/mk_sofa_star.pl
+
+After a change: make setest, ./setest -g t, ./setest t (Makefile: the
+generated suite objects depend on data/*.inc).

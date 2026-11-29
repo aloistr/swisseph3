@@ -21,7 +21,6 @@ int main(int argc, char** argv) {
   return exit_code;
 }
 
-#if 1
 // Helper functions of run(); until 2026-11-22 they were nested functions
 // inside run() (a gcc extension that clang does not support)
 static void check_file_existence( test_context* ctx ) {
@@ -106,27 +105,40 @@ static void print_stats( test_context* ctx ) {
     printf( " ... %d failures in %d iterations",ctx->count.failures, ctx->count.failed_iterations );
   }
   printf(".\n");
+  // failed iterations per suite, e.g. "failed iterations per suite: 6: 12, 15: 57"
+  if (ctx->testmode && ctx->count.failed_iterations > 0) {
+    const char *sep = "";
+    printf("failed iterations per suite: ");
+    for (int i = 1; i < SETEST_MAX_SUITES; i++) {
+      if (ctx->suite_failed_iterations[i] == 0) continue;
+      printf("%s%d: %d", sep, i, ctx->suite_failed_iterations[i]);
+      sep = ", ";
+    }
+    printf("\n");
+  }
 }
 
 void run( test_context* ctx ) {
+// A partial .exp file would replace the complete one
+  if (!ctx->testmode && (ctx->nsel > 0 || ctx->listmode)) {
+    fprintf(stderr, "Options -s and -l are not allowed with -g\n");
+    exit(EXIT_FAILURE);
+  }
   general_setup( ctx );
   read_next_block( & ctx->reader, GENERAL );
   if (ctx->parameters.source) read_next_block( & ctx->parameters, GENERAL );
 // Test mode: warn if the data files differ from those recorded in the .exp file
-  if (ctx->testmode) check_environment( ctx );
+  if (ctx->testmode && !ctx->listmode) check_environment( ctx );
   run_tests( ctx );
-  print_stats( ctx );
+  if (!ctx->listmode) print_stats( ctx );
   general_cleanup( ctx );
 }
 
 void initialize_test_context( test_context *ctx ) {
   *ctx = (test_context) { 
     .testmode = true, 
-    .selected = { 
-      .testsuite = ALL, 
-      .testcase = ALL, 
-      .iteration = ALL 
-    },
+    .nsel = 0,
+    .listmode = false,
     .current = {
     },
     .precisions = { .all = DEFAULT_PRECISION, .xx = { [0 ... 5] = DEFAULT_PRECISION } },
@@ -138,14 +150,38 @@ void initialize_test_context( test_context *ctx ) {
   strcpy(ctx->test_collection, DEFAULT_TEST_COLLECTION );
 }
 
-// Option -s suite.testcase.iteration; until 2026-11-22 a nested function
-static void parse_select(const char *optarg,test_key *selected) {
-  int n = sscanf(optarg,"%d.%d.%d",
-                 &selected->testsuite,
-                 &selected->testcase,
-                 &selected->iteration);
-  if (n == 0) {
-    printf("Don't understand argument '%s' - ignored.\n",optarg);
+// Option -s: comma-separated list of selectors, each suite[.testcase[.iteration]],
+// suite and testcase may be ranges a-b, e.g. -s 1,5-7,6.3,8.2-4,9.1.12 (2026-11-26;
+// before only one selector suite.testcase.iteration)
+static void parse_select(const char *optarg, test_context *ctx) {
+  char buf[AS_MAXCH];
+  char *tok, *save = NULL;
+  strncpy(buf, optarg, AS_MAXCH - 1);
+  buf[AS_MAXCH - 1] = '\0';
+  for (tok = strtok_r(buf, ",", &save); tok != NULL; tok = strtok_r(NULL, ",", &save)) {
+    test_sel s = { .s1 = ALL, .s2 = ALL, .t1 = ALL, .t2 = ALL, .it = ALL };
+    char *p = tok, *q;
+    s.s1 = s.s2 = (int) strtol(p, &q, 10);
+    if (q == p || s.s1 <= 0) {
+      fprintf(stderr, "Don't understand selector '%s'\n", tok);
+      exit(EXIT_FAILURE);
+    }
+    if (*q == '-') s.s2 = (int) strtol(q + 1, &q, 10);
+    if (*q == '.') {
+      p = q + 1;
+      s.t1 = s.t2 = (int) strtol(p, &q, 10);
+      if (*q == '-') s.t2 = (int) strtol(q + 1, &q, 10);
+      if (*q == '.') s.it = (int) strtol(q + 1, &q, 10);
+    }
+    if (*q != '\0' || s.s2 < s.s1 || s.t2 < s.t1) {
+      fprintf(stderr, "Don't understand selector '%s'\n", tok);
+      exit(EXIT_FAILURE);
+    }
+    if (ctx->nsel >= SETEST_MAX_SEL) {
+      fprintf(stderr, "Too many selectors (max %d)\n", SETEST_MAX_SEL);
+      exit(EXIT_FAILURE);
+    }
+    ctx->sel[ctx->nsel++] = s;
   }
 }
 
@@ -155,6 +191,7 @@ void evaluate_cmdline_options(int argc, char** argv, test_context *ctx) {
     { "gen",        no_argument,       0, 'g' },
     { "verbose",    no_argument,       0, 'v' },
     { "select",     required_argument, 0, 's' },
+    { "list",       no_argument,       0, 'l' },
     { "preprocess", required_argument, 0, 'P' },
     { "parameters", required_argument, 0, 'p' },
     { "help",       no_argument,       0, '?' },
@@ -162,7 +199,7 @@ void evaluate_cmdline_options(int argc, char** argv, test_context *ctx) {
   };
   while (1) {
     int option_index = 0;
-    c = getopt_long_only( argc, argv, "gvs:rp:P:?", long_options, &option_index );
+    c = getopt_long_only( argc, argv, "glvs:rp:P:?", long_options, &option_index );
     if (c == -1) break;
     switch(c) {
       case 0:
@@ -185,10 +222,13 @@ void evaluate_cmdline_options(int argc, char** argv, test_context *ctx) {
         ctx->prepare_fixture_command[SETEST_MAX_COMMAND_LENGTH - 1] = '\0';
         break;
       case 's':
-        parse_select(optarg,&ctx->selected);
+        parse_select(optarg, ctx);
         break;
       case 'v':
         ctx->verbose = true;
+        break;
+      case 'l':
+        ctx->listmode = true;
         break;
       case '?':  // Means 'unknown option'
         print_help( );
@@ -224,7 +264,6 @@ void evaluate_cmdline_options(int argc, char** argv, test_context *ctx) {
      }
   }
 }
-#endif
 
 void open_testsuite(int id, char* description, test_context *ctx) {
   ctx->current.suite.id = id;
@@ -240,6 +279,7 @@ void open_testsuite(int id, char* description, test_context *ctx) {
   }
   int disabled = get_disabled(TESTSUITE, ctx);
   ctx->current.suite.disabled = disabled > 0;
+  if (ctx->listmode) printf("%d    %s%s\n", id, description, disabled ? " (disabled)" : "");
   if (!ctx->testmode) {
     fprintf(ctx->out,"TESTSUITE\n");
     fprintf(ctx->out,"  %s: %d\n","section-id",id);
@@ -308,6 +348,11 @@ void prepare_precisions( test_context *ctx ) {
 void close_testsuite( test_context *ctx ) {
   if (!ctx->testmode || !ctx->current.suite.disabled)
   ctx->count.testsuite++;
+  // progress on stderr (stdout and t.exp unchanged), e.g. "[13/49] suite 24"
+  ctx->progress_done++;
+  int sid = ctx->current.suite.id;
+  fprintf(stderr, "[%d/%d] suite %d done, %d failed iterations\n", ctx->progress_done,
+    ctx->progress_total, sid, (sid > 0 && sid < SETEST_MAX_SUITES) ? ctx->suite_failed_iterations[sid] : 0);
 }
 
 void open_testcase(int id, char* description, test_context *ctx) {
@@ -323,6 +368,7 @@ void open_testcase(int id, char* description, test_context *ctx) {
   }
   int disabled = get_disabled(TESTCASE,ctx);
   ctx->current.testcase.disabled = disabled > 0;
+  if (ctx->listmode) printf("%d.%d  %s%s\n", ctx->current.suite.id, id, description, disabled ? " (disabled)" : "");
   if (!ctx->testmode) {
     fprintf(ctx->out,"  %s","TESTCASE\n");
     fprintf(ctx->out,"    %s: %d\n","section-id",id);
@@ -342,6 +388,7 @@ void close_testcase( test_context *ctx ) {
 
 void open_iteration( int id, test_context *ctx ) {
   ctx->current.section = ITERATION;
+  multivalues_new_iteration(ctx->multivalues);
   const bool enabled = is_iteration_selected(ctx);
   if (ctx->verbose && enabled) {
     printf("      Iteration %d \n",id);
@@ -393,15 +440,33 @@ void close_iteration( test_context *ctx ) {
   ctx->count.iteration++;
 }
 
+// Selectors of option -s (see parse_select); the suite is ctx->current.suite.id,
+// the test case ctx->current.testcase.id
+static bool sel_suite(const test_sel *s, int id) {
+  return id >= s->s1 && id <= s->s2;
+}
+
+static bool sel_testcase(const test_sel *s, int id) {
+  return s->t1 == ALL || (id >= s->t1 && id <= s->t2);
+}
+
 bool is_iteration_selected( test_context *ctx ) {
-  return ( ctx->selected.iteration == ALL ||
-           ctx->selected.iteration == ctx->current.iteration.id )
-        && is_test_enabled( ctx );
+  if (ctx->listmode || !is_test_enabled( ctx )) return false;
+  if (ctx->nsel == 0) return true;
+  for (int i = 0; i < ctx->nsel; i++) {
+    const test_sel *s = &ctx->sel[i];
+    if (sel_suite(s, ctx->current.suite.id) && sel_testcase(s, ctx->current.testcase.id)
+        && (s->it == ALL || s->it == ctx->current.iteration.id)) return true;
+  }
+  return false;
 }
 
 bool is_testcase_selected( int id, test_context *ctx ) {
-  return   (  ctx->selected.testcase == ALL ||
-              ctx->selected.testcase == id   );
+  if (ctx->nsel == 0) return true;
+  for (int i = 0; i < ctx->nsel; i++) {
+    if (sel_suite(&ctx->sel[i], ctx->current.suite.id) && sel_testcase(&ctx->sel[i], id)) return true;
+  }
+  return false;
 }
 
 bool is_test_enabled(test_context* ctx) {
@@ -411,9 +476,12 @@ bool is_test_enabled(test_context* ctx) {
 }
 
 bool is_suite_selected( int id, test_context *ctx ) {
-  return (  ctx->selected.testsuite == ALL ||
-            ctx->selected.testsuite == id   );
+  if (ctx->nsel == 0) return true;
+  for (int i = 0; i < ctx->nsel; i++) {
+    if (sel_suite(&ctx->sel[i], id)) return true;
   }
+  return false;
+}
 
 bool has_more_iterations(test_context* ctx) {
   return ( ! multivalues_all_done(ctx->multivalues)) ||

@@ -41,6 +41,8 @@ TESTCASE(4,"swe_houses_armc( ) - Koch and Placidus") {
   double eps;
   rc = swe_calc(jd_ut, SE_ECL_NUT, 0, xx, serr);	// 
   eps = xx[0];
+  // note (2026-11-27): hours of swe_sidtime() without * 15, i.e. not the ARMC of jd_ut but an
+  // arbitrary one; kept for the comparison with the SE2 t.exp (ARMC of the date: test 20.2)
   armc = swe_degnorm(swe_sidtime(jd_ut) + geolon);
   rc = swe_houses_armc(armc, geolat, eps, ihsy, cusps, ascmc);
   check_swehouses_armc_results(rc,armc,ihsy,cusps,ascmc,serr,ctx);
@@ -82,6 +84,7 @@ TESTCASE(9,"swe_houses_armc_ex2( ) - Koch and Placidus with cusp speeds") {
   double eps;
   rc = swe_calc(jd_ut, SE_ECL_NUT, 0, xx, serr);	// 
   eps = xx[0];
+  // note (2026-11-27): an arbitrary ARMC as in test case 4
   armc = swe_degnorm(swe_sidtime(jd_ut) + geolon);
   rc = swe_houses_armc_ex2(armc, geolat, eps, ihsy, cusps, ascmc,cusp_speed,ascmc_speed,serr);
   check_swehouses_armc_ex2_results(rc,armc,ihsy,cusps,ascmc,cusp_speed,ascmc_speed,serr,ctx);

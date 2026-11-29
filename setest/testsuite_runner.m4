@@ -25,6 +25,7 @@ ifdef(`SUITE_ID_'$1`',`errprint(__file__:__line__:` Error: suite id $1 already u
 TEST_NUMERIC($1,`Error: suite id $1 is not a positive integer')dnl
 define(`SUITE_ID_'$1`')dnl
 divert(3)void testsuite_$1(test_context *ctx);
+divert(4)  if (is_suite_selected($1,ctx)) ctx->progress_total++;
 divert(2)  if (is_suite_selected($1,ctx)) {
     strcpy(ctx->current.file,"__file__");
     testsuite_$1(ctx);

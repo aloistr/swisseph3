@@ -7,10 +7,9 @@
    and must be kept compatible. Everything not used in SwissEph
    has been deleted.
 
-   Does auto-detection of Windows,  HPUNIX, Linux.
-   Must be extended for more portability; there should be a way
-   to detect byte order and file system type.
-   
+   Platforms: Linux and other Unix systems, macOS, Windows (MSVC, clang-cl,
+   MinGW, Cygwin). _WIN32 selects the Windows parts.
+
 ************************************************************/
 
 /* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
@@ -71,26 +70,16 @@
 #ifndef _SWEODEF_INCLUDED /* allow multiple #includes */
 #define _SWEODEF_INCLUDED
  
-# define MY_TRUE 1	/* for use in other defines, before TRUE is defined */
-# define MY_FALSE 0	/* for use in other defines, before TRUE is defined */
-
 #ifdef __CYGWIN__	// following T. Mack Jan/July 2021
 # undef __GNUC__
 #endif
 
-/* TLS support
- *
- * Sun Studio C/C++, IBM XL C/C++, GNU C and Intel C/C++ (Linux systems) -> __thread
- * Borland, VC++ -> __declspec(thread)
- */
-#if !defined(TLSOFF) && !defined(WIN32) && !defined(DOS32)
-#if defined( __GNUC__ ) || defined( __CYGWIN__ ) 
-#define TLS     __thread
+/* thread-local storage for the static data of the library (gcc, clang:
+ * __thread); not used on Windows or if TLSOFF is defined */
+#if !defined(TLSOFF) && !defined(_WIN32)
+# define TLS	__thread
 #else
-#define TLS     __declspec(thread)
-#endif
-#else
-#define TLS
+# define TLS
 #endif
 
 #ifdef _WIN32		
@@ -103,59 +92,17 @@
 # define sleep(x)	Sleep((x) * 1000)
 #endif
 
-#ifdef _MSC_VER
-# define MS_VC
-#endif
-
-
-
-#ifdef _WIN32
-#  define HPUNIX MY_FALSE
-#  define INTEL_BYTE_ORDER 1
-#  define MS_C	/* assume Microsoft C compiler */
-# define UNIX_FS MY_FALSE
-#else
-#  define HPUNIX MY_TRUE
-#  ifndef _HPUX_SOURCE
-#    define _HPUX_SOURCE
-#  endif
-#  define UNIX_FS MY_TRUE
-#endif
-
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
-#ifndef FILE
-# include <stdio.h>
+#include <stdio.h>
+#ifndef _WIN32
+# include <unistd.h>
 #endif
 
-#if HPUNIX
-#  include <unistd.h>
-#endif
-
-/*
- * if we have 16-bit ints, we define INT_16; we will need %ld to printf an int32
- * if we have 64-bit long, we define LONG_64
- * If none is defined, we have int = long = 32 bit, and use %d to printf an int32
- */
 #include <limits.h>
-#if INT_MAX < 40000
-# define INT_16
-#else
-# if LONG_MAX > INT_MAX
-#   define LONG_64
-# endif
-#endif
 
-#ifdef BYTE_ORDER
-#ifdef LITTLE_ENDIAN
-# if BYTE_ORDER == LITTLE_ENDIAN
-#  define INTEL_BYTE_ORDER
-# endif
-#endif
-#endif
-
-// removed INT_16, use C99 standard types, Alois 15-mar-26
+/* C99 standard types (Alois 15-mar-26) */
 typedef int32_t		int32;
 typedef uint32_t	uint32;
 typedef int64_t		int64;
@@ -232,7 +179,7 @@ typedef int32    centisec;       /* centiseconds used for angles and times */
 #define CS2DEG	(1.0/360000.0)	/* centisec to degree */
 
 /* control strings for fopen()	*/
-#if UNIX_FS
+#ifndef _WIN32
 #  define BFILE_R_ACCESS "r"	/* open binary file for reading */
 #  define BFILE_RW_ACCESS "r+"	/* open binary file for writing and reading */
 #  define BFILE_W_CREATE "w"	/* create/open binary file for write*/

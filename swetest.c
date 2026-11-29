@@ -662,22 +662,10 @@ static char *infoexamp = "\n\
 
 #ifdef _WIN32
 #  include <direct.h>
-#  ifdef _MSC_VER
-#    include <sys\types.h>
-#  endif
-#ifdef __MINGW32__
-#  include <sys/stat.h>
-#else
-#  include <sys\stat.h>
-#endif
 #  include <float.h>
-#else
-# ifdef MACOS
-#  include <console.h>
-# else
-#  include <sys/stat.h>
-# endif
 #endif
+#include <sys/types.h>
+#include <sys/stat.h>
 
 #define J2000           2451545.0  /* 2000 January 1.5 */
 #define square_sum(x)   (x[0]*x[0]+x[1]*x[1]+x[2]*x[2])
@@ -850,7 +838,7 @@ int main(int argc, char *argv[])
   char *sp, *sp2;
   char *spno;
   char *plsel = PLSEL_D;
-#if HPUNIX
+#ifndef _WIN32
   char hostname[80];
 #endif
   int i, j, n, iflag_f = -1, iflgt;
@@ -1304,7 +1292,7 @@ int main(int argc, char *argv[])
   }
   // if (! with_header && ! has_n)
   //  with_header = TRUE;
-#if HPUNIX
+#ifndef _WIN32
   gethostname (hostname, 80);
   if (strstr(hostname, "as80") != NULL) 
     line_limit = 2 * 36525;
@@ -1333,10 +1321,8 @@ int main(int argc, char *argv[])
     swe_set_astro_models(astro_models, iflag); /* secret test feature for dieter */
     swe_get_astro_models(astro_models, smod, iflag);
   }
-#if 1
   if (inut) /* Astrodienst internal feature */
     swe_set_interpolate_nut(TRUE);
-#endif
   if ((iflag & SEFLG_SIDEREAL) || do_ayanamsa) {
     if (sid_mode & SE_SIDM_USER) 
       swe_set_sid_mode(sid_mode, aya_t0, aya_val0);
@@ -3391,14 +3377,6 @@ attr, direction_flag, serr)) == ERR) {
 	    strcat(sout, "   -         ");
 	  }
 	  if (have_gap_parameter) sprintf(sout + strlen(sout), "\t");
-#if 0
-	  sprintf(sout + strlen(sout), "\t%d min %4.2f sec   %s %s %s %s", 
-                (int) dt, fmod(dt, 1) * 60, 
-                strcpy(s1, hms(fmod(tret[1] + 0.5, 1) * 24, BIT_LZEROES)), 
-                strcpy(s3, hms(fmod(tret[2] + 0.5, 1) * 24, BIT_LZEROES)), 
-                strcpy(s4, hms(fmod(tret[3] + 0.5, 1) * 24, BIT_LZEROES)),
-                strcpy(s2, hms(fmod(tret[4] + 0.5, 1) * 24, BIT_LZEROES)));
-#endif
 	  sprintf(sout + strlen(sout), "dt=%.1f", swe_deltat_ex(tret[0], whicheph, serr) * 86400.0);
 	  strcat(sout, "\n");
 	  if (have_gap_parameter) insert_gap_string_for_tabs(sout, gap);
@@ -3635,14 +3613,6 @@ static int32 call_lunar_occultation(double t_ut, int32 ipl, char *star, int32 wh
 	  else
 	    strcat(sout, "   -         ");
 	  if (have_gap_parameter) sprintf(sout + strlen(sout), "\t");
-#if 0
-	  sprintf(sout + strlen(sout), "\t%d min %4.2f sec   %s %s %s %s", 
-                (int) dt, fmod(dt, 1) * 60, 
-                strcpy(s1, hms(fmod(tret[1] + 0.5, 1) * 24, BIT_LZEROES)), 
-                strcpy(s3, hms(fmod(tret[2] + 0.5, 1) * 24, BIT_LZEROES)), 
-                strcpy(s4, hms(fmod(tret[3] + 0.5, 1) * 24, BIT_LZEROES)),
-                strcpy(s2, hms(fmod(tret[4] + 0.5, 1) * 24, BIT_LZEROES)));
-#endif
 	  sprintf(sout + strlen(sout), "dt=%.1f", swe_deltat_ex(tret[0], whicheph, serr) * 86400.0);
 	  strcat(sout, "\n");
 	  if (have_gap_parameter) insert_gap_string_for_tabs(sout, gap);
@@ -3979,11 +3949,7 @@ static char *hms(double x, int32 iflag)
 
 static void do_printf(char *info)
 {
-#ifdef _WIN32
-  fprintf(fp, info);
-#else
   fputs(info,stdout);
-#endif
 }
 
 /* make_ephemeris_path().

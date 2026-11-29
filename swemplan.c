@@ -113,7 +113,10 @@ static const double plan_oscu_elem[SE_NFICT_ELEM][8] = {
   {J1900, J1900, 163.7409, 40.99837, 0.00460, 171.4333, 129.8325, 1.0833},/* Cupido Neely */ 
   {J1900, J1900,  27.6496, 50.66744, 0.00245, 148.1796, 161.3339, 1.0500},/* Hades Neely */
   {J1900, J1900, 165.1232, 59.21436, 0.00120, 299.0440,   0.0000, 0.0000},/* Zeus Neely */
-  {J1900, J1900, 169.0193, 64.81960, 0.00305, 208.8801,   0.0000, 0.0000},/* Kronos Neely */ 
+  /* Kronos: 64.81690 as in seorbel.txt and in the older (non-Neely) set of SE2,
+   * 64.816896; Cupido, Hades, Zeus keep their older semi-axes, too; until
+   * 27-nov-2026 64.81960 */
+  {J1900, J1900, 169.0193, 64.81690, 0.00305, 208.8801,   0.0000, 0.0000},/* Kronos Neely */ 
   {J1900, J1900, 138.0533, 70.29949, 0.00000,   0.0000,   0.0000, 0.0000},/* Apollon Neely */
   {J1900, J1900, 351.3350, 73.62765, 0.00000,   0.0000,   0.0000, 0.0000},/* Admetos Neely */
   {J1900, J1900,  55.8983, 77.25568, 0.00000,   0.0000,   0.0000, 0.0000},/* Vulcanus Neely */
@@ -147,16 +150,6 @@ static const double plan_oscu_elem[SE_NFICT_ELEM][8] = {
   {2425977.5, 2425977.5, 281, 43.0, 0.202, 204.9, 0, 0}, 
   /* Pickering's Pluto */
   {2425977.5, 2425977.5, 48.95, 55.1, 0.31, 280.1, 100, 15}, /**/
-#if 0	/* Ceres JPL 1600, without perturbations from other minor planets,
-	 * from following initial elements: 
-	 * 2450600.5 2000 0 1 164.7073602 73.0340746 80.5995101 
-	 * 10.5840296 0.07652422 0.0 2.770176095 */
-  {2305447.5, J2000, 0.5874558977449977e+02, 0.2766536058742327e+01, 
-    0.7870946565779195e-01, 0.5809199028919189e+02, 
-    0.8650119410725021e+02, 0.1066835622280712e+02}, 
-  /* Chiron, Bowell database 18-mar-1997 */
-  {2450500.5, J2000, 7.258191, 13.67387471, 0.38174778, 339.558345, 209.379239, 6.933360}, /**/
-#endif
 };
 
 /* computes a planet from osculating elements *
@@ -278,7 +271,6 @@ int swi_osc_el_plan(double tjd, double *xp, int ipl, int ipli, double *xearth, d
   return OK;
 }
 
-#if 1
 /* note: input parameter tjd is required for T terms in elements */
 static int read_elements_file(int32 ipl, double tjd, 
   double *tjd0, double *tequ, 
@@ -500,7 +492,6 @@ return_err:
   fclose(fp);
   return ERR;
 }
-#endif
 
 static int check_t_terms(double t, char *sinp, double *doutp)
 {

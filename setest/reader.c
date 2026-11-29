@@ -168,12 +168,19 @@ t_section read_block(
 
 }
 
+// A section line may have a comment, e.g. "ITERATION  # equatorial before ecliptic";
+// until 2026-11-26 such a line was not recognized, and the values following it
+// were ignored (the values of the previous iteration were found first)
 t_section section_line(const char* line, const char** section_keywords) {
   int i = 0;
+  char buf[READER_MAX_LINESIZE];
+  strncpy(buf, line, READER_MAX_LINESIZE - 1);
+  buf[READER_MAX_LINESIZE - 1] = '\0';
+  strip_comment(buf);
   while (true) {
     const char *section = section_keywords[i];
     if (is_empty(section)) return UNDEFINED;
-    if (trimmed_equals(line,section)) return i; 
+    if (trimmed_equals(buf,section)) return i;
     i++;
   }
 }

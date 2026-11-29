@@ -28,6 +28,12 @@ const typed_value* multivalues_get_next( int n, mvalues_tab* multivalues) {
 
   mvalues* mv = & multivalues->mv[n];
 
+// A second read of the same key in the same iteration returns the same value
+// (until 2026-11-27 it advanced the key again: suite 30 then produced 18215
+// iterations instead of 80)
+  if (mv->read) return & mv->mvalue_entries[mv->i];
+  mv->read = true;
+
   bool just_created = (mv->i == -1);
 
   if (just_created) {
@@ -45,14 +51,25 @@ const typed_value* multivalues_get_next( int n, mvalues_tab* multivalues) {
 }
 
 
+// At the start of each iteration: no key has been read yet
+void multivalues_new_iteration(mvalues_tab* multivalues) {
+  for (int j = 0; j < multivalues->length; j++) {
+    multivalues->mv[j].read = false;
+  }
+}
+
 bool is_multivalue(const st_type type, const char* value) {
 // Only integers and doubles
   if (type != I && type != D) return false;
 // Value array like "1,2,3,4"
   if (strchr(value,',')) return true;
-// ... or value range like "5-10"
-  const char* p = strchr(value,'-');
-  if ( p && p > value && strpbrk(value,"0123456789")<p) return true;
+// ... or value range like "5-10", also "-5-10" (since 2026-11-27: the minus of
+// the range is the first one after a digit; not the minus of an exponent, 1e-5)
+  const char* d = strpbrk(value,"0123456789");
+  if (d == NULL) return false;
+  for (const char* p = strchr(d,'-'); p != NULL; p = strchr(p + 1,'-')) {
+    if (p[-1] != 'e' && p[-1] != 'E') return true;
+  }
   return false;
 }
 

@@ -964,3 +964,1859 @@ TESTSUITE
         latspeed: 0.1
         distspeed: 0.0001
         eps: -23.4392911,23.4392911
+
+  TESTSUITE
+    section-id:12
+    section-descr: UTC, time zones and calendar dates (added 2026-11-26)
+    gregflag: 1
+    hour: 12
+    min: 0
+    sec: 0
+    roundtrip: 1
+    TESTCASE
+      section-id:1
+      section-descr: swe_utc_to_jd( ), swe_jdet_to_utc( ), swe_jdut1_to_utc( )
+      # today, leap seconds table period
+      ITERATION
+        year: 2026
+        month: 11
+        day: 26
+        hour: 19
+        min: 30
+        sec: 12.345
+      # around the leap second at the end of 2016
+      ITERATION
+        year: 2016
+        month: 12
+        day: 31
+        hour: 23
+        min: 59
+        sec: 59.5,60.0,60.5
+      # first second after the leap second
+      ITERATION
+        year: 2017
+        month: 1
+        day: 1
+        hour: 0
+        min: 0
+        sec: 0.0,0.5
+      # no leap second at the end of 2015: error
+      ITERATION
+        year: 2015
+        month: 12
+        day: 31
+        hour: 23
+        min: 59
+        sec: 60.0
+      # start of UTC with leap seconds
+      ITERATION
+        year: 1972
+        month: 1,7
+        day: 1
+      # before 1972: UTC = UT1
+      ITERATION
+        year: 1960,1800,1600
+        month: 6
+        day: 15
+      # Julian calendar, last day before the Gregorian reform, and antiquity
+      ITERATION
+        gregflag: 0
+        year: 1582,-500,-3000
+        month: 10
+        day: 4
+      # far future: after the leap seconds table UTC = TAI - 37 s in all three functions
+      # (27-nov-2026; before, swe_jdet_to_utc() switched to UT1 and the round trip failed)
+      ITERATION
+        year: 2100,3000
+        month: 3
+        day: 1
+        roundtrip: 1
+      # invalid dates: errors
+      ITERATION
+        year: 2026
+        month: 2,13
+        day: 30
+    TESTCASE
+      section-id:2
+      section-descr: swe_utc_time_zone( )
+      ITERATION
+        year: 2026
+        month: 11
+        day: 26
+        hour: 0,23
+        min: 30
+        sec: 12.5
+        tz: 1,-5,5.5,13.75,-12
+      # across the end of a leap year
+      ITERATION
+        year: 2024
+        month: 12
+        day: 31
+        hour: 22
+        min: 15
+        sec: 0
+        tz: -3
+      # across the end of February in a leap year
+      ITERATION
+        year: 2024
+        month: 3
+        day: 1
+        hour: 1
+        min: 0
+        sec: 0
+        tz: 2
+    TESTCASE
+      section-id:3
+      section-descr: swe_date_conversion( )
+      # valid and invalid Gregorian dates
+      ITERATION
+        cal: 'g'
+        year: 2024,2025,2100,2000
+        month: 2
+        day: 29
+        hour: 12.5
+      # Julian calendar: 1900 is a leap year
+      ITERATION
+        cal: 'j'
+        year: 1900,1582
+        month: 2
+        day: 29
+        hour: 0
+      # invalid month and day
+      ITERATION
+        cal: 'g'
+        year: 2026
+        month: 0,13
+        day: 1
+        hour: 0
+      ITERATION
+        cal: 'g'
+        year: 2026
+        month: 4
+        day: 31,0
+        hour: 0
+    TESTCASE
+      section-id:4
+      section-descr: swe_day_of_week( )
+      # 26 Nov 2026, J2000, JD 0, before JD 0, Gregorian reform
+      ITERATION
+        jd: 2461370.5,2461370.9,2451545.0,0.0,-1000000.5,2299160.5,2299161.5
+    TESTCASE
+      section-id:5
+      section-descr: leap seconds vs IERS Leap_Second.dat
+      ITERATION
+        idx: 0-27
+
+  TESTSUITE
+    section-id:13
+    section-descr: Delta T, tidal acceleration, astronomical models, sidereal time (added 2026-11-26)
+    TESTCASE
+      section-id:1
+      section-descr: swe_deltat_ex( ) over the whole time range
+      # from 13000 BCE to 17000 CE; around -720 (JD 1458000) the rule changed on 25-nov-2026
+      ITERATION
+        iephe: SEFLG_SWIEPH,SEFLG_JPLEPH
+        jd: -3026600.5,-1000000.5,0.5,625000.5,1000000.5,1457000.5,1457800.5,1458000.5,1458200.5,1459000.5,1700000.5,2000000.5,2299160.5,2378496.5,2415020.5,2441317.5,2451545.0,2461370.5,2488069.5,2816787.5,4000000.5,7929000.5
+    TESTCASE
+      section-id:2
+      section-descr: swe_set_tid_acc( ), swe_get_tid_acc( )
+      # SE_TIDAL_DE200, DE406, DE441, 26, SE_TIDAL_AUTOMATIC (the constants cannot be used here)
+      ITERATION
+        jd: 625000.5,1457000.5,2000000.5,2451545.0
+        tidacc_in: -23.8946,-25.826,-25.936,-26.0,999999
+    TESTCASE
+      section-id:3
+      section-descr: swe_set_delta_t_userdef( )
+      ITERATION
+        jd: 2451545.0,1000000.5
+        dt_user: 0.0,0.000744,0.5
+        ipl: SE_SUN,SE_MOON
+    TESTCASE
+      section-id:4
+      section-descr: swe_set_astro_models( ), swe_get_astro_models( )
+      ITERATION
+        jd: 2451545.0,1000000.5
+        ipl: SE_MOON
+        samod: SE1.70
+      ITERATION
+        jd: 2451545.0,1000000.5
+        ipl: SE_MOON
+        samod: SE2.00
+      ITERATION
+        jd: 2451545.0,1000000.5
+        ipl: SE_MOON
+        samod: SE2.06
+      ITERATION
+        jd: 2451545.0,1000000.5
+        ipl: SE_MOON
+        samod: SE2.10.04
+      ITERATION
+        jd: 2451545.0,1000000.5
+        ipl: SE_MOON
+        samod: SE3.00
+      ITERATION
+        # explicit model numbers D,P,P,N,B,J,J,S
+        jd: 2451545.0,1000000.5
+        ipl: SE_MOON
+        samod: 4,9,9,4,3,0,0,4
+    TESTCASE
+      section-id:5
+      section-descr: swe_sidtime0( ) and swe_sidtime( )
+      ITERATION
+        jd: 625000.5,1457000.5,2000000.5,2451545.0,2461370.75,2816787.5,5000000.5
+    TESTCASE
+      section-id:6
+      section-descr: swe_set_interpolate_nut( )
+      ITERATION
+        jd: 2451545.0,2461370.75
+        ipl: SE_MOON,SE_MARS
+    TESTCASE
+      section-id:7
+      section-descr: nutation, obliquity, sidereal time vs IAU SOFA (added 2026-11-27)
+      # rows of sofa_ref[] in suite_13_deltat_models.c
+      ITERATION
+        idx: 0-12
+    TESTCASE
+      section-id:8
+      section-descr: bias, precession, nutation vs the IAU SOFA matrices (added 2026-11-27)
+      # rows of sofa_mat[]: Pnm06a, Pmat06, Pnm00a, Pmat00, Pnm00b, Pnm80, Pmat76
+      ITERATION
+        idx: 0-6
+
+  TESTSUITE
+    section-id:14
+    section-descr: Angle and centisecond utilities (added 2026-11-26)
+    TESTCASE
+      section-id:1
+      section-descr: swe_degnorm( ), swe_radnorm( )
+      ITERATION
+        x: 0,360,720.25,-0.000001,-360,-721,1e-14,-1e-14,359.999999999999,180
+    TESTCASE
+      section-id:2
+      section-descr: swe_difdegn( ), swe_difdeg2n( ), swe_difrad2n( ), swe_deg_midp( ), swe_rad_midp( )
+      ITERATION
+        p1: 0,10,180,350,359.9,-10
+        p2: 0,10,180,350,0.1
+    TESTCASE
+      section-id:3
+      section-descr: swe_csnorm( ), swe_difcsn( ), swe_difcs2n( ), swe_csroundsec( ), swe_d2l( )
+      # centiseconds: 0, 0.01", 49.99", 50", 0d59'59.99", 359d59'59.99", 360d, -0.01", -180d, 180d, 23:59:59.99
+      ITERATION
+        c1: 0,1,4999,5000,359999,129599999,129600000,-1,-64800000,64800000,8639999
+        c2: 0,64800000,-129600001
+    TESTCASE
+      section-id:4
+      section-descr: swe_split_deg( )
+      # roundflag: none, SEC, SEC+ZODIACAL, MIN+ZODIACAL+KEEP_SIGN, DEG, SEC+NAKSHATRA, SEC+ZODIACAL+KEEP_DEG
+      ITERATION
+        ddeg: 0,0.99999999,29.999999,29.9999999999,359.99999,-0.5,123.456789,-23.4392911
+        roundflag: 0,1,9,26,4,1025,41
+    TESTCASE
+      section-id:5
+      section-descr: swe_cs2timestr( ), swe_cs2lonlatstr( ), swe_cs2degstr( )
+      ITERATION
+        c1: 0,1,4999,5000,359999,129599999,129600000,-1,-64800000,64800000,8639999,-50,-51,-360000,-8639999,-8640000,-8640051,5950,10799949,10799950,10800049,10800050
+
+  TESTSUITE
+    section-id:15
+    section-descr: Ephemeris files, file overlaps, time limits, version (added 2026-11-26)
+    TESTCASE
+      section-id:1
+      section-descr: swe_get_current_file_data( )
+      # first and last file, overlaps sepl_12/sepl_18 and sepl_18/sepl_24, 1 BCE / 1 CE
+      ITERATION
+        jd: -3026600.5,625000.5,1500000.5,1721423.5,1721424.5,2200000.5,2378500.5,2378515.0,2451545.0,2597645.5,2600000.5,7929000.5
+    TESTCASE
+      section-id:2
+      section-descr: file overlap, history independence
+      # enabled 26-nov-2026 with the SE3 segfix (/hm/segfix_se3_20261122b.diff); without it
+      # 57 of 60 iterations fail (0.1 - 0.3 mas)
+      # overlap sepl_12 (ends JD 2378515.1) / sepl_18 (begins JD 2378496.5)
+      ITERATION
+        jd: 2378496.6,2378505.5,2378515.0
+        jd_before: 2200000.5
+        jd_after: 2451545.0
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO,SE_CHIRON,SE_CERES,SE_TRUE_NODE,SE_OSCU_APOG
+      # overlap sepl_18 (ends JD 2597651.4) / sepl_24 (begins JD 2597641.5)
+      ITERATION
+        jd: 2597641.6,2597645.5,2597651.3
+        jd_before: 2451545.0
+        jd_after: 2700000.5
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO,SE_CHIRON,SE_CERES,SE_TRUE_NODE,SE_OSCU_APOG
+    TESTCASE
+      section-id:3
+      section-descr: time limits of bodies and files
+      # Chiron JD 1967601.5 - 3419437.5, Pholus 640648.5 - 4390617.5, Ceres and Vesta -1127891.5 - 4789096.5
+      ITERATION
+        ipl: SE_CHIRON
+        jd: 1967601.0,1967602.0,3419437.0,3419438.0
+      ITERATION
+        ipl: SE_PHOLUS
+        jd: 640648.0,640649.0,4390617.0,4390618.0
+      ITERATION
+        ipl: SE_CERES,SE_VESTA
+        jd: -1127892.0,-1127891.0,4789096.0,4789097.0
+      # limits of all files: JD -3026605.47 to 7929133.5
+      ITERATION
+        ipl: SE_SUN,SE_MOON,SE_PLUTO
+        jd: -3026606.0,-3026605.0,7929133.0,7929134.0
+    TESTCASE
+      section-id:4
+      section-descr: swe_version( ), swe_get_denum( ), swe_get_library_path( )
+      ITERATION
+        jd: 2451545.0
+    TESTCASE
+      section-id:5
+      section-descr: no history after swe_close( ), true node, osc. apogee, topocentric speeds across the file boundary -4800
+      ITERATION
+        idx: 0-3
+
+  TESTSUITE
+    section-id:16
+    section-descr: Fixed star magnitudes, lapse rate, heliacal helper functions (added 2026-11-26)
+    TESTCASE
+      section-id:1
+      section-descr: swe_fixstar2_mag( ), swe_fixstar_mag( )
+      ITERATION
+        star: Aldebaran
+      ITERATION
+        star: Sirius
+      ITERATION
+        star: Polaris
+      ITERATION
+        # Bayer designation
+        star: ,alTau
+      ITERATION
+        # unknown star: error
+        star: Notastar
+    TESTCASE
+      section-id:2
+      section-descr: swe_set_lapse_rate( ) with swe_rise_trans_true_hor( ), horhgt -100
+      ITERATION
+        jd: 2461370.5
+        geolon: 8.55
+        geolat: 47.37,0,65
+        geoalt: 0,1000,3000
+        lapse_rate: 0.0065,0.0034,0.01
+    TESTCASE
+      section-id:3
+      section-descr: swe_heliacal_angle( )
+      ITERATION
+        jd: 2461370.75
+        geolon: 8.55
+        geolat: 47.37,0
+        geoalt: 400
+        mag: -4.0,1.0
+        azi_obj: 240
+        azi_sun: 250
+        azi_moon: 100
+        alt_moon: -10
+    TESTCASE
+      section-id:4
+      section-descr: swe_topo_arcus_visionis( )
+      ITERATION
+        jd: 2461370.75
+        geolon: 8.55
+        geolat: 47.37,0
+        geoalt: 400
+        mag: -4.0,1.0
+        azi_obj: 240
+        alt_obj: 5,10
+        azi_sun: 250
+        azi_moon: 100
+        alt_moon: -10
+
+  TESTSUITE
+    section-id:17
+    section-descr: Houses at polar latitudes (added 2026-11-26)
+    TESTCASE
+      section-id:1
+      section-descr: swe_houses_armc_ex2( ) at polar latitudes
+      # polar circle 90 - eps = 66.5607 degrees
+      ITERATION
+        ihsy: 'P','K'
+        equal_asc: 1
+        armc: 0,45,90,135,180,225,270,315
+        geolat: 66.0,66.56,66.57,70,80,89.9,-70
+      ITERATION
+        ihsy: 'R','C','B','O','T'
+        equal_asc: 1
+        armc: 0,45,90,135,180,225,270,315
+        geolat: 66.0,66.56,66.57,70,80,89.9,-70
+      ITERATION
+        ihsy: 'U','Y','G','E','W','M','X','H'
+        equal_asc: 0
+        armc: 0,45,90,135,180,225,270,315
+        geolat: 66.0,66.57,80,-70
+
+  TESTSUITE
+    section-id:18
+    section-descr: Invariants of swe_calc( ) (added 2026-11-26)
+    # dates: 1768, overlap sepl_12/18, J2000, 2025, overlap sepl_18/24, first day of sepl_30, 3500
+    TESTCASE
+      section-id:1
+      section-descr: speed = numerical derivative of the position
+      ITERATION
+        jd: 2366800.5,2378505.5,2451545.0,2460676.5,2597645.5,2816788.0,2999999.5
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_VENUS,SE_MARS,SE_JUPITER,SE_SATURN,SE_URANUS,SE_NEPTUNE,SE_PLUTO,SE_MEAN_NODE,SE_TRUE_NODE,SE_MEAN_APOG,SE_OSCU_APOG,SE_CHIRON,SE_CERES,SE_INTP_APOG
+        iflag: 0,SEFLG_TRUEPOS,eval(SEFLG_J2000|SEFLG_NONUT),SEFLG_EQUATORIAL
+      ITERATION
+        jd: 2366800.5,2451545.0,2597645.5,2999999.5
+        ipl: SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO,SE_CHIRON,SE_CERES
+        iflag: SEFLG_HELCTR,SEFLG_BARYCTR
+    TESTCASE
+      section-id:2
+      section-descr: SEFLG_XYZ and SEFLG_RADIANS
+      ITERATION
+        jd: 2366800.5,2451545.0,2597645.5,2999999.5
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO,SE_TRUE_NODE,SE_OSCU_APOG,SE_CHIRON,SE_CERES
+        iflag: 0,SEFLG_EQUATORIAL,SEFLG_HELCTR,eval(SEFLG_J2000|SEFLG_NONUT)
+    TESTCASE
+      section-id:3
+      section-descr: SEFLG_EQUATORIAL
+      ITERATION
+        jd: 2366800.5,2451545.0,2597645.5,2999999.5
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO,SE_TRUE_NODE,SE_OSCU_APOG,SE_CHIRON,SE_CERES
+    TESTCASE
+      section-id:4
+      section-descr: heliocentric and barycentric
+      ITERATION
+        jd: 2366800.5,2451545.0,2597645.5,2999999.5
+        ipl: SE_EARTH,SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO,SE_CHIRON,SE_CERES
+    TESTCASE
+      section-id:5
+      section-descr: sidereal positions
+      ITERATION
+        jd: 2366800.5,2451545.0,2597645.5,2999999.5
+        ipl: SE_SUN,SE_MOON,SE_MARS,SE_PLUTO,SE_TRUE_NODE
+        iflag: 0,SEFLG_NONUT,SEFLG_TRUEPOS
+        sid_mode: SE_SIDM_FAGAN_BRADLEY,SE_SIDM_LAHIRI,SE_SIDM_TRUE_CITRA
+
+  TESTSUITE
+    section-id:19
+    section-descr: Invariants of rise/transit, house positions, phenomena, calendar (added 2026-11-26)
+    TESTCASE
+      section-id:1
+      section-descr: rise and set of the centre without refraction
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2600000.5
+        ipl: SE_SUN,SE_MOON,SE_MARS,SE_JUPITER
+        rsmi: SE_CALC_RISE,SE_CALC_SET,eval(SE_CALC_RISE+SE_BIT_FORCE_SLOW_METHOD),eval(SE_CALC_SET+SE_BIT_FORCE_SLOW_METHOD)
+        geolon: 8.55
+        geolat: 0,47.38,60,-33.9
+        geoalt: 400
+    TESTCASE
+      section-id:2
+      section-descr: upper and lower transit
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2600000.5
+        ipl: SE_SUN,SE_MOON,SE_MARS,SE_JUPITER
+        rsmi: SE_CALC_MTRANSIT,SE_CALC_ITRANSIT
+        geolon: 8.55
+        geolat: 0,47.38,60,-33.9
+        geoalt: 400
+    TESTCASE
+      section-id:3
+      section-descr: house position of the cusps
+      ITERATION
+        ihsy: 'P','K','O','R','C','E','W','B','M','U','T','H','X','G','I','Y','N','A','F','L','Q','S','D','J','V'
+        armc: 7,52,97,142,187,232,277,322
+        geolat: 0,47.38,-33.9
+    TESTCASE
+      section-id:4
+      section-descr: phase and elongation
+      ITERATION
+        jd: 2366800.5,2451545.0,2460676.5,2597645.5,2999999.5
+        ipl: SE_MOON,SE_MERCURY,SE_VENUS,SE_MARS,SE_JUPITER,SE_SATURN,SE_PLUTO,SE_CERES
+    TESTCASE
+      section-id:5
+      section-descr: calendar round trip, ayanamsa UT
+      ITERATION
+        jd: -3026604.5,-1000000.25,0.5,625000.5,1721423.5,1721424.0,2299160.5,2299161.5,2451545.0,2460676.75,5000000.5,7929133.0
+        sid_mode: SE_SIDM_FAGAN_BRADLEY,SE_SIDM_LAHIRI
+    TESTCASE
+      section-id:6
+      section-descr: transits of fixed stars
+      # until 26-nov-2026 the star position was not recomputed in the iteration: Polaris up to 1.8 s off
+      # string values cannot be lists: one ITERATION per star
+      ITERATION
+        star: Sirius
+        jd: 2378500.5,2451545.0,2460676.5,2600000.5
+        rsmi: SE_CALC_MTRANSIT,SE_CALC_ITRANSIT
+        geolon: 8.55
+        geolat: 47.38,-33.9
+        geoalt: 400
+      ITERATION
+        star: Aldebaran
+        jd: 2378500.5,2451545.0,2460676.5,2600000.5
+        rsmi: SE_CALC_MTRANSIT,SE_CALC_ITRANSIT
+        geolon: 8.55
+        geolat: 47.38,-33.9
+        geoalt: 400
+      ITERATION
+        star: Polaris
+        jd: 2378500.5,2451545.0,2460676.5,2600000.5
+        rsmi: SE_CALC_MTRANSIT,SE_CALC_ITRANSIT
+        geolon: 8.55
+        geolat: 47.38,-33.9
+        geoalt: 400
+      ITERATION
+        star: Regulus
+        jd: 2378500.5,2451545.0,2460676.5,2600000.5
+        rsmi: SE_CALC_MTRANSIT,SE_CALC_ITRANSIT
+        geolon: 8.55
+        geolat: 47.38,-33.9
+        geoalt: 400
+      ITERATION
+        star: Canopus
+        jd: 2378500.5,2451545.0,2460676.5,2600000.5
+        rsmi: SE_CALC_MTRANSIT,SE_CALC_ITRANSIT
+        geolon: 8.55
+        geolat: 47.38,-33.9
+        geoalt: 400
+
+  TESTSUITE
+    section-id:20
+    section-descr: Invariants of orbital elements, houses, Gauquelin sectors, eclipses (added 2026-11-26)
+    TESTCASE
+      section-id:1
+      section-descr: orbital elements
+      ITERATION
+        jd: 2366800.5,2451545.0,2460676.5,2597645.5
+        ipl: SE_MERCURY,SE_VENUS,SE_EARTH,SE_MARS,SE_JUPITER,SE_SATURN,SE_PLUTO,SE_CHIRON,SE_CERES,SE_MOON
+    TESTCASE
+      section-id:2
+      section-descr: swe_houses_ex( ) and swe_houses_armc( )
+      # not 'I' (Sunshine): swe_houses_armc( ) does not know the Sun's declination
+      ITERATION
+        jd: 2366800.5,2451545.0,2460676.5,2597645.5
+        ihsy: 'P','K','O','R','C','E','W','B','M','U','T','H','X','G','Y','N','A','F','L','Q','S','D','J','V'
+        geolat: 0,47.38,-33.9
+        geolon: 8.55
+    TESTCASE
+      section-id:3
+      section-descr: Gauquelin sectors
+      ITERATION
+        jd: 2366800.5,2451545.0,2460676.5,2597645.5
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO,SE_CERES
+        geolat: 0,47.38,-33.9
+        geolon: 8.55
+    TESTCASE
+      section-id:4
+      section-descr: lunar eclipses
+      # NASA (eclipse.gsfc.nasa.gov LEcat5) greatest eclipse = least distance; SE until now up to 5.7 s off (setest.md)
+      # 2451700.0: 2000-07-16, the Moon passes 0.03 Earth radii from the shadow axis (sharp maximum)
+      ITERATION
+        jd: 2451545.0,2451700.0,2451800.0,2452000.0,2452200.0,2452400.0,2452600.0,2452800.0,2453000.0,2453200.0,2453400.0,2453600.0,2453800.0,2454000.0,2454200.0
+        ifltype: 0,SE_ECL_PENUMBRAL
+    TESTCASE
+      section-id:5
+      section-descr: solar eclipses
+      ITERATION
+        jd: 2451545.0,2451800.0,2452000.0,2452200.0,2452400.0,2452600.0,2452800.0,2453000.0,2453200.0,2453400.0
+        ifltype: 0,SE_ECL_TOTAL,SE_ECL_ANNULAR
+
+  TESTSUITE
+    section-id:21
+    section-descr: Maxima of solar eclipses and lunar occultations (added 2026-11-26)
+    TESTCASE
+      section-id:1
+      section-descr: solar eclipses, global maximum
+      # NASA SEcat5 greatest eclipse = shadow axis closest to the Earth's centre
+      # 2448400.0: 1991-07-11, the shadow axis passes 0.004 Earth radii from the Earth's centre
+      ITERATION
+        jd: 2448400.0,2451545.0,2451700.0,2451900.0,2452000.0,2452200.0,2452400.0,2452600.0,2452800.0,2453000.0,2453200.0,2453400.0,2453600.0
+        ifltype: 0,SE_ECL_PARTIAL
+    TESTCASE
+      section-id:2
+      section-descr: solar eclipses, local maximum
+      ITERATION
+        jd: 2451545.0,2452700.5,2453600.0,2453800.0,2454600.0,2455500.0,2457000.0,2460000.0
+        geolon: 8.55,-80.0,135.0
+        geolat: 47.38,25.0,-30.0
+        geoalt: 400
+    TESTCASE
+      section-id:3
+      section-descr: lunar occultations, global maximum
+      ITERATION
+        ipl: SE_VENUS
+        star: none
+        jd: 2451545.0,2451700.0,2452000.0,2452100.0,2452150.0
+      ITERATION
+        ipl: SE_MARS
+        star: none
+        jd: 2451545.0,2451700.0,2452000.0,2452100.0,2452150.0
+      ITERATION
+        ipl: SE_JUPITER
+        star: none
+        jd: 2451545.0,2451700.0,2452000.0,2452100.0,2452150.0
+      ITERATION
+        ipl: 0
+        star: Regulus
+        jd: 2451545.0,2454100.0,2454150.0,2457000.0,2457060.0
+      ITERATION
+        ipl: 0
+        star: Aldebaran
+        jd: 2451545.0,2454100.0,2454150.0,2457000.0,2457060.0
+      ITERATION
+        ipl: 0
+        star: Spica
+        jd: 2451545.0,2454100.0,2454150.0,2457000.0,2457060.0
+    TESTCASE
+      section-id:4
+      section-descr: lunar occultations, local maximum
+      # start half a day before the maximum of an occultation of 21.3, at the place of the
+      # global maximum (swe_lun_occult_where) and 5 degrees north and south of it
+      ITERATION
+        ipl: SE_VENUS
+        star: none
+        jd: 2451607.0
+        geolon: 158.76
+        geolat: -62.29,-57.29,-52.29
+        geoalt: 0
+      ITERATION
+        ipl: SE_VENUS
+        star: none
+        jd: 2451757.0
+        geolon: -58.77
+        geolat: 64.32,69.32,74.32
+        geoalt: 0
+      ITERATION
+        ipl: SE_VENUS
+        star: none
+        jd: 2452107.7
+        geolon: -131.01
+        geolat: 30.58,35.58,40.58
+        geoalt: 0
+      ITERATION
+        ipl: SE_JUPITER
+        star: none
+        jd: 2452081.1
+        geolon: 128.32
+        geolat: -28.93,-23.93,-18.93
+        geoalt: 0
+      ITERATION
+        ipl: SE_JUPITER
+        star: none
+        jd: 2452109.0
+        geolon: 153.06
+        geolat: 7.30,12.30,17.30
+        geoalt: 0
+      ITERATION
+        ipl: SE_JUPITER
+        star: none
+        jd: 2452136.8
+        geolon: -164.32
+        geolat: 40.68,45.68,50.68
+        geoalt: 0
+      ITERATION
+        ipl: 0
+        star: Regulus
+        jd: 2454107.2
+        geolon: 64.17
+        geolat: 57.17,62.17,67.17
+        geoalt: 0
+      ITERATION
+        ipl: 0
+        star: Regulus
+        jd: 2454134.6
+        geolon: -86.75
+        geolat: 57.02,62.02,67.02
+        geoalt: 0
+      ITERATION
+        ipl: 0
+        star: Regulus
+        jd: 2454161.8
+        geolon: 141.66
+        geolat: 56.94,61.94,66.94
+        geoalt: 0
+      ITERATION
+        ipl: 0
+        star: Aldebaran
+        jd: 2457051.7
+        geolon: -120.42
+        geolat: 67.55,72.55,77.55
+        geoalt: 0
+      ITERATION
+        ipl: 0
+        star: Aldebaran
+        jd: 2457078.9
+        geolon: 123.70
+        geolat: 67.53,72.53,77.53
+        geoalt: 0
+      ITERATION
+        ipl: 0
+        star: Aldebaran
+        jd: 2457106.2
+        geolon: 105.65
+        geolat: 75.92,80.92,85.92
+        geoalt: 0
+
+  TESTSUITE
+    section-id:22
+    section-descr: Invariants of house and node speeds, ayanamsa, sidereal houses, Gauquelin sectors, planetocentric positions (added 2026-11-27)
+    # dates on whole or half days: t +- 1/4096 and t +- 2/4096 are exact in double
+    TESTCASE
+      section-id:1
+      section-descr: house speeds
+      # not 'W' (whole sign cusps jump by 30 degrees)
+      ITERATION
+        jd: 2366800.5,2451545.0,2460676.5,2597645.5
+        ihsy: 'P','K','O','R','C','E','B','M','U','T','H','X','G','I','Y','N','A','F','L','Q','S','D','J','V'
+        geolat: 0,47.38,60,-33.9
+        geolon: 8.55
+    TESTCASE
+      section-id:2
+      section-descr: node and apsides speeds
+      ITERATION
+        jd: 2366800.5,2451545.0,2460676.5,2597645.5
+        ipl: SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO,SE_CHIRON
+        iflag: 0,SEFLG_HELCTR,SEFLG_TRUEPOS,eval(SEFLG_HELCTR+SEFLG_TRUEPOS)
+        method: SE_NODBIT_MEAN,SE_NODBIT_OSCU,SE_NODBIT_OSCU_BAR,eval(SE_NODBIT_OSCU+SE_NODBIT_FOPOINT)
+    TESTCASE
+      section-id:3
+      section-descr: ayanamsa and nutation
+      ITERATION
+        jd: 625000.5,2366800.5,2451545.0,2460676.5,2597645.5,3000000.5
+        sid_mode: SE_SIDM_FAGAN_BRADLEY,SE_SIDM_LAHIRI,SE_SIDM_TRUE_CITRA
+    TESTCASE
+      section-id:4
+      section-descr: sidereal houses
+      ITERATION
+        jd: 2366800.5,2451545.0,2460676.5,2597645.5
+        ihsy: 'P','K','O','R','C','E','B','M','U','T','H','X','G','I','Y','A','F','L','Q','S','D','J','V'
+        geolat: 0,47.38,-33.9
+        geolon: 8.55
+        sid_mode: SE_SIDM_FAGAN_BRADLEY,SE_SIDM_LAHIRI
+    TESTCASE
+      section-id:5
+      section-descr: Gauquelin sectors from rising and setting
+      ITERATION
+        jd: 2366800.5,2451545.0,2460676.5,2597645.5
+        ipl: SE_SUN,SE_MOON,SE_MARS
+        imeth: 2,3,4,5
+        geolat: 0,47.38,-33.9
+        geolon: 8.55
+        geoalt: 400
+    TESTCASE
+      section-id:6
+      section-descr: planetocentric positions with the Earth as centre
+      ITERATION
+        jd: 2366800.5,2451545.0,2460676.5,2597645.5
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO
+        iflag: eval(SEFLG_TRUEPOS+SEFLG_NONUT),eval(SEFLG_TRUEPOS+SEFLG_J2000),0,SEFLG_TRUEPOS,SEFLG_NONUT,SEFLG_EQUATORIAL
+
+  TESTSUITE
+    section-id:23
+    section-descr: Contacts of eclipses and occultations, eclipse types (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: lunar eclipse contacts
+      ITERATION
+        jd: 2451545.0,2451700.0,2451800.0,2452000.0,2452200.0,2452400.0,2452600.0,2452800.0,2452900.0,2453100.0,2453300.0,2453500.0,2453650.0,2453800.0,2453950.0
+        ifltype: 0
+    TESTCASE
+      section-id:2
+      section-descr: local solar eclipse contacts
+      # central solar eclipses 2001 - 2009, at the place of the maximum (swe_sol_eclipse_where), start half a day before
+      ITERATION
+        jd: 2452081.5
+        geolon: 2.75
+        geolat: -11.26
+        geoalt: 0
+      ITERATION
+        jd: 2452257.8
+        geolon: -130.70
+        geolat: 0.64
+        geoalt: 0
+      ITERATION
+        jd: 2452435.9
+        geolon: -178.62
+        geolat: 34.53
+        geoalt: 0
+      ITERATION
+        jd: 2452612.3
+        geolon: 59.55
+        geolat: -39.43
+        geoalt: 0
+      ITERATION
+        jd: 2452790.1
+        geolon: -25.28
+        geolat: 66.04
+        geoalt: 0
+      ITERATION
+        jd: 2452966.9
+        geolon: 88.21
+        geolat: -72.60
+        geoalt: 0
+      ITERATION
+        jd: 2453468.8
+        geolon: -118.98
+        geolat: -10.57
+        geoalt: 0
+      ITERATION
+        jd: 2453646.4
+        geolon: 28.74
+        geolat: 12.89
+        geoalt: 0
+      ITERATION
+        jd: 2453823.4
+        geolon: 16.74
+        geolat: 23.15
+        geoalt: 0
+      ITERATION
+        jd: 2454000.4
+        geolon: -9.08
+        geolat: -20.65
+        geoalt: 0
+      ITERATION
+        jd: 2454503.1
+        geolon: -150.28
+        geolat: -67.52
+        geoalt: 0
+      ITERATION
+        jd: 2454679.4
+        geolon: 72.38
+        geolat: 65.62
+        geoalt: 0
+      ITERATION
+        jd: 2454857.3
+        geolon: 70.24
+        geolat: -34.06
+        geoalt: 0
+      ITERATION
+        jd: 2455034.1
+        geolon: 144.12
+        geolat: 24.21
+        geoalt: 0
+      # Zurich
+      ITERATION
+        jd: 2453640.0,2453820.0,2454675.0,2455560.0
+        geolon: 8.55
+        geolat: 47.38
+        geoalt: 400
+    TESTCASE
+      section-id:3
+      section-descr: local occultations of stars, contacts
+      # occultations of 21.4, at the place of the maximum and 5 degrees north and south of it
+      ITERATION
+        star: Regulus
+        jd: 2454107.2
+        geolon: 64.17
+        geolat: 57.17,62.17,67.17
+        geoalt: 0
+      ITERATION
+        star: Regulus
+        jd: 2454134.6
+        geolon: -86.75
+        geolat: 57.02,62.02,67.02
+        geoalt: 0
+      ITERATION
+        star: Regulus
+        jd: 2454161.8
+        geolon: 141.66
+        geolat: 56.94,61.94,66.94
+        geoalt: 0
+      ITERATION
+        star: Aldebaran
+        jd: 2457051.7
+        geolon: -120.42
+        geolat: 67.55,72.55,77.55
+        geoalt: 0
+      ITERATION
+        star: Aldebaran
+        jd: 2457078.9
+        geolon: 123.70
+        geolat: 67.53,72.53,77.53
+        geoalt: 0
+      ITERATION
+        star: Aldebaran
+        jd: 2457106.2
+        geolon: 105.65
+        geolat: 75.92,80.92,85.92
+        geoalt: 0
+    TESTCASE
+      section-id:4
+      section-descr: eclipse types
+      # only documented combinations: a solar combination without SE_ECL_CENTRAL or SE_ECL_NONCENTRAL
+      # (e.g. SE_ECL_TOTAL | SE_ECL_ANNULAR) finds no eclipse and searches to the end of the ephemeris (setest.md)
+      ITERATION
+        lunar: 0
+        jd: 2451545.0,2455000.0,2460000.0
+        ifltype: 0,SE_ECL_TOTAL,SE_ECL_ANNULAR,SE_ECL_PARTIAL,SE_ECL_ANNULAR_TOTAL,eval(SE_ECL_TOTAL+SE_ECL_CENTRAL),eval(SE_ECL_TOTAL+SE_ECL_NONCENTRAL),eval(SE_ECL_ANNULAR+SE_ECL_CENTRAL),eval(SE_ECL_PARTIAL+SE_ECL_NONCENTRAL),eval(SE_ECL_TOTAL+SE_ECL_ANNULAR+SE_ECL_CENTRAL+SE_ECL_NONCENTRAL),eval(SE_ECL_TOTAL+SE_ECL_PARTIAL+SE_ECL_CENTRAL+SE_ECL_NONCENTRAL)
+      ITERATION
+        lunar: 1
+        jd: 2451545.0,2455000.0,2460000.0
+        ifltype: 0,SE_ECL_TOTAL,SE_ECL_PARTIAL,SE_ECL_PENUMBRAL,eval(SE_ECL_TOTAL+SE_ECL_PARTIAL),eval(SE_ECL_PARTIAL+SE_ECL_PENUMBRAL)
+    TESTCASE
+      section-id:5
+      section-descr: near the annular/total transition (1948, 2146, 2191)
+      ITERATION
+        idx: 0-9
+    TESTCASE
+      section-id:6
+      section-descr: near the limit of an occultation of Venus (2023-03-24)
+      ITERATION
+        idx: 0-13
+    TESTCASE
+      section-id:7
+      section-descr: moonrise, moonset during the lunar eclipse 2025-03-14
+      ITERATION
+        idx: 0-5
+    TESTCASE
+      section-id:8
+      section-descr: tret[5], tret[6] of swe_sol_eclipse_when_loc() without sunrise, sunset
+      ITERATION
+        idx: 0-1
+
+  TESTSUITE
+    section-id:24
+    section-descr: Invariants of fixed stars, asteroid numbers, refraction (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: fixed star names, swe_fixstar2, swe_fixstar_ut
+      ITERATION
+        star: Aldebaran
+        bayer: ,alTau
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,eval(SEFLG_SPEED+SEFLG_EQUATORIAL),eval(SEFLG_J2000+SEFLG_NONUT)
+      ITERATION
+        star: Regulus
+        bayer: ,alLeo
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,eval(SEFLG_SPEED+SEFLG_EQUATORIAL),eval(SEFLG_J2000+SEFLG_NONUT)
+      ITERATION
+        star: Sirius
+        bayer: ,alCMa
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,eval(SEFLG_SPEED+SEFLG_EQUATORIAL),eval(SEFLG_J2000+SEFLG_NONUT)
+      ITERATION
+        star: Spica
+        bayer: ,alVir
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,eval(SEFLG_SPEED+SEFLG_EQUATORIAL),eval(SEFLG_J2000+SEFLG_NONUT)
+      ITERATION
+        star: Polaris
+        bayer: ,alUMi
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,eval(SEFLG_SPEED+SEFLG_EQUATORIAL),eval(SEFLG_J2000+SEFLG_NONUT)
+      ITERATION
+        star: Antares
+        bayer: ,alSco
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,eval(SEFLG_SPEED+SEFLG_EQUATORIAL),eval(SEFLG_J2000+SEFLG_NONUT)
+    TESTCASE
+      section-id:2
+      section-descr: fixed star speeds
+      ITERATION
+        star: Aldebaran
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,SEFLG_EQUATORIAL
+      ITERATION
+        star: Polaris
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,SEFLG_EQUATORIAL
+      ITERATION
+        star: Barnard
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,SEFLG_EQUATORIAL
+      ITERATION
+        star: Sirius
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,SEFLG_EQUATORIAL
+    TESTCASE
+      section-id:3
+      section-descr: main asteroids and asteroid numbers
+      ITERATION
+        ipl: SE_CERES
+        astno: 1
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+      ITERATION
+        ipl: SE_PALLAS
+        astno: 2
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+      ITERATION
+        ipl: SE_JUNO
+        astno: 3
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+      ITERATION
+        ipl: SE_VESTA
+        astno: 4
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+      ITERATION
+        ipl: SE_CHIRON
+        astno: 2060
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+      ITERATION
+        ipl: SE_PHOLUS
+        astno: 5145
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+    TESTCASE
+      section-id:4
+      section-descr: refraction
+      ITERATION
+        alt: -1.5,-0.5,0,0.5,1,2,3,5,10,15,20,30,45,60,75,85,89,89.9
+        geoalt: 0,400,3000
+    TESTCASE
+      section-id:5
+      section-descr: IAU SOFA test star (added 2026-11-27)
+      # 0 astrometric vs eraAtcc13, 1 apparent vs eraAtci13; star file data/stars/sefstars.txt
+      ITERATION
+        place: 0,1
+    TESTCASE
+      section-id:6
+      section-descr: built-in stars = star file (added 2026-11-27)
+      # rows of builtin_pair[]: Spica, Revati (skipped), Pushya, Mula, galactic centre
+      ITERATION
+        idx: 0-4
+        jd: 2451545.0,2460676.5,625000.5
+    TESTCASE
+      section-id:7
+      section-descr: star names with several records (added 2026-11-27)
+      # rows of dup_name[]
+      ITERATION
+        idx: 0-8
+
+  TESTSUITE
+    section-id:25
+    section-descr: Invariants of the topocentric observer, ascendant and MC formulas, user ayanamsa (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: topocentric observer vector
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2460676.75,2597645.5
+        geolon: 8.55
+        geolat: 47.38
+        geoalt: 400
+        ipl: SE_MOON,SE_MARS
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2460676.75,2597645.5
+        geolon: -70.65
+        geolat: -33.45
+        geoalt: 570
+        ipl: SE_MOON,SE_MARS
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2460676.75,2597645.5
+        geolon: 135
+        geolat: 0
+        geoalt: 0
+        ipl: SE_MOON,SE_MARS
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2460676.75,2597645.5
+        geolon: 20
+        geolat: 80
+        geoalt: 0
+        ipl: SE_MOON,SE_MARS
+    TESTCASE
+      section-id:2
+      section-descr: ascendant, MC, equatorial ascendant
+      ITERATION
+        armc: 0,30,60,90,120,150,180,210,240,270,300,330,7.5,97.5,187.5,277.5
+        geolat: -60,-30,0,30,60,66
+        eps: 22.0,23.44,24.2
+    TESTCASE
+      section-id:3
+      section-descr: user-defined ayanamsa
+      ITERATION
+        t0: 1903396.8,2415020.5,2451545.0,2460676.5
+        ayan_t0: -1.5,0,23.5
+        sidbits: 0,SE_SIDBIT_ECL_T0,SE_SIDBIT_SSY_PLANE
+    TESTCASE
+      section-id:4
+      section-descr: observer vs JPL Horizons sites (added 2026-11-27)
+      # rows of data/horizons_sites.inc; dates with different nutation
+      ITERATION
+        idx: 0-9
+        jd: 2453000.5,2457000.5,2461000.5
+    TESTCASE
+      section-id:5
+      section-descr: azimuth and altitude vs JPL Horizons (added 2026-11-27)
+      # rows of data/horizons_azel.inc: 0 - 47 Sun, 48 - 95 Moon
+      ITERATION
+        idx: 0-95
+
+  TESTSUITE
+    section-id:26
+    section-descr: Invariants of planetocentric positions, frame bias, centre bodies (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: planetocentric symmetry
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+        ipl: SE_MARS
+        iplctr: SE_JUPITER,SE_MOON,SE_SUN,SE_EARTH
+        iflag: eval(SEFLG_J2000+SEFLG_NONUT+SEFLG_EQUATORIAL),0
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+        ipl: SE_VENUS,SE_SATURN,SE_PLUTO
+        iplctr: SE_SUN,SE_MOON
+        iflag: eval(SEFLG_J2000+SEFLG_NONUT+SEFLG_EQUATORIAL),0
+    TESTCASE
+      section-id:2
+      section-descr: frame bias
+      ITERATION
+        jd: 625000.5,2378500.5,2451545.0,2460676.5,2597645.5,3000000.5
+      # bodies only: the lunar nodes and apsides are not a rotated direction (setest.md)
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO,SE_CHIRON,SE_CERES
+    TESTCASE
+      section-id:3
+      section-descr: centre bodies
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5
+    TESTCASE
+      section-id:4
+      section-descr: swe_calc_pctr( ) vs JPL Horizons (added 2026-11-27)
+      # rows of data/horizons_pctr.inc
+      ITERATION
+        idx: 0-49
+        iephe: SEFLG_SWIEPH,SEFLG_JPLEPH
+
+  TESTSUITE
+    section-id:27
+    section-descr: Invalid input: error codes and messages, no crash (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: invalid or unusual body numbers
+      # -1 = SE_ECL_NUT, 40 - 60 fictitious bodies (seorbel.txt), 9599 Jupiter centre of body
+      ITERATION
+        ipl: -2,-1,23,24,39,40,58,59,60,99,100,1000,9599,9999,10000,eval(SE_AST_OFFSET+99999999)
+    TESTCASE
+      section-id:2
+      section-descr: unknown house systems, invalid latitudes
+      ITERATION
+        ihsy: 'Z','q','0','@','P','i','z'
+        geolat: 47.38
+      ITERATION
+        ihsy: 'P','K'
+        geolat: 90,91,-91,180
+    TESTCASE
+      section-id:3
+      section-descr: dates outside the ephemeris
+      ITERATION
+        jd: -1e10,-3100000.5,8000000.5,1e10
+    TESTCASE
+      section-id:4
+      section-descr: NaN
+    TESTCASE
+      section-id:5
+      section-descr: invalid sidereal modes
+      ITERATION
+        jd: 2451545.0,2460676.5
+        sid_mode: -5,999,256
+    TESTCASE
+      section-id:6
+      section-descr: rising, calendar
+
+  TESTSUITE
+    section-id:28
+    section-descr: Independence from earlier calls (added 2026-11-27)
+    # disturb: 1 other date, 2 other flags, 3 other sidereal mode, 4 fixed star, 5 houses, 6 tidal acceleration,
+    # 7 user Delta T, 8 JPL file, 9 nodes/apsides, 10 orbital elements, 11 global eclipse search,
+    # 12 rising at another place, 13 local eclipse at another place, 14 lunar eclipse how at another place,
+    # 15 swe_azalt at another place, 16 Gauquelin sector (rising) at another place, 17 topocentric at another place
+    TESTCASE
+      section-id:1
+      section-descr: geocentric, sidereal, heliocentric
+      ITERATION
+        jd: 2378500.5,2451545.0
+        ipl: SE_SUN,SE_MOON,SE_MARS,SE_CHIRON,SE_TRUE_NODE
+        iflag: 0,SEFLG_EQUATORIAL,SEFLG_SIDEREAL
+        disturb: 1-17
+    TESTCASE
+      section-id:2
+      section-descr: topocentric, observer set again
+      ITERATION
+        jd: 2451545.0
+        ipl: SE_MOON,SE_MARS
+        disturb: 1-17
+    TESTCASE
+      section-id:3
+      section-descr: observer changed by
+      ITERATION
+        disturb: 1-17
+    TESTCASE
+      section-id:4
+      section-descr: SE_SIDBIT_PREC_ORIG afterwards
+      ITERATION
+        mode: SE_SIDM_LAHIRI,SE_SIDM_FAGAN_BRADLEY,SE_SIDM_LAHIRI_ICRC
+    TESTCASE
+      section-id:5
+      section-descr: swe_set_astro_models() of SE1.80, SE1.70, SE2.00, SE2.06 and back
+      ITERATION
+        version: 0-3
+
+  TESTSUITE
+    section-id:29
+    section-descr: Speeds of topocentric, sidereal and planetocentric positions (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: speeds
+      # observer 8.55 E, 47.38 N, 400 m; sidereal mode Lahiri
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER,SE_PLUTO,SE_TRUE_NODE
+        iplctr: -1
+        iflag: SEFLG_TOPOCTR,eval(SEFLG_TOPOCTR+SEFLG_EQUATORIAL),eval(SEFLG_TOPOCTR+SEFLG_TRUEPOS),SEFLG_SIDEREAL,eval(SEFLG_SIDEREAL+SEFLG_EQUATORIAL),eval(SEFLG_SIDEREAL+SEFLG_TRUEPOS)
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_JUPITER,SE_PLUTO
+        iplctr: SE_MARS
+        iflag: 0,SEFLG_TRUEPOS
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5
+        ipl: SE_SUN,SE_MOON,SE_MARS,SE_PLUTO
+        iplctr: SE_JUPITER
+        iflag: 0
+    TESTCASE
+      section-id:2
+      section-descr: topocentric Moon, apparent speed over a day (added 2026-11-27)
+      ITERATION
+        lat: 0,47.37,60
+
+  TESTSUITE
+    section-id:30
+    section-descr: Invariants of heliacal events (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: heliacal events
+      # event 1 heliacal rising, 2 heliacal setting, 3 evening first, 4 morning last (3, 4 only Mercury, Venus)
+      ITERATION
+        obj: Venus
+        ipl: SE_VENUS
+        is_star: 0
+        event: 1,2,3,4
+        jd: 2451545.0,2460676.5
+        geolon: 8.55
+        geolat: 47.38,30.0
+        geoalt: 400
+      ITERATION
+        obj: Mercury
+        ipl: SE_MERCURY
+        is_star: 0
+        event: 1,2,3,4
+        jd: 2451545.0,2460676.5
+        geolon: 8.55
+        geolat: 47.38,30.0
+        geoalt: 400
+      ITERATION
+        obj: Mars
+        ipl: SE_MARS
+        is_star: 0
+        event: 1,2
+        jd: 2451545.0,2460676.5
+        geolon: 8.55
+        geolat: 47.38,30.0
+        geoalt: 400
+      ITERATION
+        obj: Jupiter
+        ipl: SE_JUPITER
+        is_star: 0
+        event: 1,2
+        jd: 2451545.0,2460676.5
+        geolon: 8.55
+        geolat: 47.38,30.0
+        geoalt: 400
+      ITERATION
+        obj: Saturn
+        ipl: SE_SATURN
+        is_star: 0
+        event: 1,2
+        jd: 2451545.0,2460676.5
+        geolon: 8.55
+        geolat: 47.38,30.0
+        geoalt: 400
+      ITERATION
+        obj: Sirius
+        ipl: 0
+        is_star: 1
+        event: 1,2
+        jd: 2451545.0,2460676.5
+        geolon: 8.55
+        geolat: 47.38,30.0
+        geoalt: 400
+      ITERATION
+        obj: Aldebaran
+        ipl: 0
+        is_star: 1
+        event: 1,2
+        jd: 2451545.0,2460676.5
+        geolon: 8.55
+        geolat: 47.38,30.0
+        geoalt: 400
+      ITERATION
+        obj: Regulus
+        ipl: 0
+        is_star: 1
+        event: 1,2
+        jd: 2451545.0,2460676.5
+        geolon: 8.55
+        geolat: 47.38,30.0
+        geoalt: 400
+
+  TESTSUITE
+    section-id:31
+    section-descr: Star-based ayanamsas, names and values of all sidereal modes (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: reference stars
+      # values from sweph.c (swi_get_ayanamsa_ex)
+      ITERATION
+        sid_mode: SE_SIDM_TRUE_CITRA
+        star: Spica
+        lon: 180
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: 0,SEFLG_TRUEPOS,SEFLG_NOABERR,SEFLG_NOGDEFL,SEFLG_NONUT,eval(SEFLG_TRUEPOS+SEFLG_NONUT),SEFLG_SPEED
+      ITERATION
+        sid_mode: SE_SIDM_TRUE_REVATI
+        star: ,zePsc
+        lon: 359.8333333333
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: 0,SEFLG_TRUEPOS,SEFLG_NOABERR,SEFLG_NOGDEFL,SEFLG_NONUT,eval(SEFLG_TRUEPOS+SEFLG_NONUT),SEFLG_SPEED
+      ITERATION
+        sid_mode: SE_SIDM_TRUE_PUSHYA
+        star: ,deCnc
+        lon: 106
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: 0,SEFLG_TRUEPOS,SEFLG_NOABERR,SEFLG_NOGDEFL,SEFLG_NONUT,eval(SEFLG_TRUEPOS+SEFLG_NONUT),SEFLG_SPEED
+      ITERATION
+        sid_mode: SE_SIDM_TRUE_SHEORAN
+        star: ,deCnc
+        lon: 103.49264221625
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: 0,SEFLG_TRUEPOS,SEFLG_NOABERR,SEFLG_NOGDEFL,SEFLG_NONUT,eval(SEFLG_TRUEPOS+SEFLG_NONUT),SEFLG_SPEED
+      ITERATION
+        sid_mode: SE_SIDM_TRUE_MULA
+        star: ,laSco
+        lon: 240
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: 0,SEFLG_TRUEPOS,SEFLG_NOABERR,SEFLG_NOGDEFL,SEFLG_NONUT,eval(SEFLG_TRUEPOS+SEFLG_NONUT),SEFLG_SPEED
+      ITERATION
+        sid_mode: SE_SIDM_GALCENT_0SAG
+        star: ,SgrA*
+        lon: 240
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: 0,SEFLG_TRUEPOS,SEFLG_NOABERR,SEFLG_NOGDEFL,SEFLG_NONUT,eval(SEFLG_TRUEPOS+SEFLG_NONUT),SEFLG_SPEED
+      ITERATION
+        sid_mode: SE_SIDM_GALCENT_COCHRANE
+        star: ,SgrA*
+        lon: 270
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: 0,SEFLG_TRUEPOS,SEFLG_NOABERR,SEFLG_NOGDEFL,SEFLG_NONUT,eval(SEFLG_TRUEPOS+SEFLG_NONUT),SEFLG_SPEED
+      ITERATION
+        sid_mode: SE_SIDM_GALCENT_RGILBRAND
+        star: ,SgrA*
+        lon: 244.376941017
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: 0,SEFLG_TRUEPOS,SEFLG_NOABERR,SEFLG_NOGDEFL,SEFLG_NONUT,eval(SEFLG_TRUEPOS+SEFLG_NONUT),SEFLG_SPEED
+      # galactic pole: computed with SEFLG_TRUEPOS
+      ITERATION
+        sid_mode: SE_SIDM_GALEQU_IAU1958
+        star: ,GP1958
+        lon: 150
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: SEFLG_TRUEPOS,eval(SEFLG_TRUEPOS+SEFLG_NONUT)
+      ITERATION
+        sid_mode: SE_SIDM_GALEQU_TRUE
+        star: ,GPol
+        lon: 150
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: SEFLG_TRUEPOS,eval(SEFLG_TRUEPOS+SEFLG_NONUT)
+      ITERATION
+        sid_mode: SE_SIDM_GALEQU_MULA
+        star: ,GPol
+        lon: 156.6666666667
+        jd: 1721424.5,2451545.0,2460676.5,2597645.5
+        iflag: SEFLG_TRUEPOS,eval(SEFLG_TRUEPOS+SEFLG_NONUT)
+    TESTCASE
+      section-id:2
+      section-descr: all predefined sidereal modes
+      ITERATION
+        sid_mode: 0-46
+    TESTCASE
+      section-id:3
+      section-descr: precession corrections of the ayanamshas (added 2026-11-27)
+      # rows of aya_corr[]: modes 0, 1, 3, 5, 43, 46
+      ITERATION
+        idx: 0-5
+        jd: 2415020.5,2451545.0,2460676.5
+
+  TESTSUITE
+    section-id:32
+    section-descr: Compressed ephemeris vs JPL DE441 (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: largest deviations as documented
+      # 41 dates from 13000 BCE to 17000 CE (every 739 years), and some recent ones
+      ITERATION
+        jd: -3000000.3-7800000:270000.13
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_VENUS,SE_MARS,SE_JUPITER,SE_SATURN,SE_URANUS,SE_NEPTUNE,SE_PLUTO,SE_EARTH
+        bary: 0,1
+      ITERATION
+        jd: 2378500.5,2451545.0,2460676.5,2597645.5,2816788.0
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_VENUS,SE_MARS,SE_JUPITER,SE_SATURN,SE_URANUS,SE_NEPTUNE,SE_PLUTO,SE_EARTH
+        bary: 0,1
+
+  TESTSUITE
+    section-id:33
+    section-descr: Delta T continuity, tidal correction, JPL Horizons (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: daily scan of each Delta T model
+      ITERATION
+        model: 1-6
+    TESTCASE
+      section-id:2
+      section-descr: knots and transitions of the default model
+      # knots of the spline dtcf20 (swephlib.c), -100 to 1959
+      ITERATION
+        transition: 0
+        jd: 1684532.5,1867157.5,2086307.5,2141095.5,2195882.5,2268932.5,2305447.5,2323710.5,2349276.5,2378496.5,2382148.5,2385800.5,2389453.5,2393105.5,2396758.5,2398584.5,2400410.5,2402237.5,2404063.5,2405889.5,2407715.5,2409542.5,2411368.5,2413194.5,2415020.5,2416846.5,2418672.5,2420498.5,2422324.5,2424151.5,2425977.5,2427803.5,2429629.5,2431456.5,2433282.5,2434378.5,2435473.5,2436569.5
+      # -720 parabola/spline, 1959-04-07 start of the blend, 1962 spline/table,
+      # table end (Y = 2033.0), end of the transition (2133.0), 2500 cubic/parabola
+      ITERATION
+        transition: 1
+        jd: 1458077.5,2436665.5,2437665.5,2463597.75,2500122.75,2634169.5
+    TESTCASE
+      section-id:3
+      section-descr: tidal correction
+      ITERATION
+        jd: 625307.5,1355807.5,1458076.5,1458077.5,1721057.5,2086307.5,2341972.5,2415020.5,2435000.5,2436000.5,2437000.5,2437665.5,2440000.5,2451545.0,2470000.5,2634169.5
+        tidacc: -26.0,-25.82,-25.0,-23.8946
+    TESTCASE
+      section-id:4
+      section-descr: JPL Horizons TDB-UT (25-nov-2026)
+      ITERATION
+        idx: 0-8
+    TESTCASE
+      section-id:5
+      section-descr: IERS EOP C04 TT - UT1 1973 - 2026 (27-nov-2026)
+      ITERATION
+        idx: 0-63
+
+  TESTSUITE
+    section-id:34
+    section-descr: Sidereal time seams and Delta T dependence (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: jumps at 1850 and 2050
+      ITERATION
+        jd: 2396758.5,2469807.5
+    TESTCASE
+      section-id:2
+      section-descr: Delta T + 100 s
+      # long-term model: -3000, 1000, 1800, 2100, 2400
+      ITERATION
+        lterm: 1
+        jd: 625307.5,2086307.5,2378496.5,2488069.5,2597645.5
+      # IERS expression: 1900, 2000, 2025
+      ITERATION
+        lterm: 0
+        jd: 2415020.5,2451545.0,2460676.5
+    TESTCASE
+      section-id:3
+      section-descr: scan 1800 - 2100
+      ITERATION
+        dummy: 0
+
+  TESTSUITE
+    section-id:35
+    section-descr: Precession blend Vondrak/Owen, speeds in the ecliptic of date (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: blend boundaries
+      # J0000 - 200 years, J0000, J4000, J4000 + 200 years (sweph.h, swephlib.c)
+      ITERATION
+        jd: 1648009.5,1721059.5,3182029.5,3255079.5
+    TESTCASE
+      section-id:2
+      section-descr: speeds vs derivative
+      # -9900, -3000, -500, -200, -100, 0, 1000, 2000, 4001, 4101, 4201, 4235, 4301, 5301
+      ITERATION
+        jd: -1894917.5,625307.5,1538433.5,1648009.5,1684533.5,1721057.5,2086307.5,2451545.0,3182395.5,3218920.5,3255444.5,3268000.5,3291968.5,3657218.5
+        ipl: SE_SUN,SE_MOON,SE_MARS,SE_JUPITER
+        j2000: 0,1
+    TESTCASE
+      section-id:3
+      section-descr: cartesian speeds of date, heliocentric
+      ITERATION
+        jd: 2451545.5,2460676.5,625307.5
+        ipl: SE_MARS,SE_JUPITER,SE_PLUTO
+
+  TESTSUITE
+    section-id:36
+    section-descr: Interpolated nutation (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: interpolated vs exact, 5000 dates from the start date
+      # 2000, -3000, 1600, 5000
+      ITERATION
+        jd: 2451545.0,625307.5,2305447.5,3547272.5
+    TESTCASE
+      section-id:2
+      section-descr: dependence on the previous call
+      ITERATION
+        jd: 2451545.3,2460676.7,2305447.1
+    TESTCASE
+      section-id:3
+      section-descr: exact again after switching off
+      ITERATION
+        jd: 2451545.3,2460676.7,625307.9
+
+  TESTSUITE
+    section-id:37
+    section-descr: No stale cached results (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: swe_set_astro_models
+      ITERATION
+        samod: SE1.00
+        jd: 2305447.5,2451545.0
+      ITERATION
+        samod: SE1.80
+        jd: 2305447.5,2451545.0
+      ITERATION
+        samod: SE2.06
+        jd: 2305447.5,2451545.0
+    TESTCASE
+      section-id:2
+      section-descr: SEFLG_JPLHOR_APPROX toggle
+      ITERATION
+        jd: 2451000.5,2305447.5
+    TESTCASE
+      section-id:3
+      section-descr: other settings: 1 topo, 2 sidereal mode, 3 tidal acceleration, 4 Delta T, 5 ephemeris, 6 ICRS
+      ITERATION
+        what: 1-6
+        jd: 2451545.0,2305447.5
+
+  TESTSUITE
+    section-id:38
+    section-descr: Jumps at the boundaries of the 600-year files (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: all bodies of the planet files, all 50 boundaries
+      ITERATION
+        year: -12600-16800:600
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_VENUS,SE_MARS,SE_JUPITER,SE_SATURN,SE_URANUS,SE_NEPTUNE,SE_PLUTO,SE_CHIRON,SE_PHOLUS,SE_CERES,SE_PALLAS,SE_JUNO,SE_VESTA
+    TESTCASE
+      section-id:2
+      section-descr: integrity scan of all bodies, steps of 1000 days
+      ITERATION
+        ipl: SE_SUN,SE_MOON,SE_MERCURY,SE_VENUS,SE_MARS,SE_JUPITER,SE_SATURN,SE_URANUS,SE_NEPTUNE,SE_PLUTO,SE_EARTH,SE_CHIRON,SE_PHOLUS,SE_CERES,SE_PALLAS,SE_JUNO,SE_VESTA
+
+  TESTSUITE
+    section-id:39
+    section-descr: House cusps continuity (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: 26 systems (all except W), index into PKORCAEXHTBMUGYIiFLNQDJVSk
+      ITERATION
+        ih: 0-25
+        lat: 0,23,45,62,-40
+    TESTCASE
+      section-id:2
+      section-descr: whole sign
+      ITERATION
+        lat: 0,45,-40
+    TESTCASE
+      section-id:3
+      section-descr: horizontal system in and outside the tropics
+      ITERATION
+        lat: -40,-20,-10,0.01,10,20,40
+    TESTCASE
+      section-id:4
+      section-descr: Munkasey co-ascendant in and outside the tropics
+      ITERATION
+        lat: -40,-20,-10,0.01,10,20,24,40
+
+  TESTSUITE
+    section-id:40
+    section-descr: Eclipse and occultation type requests (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: CENTRAL or NONCENTRAL alone, near the end of the ephemeris
+      ITERATION
+        ifltype: SE_ECL_CENTRAL,SE_ECL_NONCENTRAL
+        occ: 0,1
+    TESTCASE
+      section-id:2
+      section-descr: occultations of Venus, 6 from the start date
+      ITERATION
+        ifltype: eval(SE_ECL_TOTAL+SE_ECL_CENTRAL),eval(SE_ECL_TOTAL+SE_ECL_NONCENTRAL)
+        jd: 2460400.5
+
+  TESTSUITE
+    section-id:41
+    section-descr: Solar eclipse geography (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: NASA central line rows 2024-04-08 (0-2), 2017-08-21 (3-5)
+      ITERATION
+        idx: 0-5
+    TESTCASE
+      section-id:2
+      section-descr: central eclipses from the start dates
+      ITERATION
+        jd: 2460400.5,2451000.5,2470000.5
+        ifltype: eval(SE_ECL_TOTAL+SE_ECL_CENTRAL)
+      ITERATION
+        jd: 2460560.5,2448000.5,2400000.5
+        ifltype: eval(SE_ECL_ANNULAR+SE_ECL_CENTRAL)
+    TESTCASE
+      section-id:3
+      section-descr: central line begin and end vs exact
+      ITERATION
+        jd: 2460400.5,2451000.5,2457980.5
+        ifltype: eval(SE_ECL_TOTAL+SE_ECL_CENTRAL)
+      ITERATION
+        jd: 2460560.5,2448000.5,2400000.5
+        ifltype: eval(SE_ECL_ANNULAR+SE_ECL_CENTRAL)
+    TESTCASE
+      section-id:4
+      section-descr: first and last contact of the penumbra vs brute force
+      ITERATION
+        jd: 2460400.5,2460560.5,2451000.5,2457980.5
+    TESTCASE
+      section-id:5
+      section-descr: Jupiter occultation 2001-05-21
+      ITERATION
+        dummy: 0
+    TESTCASE
+      section-id:6
+      section-descr: NASA Saros catalog rows 2024-04-08, 2017-08-21, 2024-10-02
+      ITERATION
+        idx: 0-2
+    TESTCASE
+      section-id:7
+      section-descr: 2024-04-08 vs EclipseWise
+      ITERATION
+        idx: 0
+
+  TESTSUITE
+    section-id:42
+    section-descr: Magnitudes and phase angles vs Horizons (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: 8 planets, 5 dates each
+      ITERATION
+        idx: 0-39
+    TESTCASE
+      section-id:2
+      section-descr: Moon and planets, illumination, elongation, diameter
+      ITERATION
+        idx: 0-44
+
+  TESTSUITE
+    section-id:43
+    section-descr: swe_rise_trans fast method and grazing sunsets (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: fast vs slow, 30 days
+      ITERATION
+        ipl: SE_SUN
+        jd: 2460836.5
+        lat: 55,60,62,64,65
+      ITERATION
+        ipl: SE_MOON
+        jd: 2460857.5
+        lat: 50,55,58,60
+    TESTCASE
+      section-id:2
+      section-descr: grazing sunsets, 3 days at the edges of the midnight sun period (slow method region)
+      ITERATION
+        jd: 2460840.5
+        lat: 65.8
+      ITERATION
+        jd: 2460858.5
+        lat: 66.2
+      ITERATION
+        jd: 2460860.5
+        lat: 66.4
+    TESTCASE
+      section-id:3
+      section-descr: twilight ends, 5 days (grazing at high latitude in June)
+      ITERATION
+        bit: SE_BIT_CIVIL_TWILIGHT
+        h: -6
+        lat: 59
+        jd: 2460843.5
+      ITERATION
+        bit: SE_BIT_NAUTIC_TWILIGHT
+        h: -12
+        lat: 54
+        jd: 2460843.5
+      ITERATION
+        bit: SE_BIT_ASTRO_TWILIGHT
+        h: -18
+        lat: 48
+        jd: 2460843.5
+
+  TESTSUITE
+    section-id:44
+    section-descr: True lunar node and osculating apogee vs Horizons vectors (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: 5 dates 2000 - 2025
+      ITERATION
+        idx: 0-4
+
+  TESTSUITE
+    section-id:45
+    section-descr: Eclipse and occultation attributes vs disc geometry (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: local solar eclipses: total 2024-04-08, annular 2024-10-02, partial 2025-03-29, partial 2024-04-08 Zurich none
+      ITERATION
+        jd: 2460408.25
+        geolon: -104.0
+        geolat: 25.3
+      ITERATION
+        jd: 2460585.25
+        geolon: -114.5
+        geolat: -22.0
+      ITERATION
+        jd: 2460761.4
+        geolon: -10.0
+        geolat: 60.0
+    TESTCASE
+      section-id:2
+      section-descr: total occultations of planets (as in 8.7)
+      ITERATION
+        jd: 2415020.6
+        geolon: 11
+        geolat: 52
+        ipl: SE_VENUS,SE_JUPITER
+    TESTCASE
+      section-id:3
+      section-descr: lunar eclipses 1087 - 2960 vs NASA (Saros 123, 136)
+      ITERATION
+        idx: 0-20
+
+  TESTSUITE
+    section-id:46
+    section-descr: Orbital elements vs Horizons (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: Mercury, Mars, Jupiter barycentre at 2000 and 2025
+      ITERATION
+        idx: 0-5
+    TESTCASE
+      section-id:2
+      section-descr: swe_nod_aps() perihelion vs Horizons
+      ITERATION
+        idx: 0-5
+    TESTCASE
+      section-id:3
+      section-descr: swe_nod_aps() J2000 vs swe_get_orbital_elements()
+      ITERATION
+        year: 1000,1500,1900,2000,2025,2100,2500,3000
+        ipl: SE_MERCURY,SE_MARS,SE_JUPITER
+    TESTCASE
+      section-id:4
+      section-descr: swe_nod_aps() output flags, 2025
+      ITERATION
+        ipl: SE_MOON,SE_MERCURY,SE_MARS,SE_JUPITER
+        method: SE_NODBIT_MEAN,SE_NODBIT_OSCU
+
+  TESTSUITE
+    section-id:47
+    section-descr: Eclipse catalogs 2001 - 2100 vs NASA (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: 224 solar eclipses
+      ITERATION
+        idx: 0-223
+    TESTCASE
+      section-id:2
+      section-descr: 228 lunar eclipses
+      ITERATION
+        idx: 0-227
+
+  TESTSUITE
+    section-id:48
+    section-descr: Planetary moons and centres of body (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: file integrity, 32 moon files
+      ITERATION
+        idx: 0-31
+    TESTCASE
+      section-id:2
+      section-descr: relative to the system barycentre vs Horizons
+      ITERATION
+        idx: 0-127
+    TESTCASE
+      section-id:3
+      section-descr: geocentric astrometric vs Horizons
+      ITERATION
+        idx: 0-127
+
+  TESTSUITE
+    section-id:49
+    section-descr: Apparent speeds vs JPL Horizons (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: Sun checked, Moon and planets recorded vs quantity 46
+      ITERATION
+        idx: 0-29
+    TESTCASE
+      section-id:2
+      section-descr: speed vs the derivative of the Horizons positions
+      ITERATION
+        idx: 0-4
+    TESTCASE
+      section-id:3
+      section-descr: topocentric Moon speed vs the derivative of the Horizons positions
+      ITERATION
+        idx: 0-7
+    TESTCASE
+      section-id:4
+      section-descr: topocentric Moon position vs Horizons, site with polar motion
+      ITERATION
+        idx: 0-7
+    TESTCASE
+      section-id:5
+      section-descr: Moon de441.eph position vs Horizons at TT and at TDB
+      ITERATION
+        idx: 0-7
+    TESTCASE
+      section-id:6
+      section-descr: Sun and planets de441.eph position vs Horizons at TT and at TDB
+      ITERATION
+        idx: 0-24
+  TESTSUITE
+    section-id:50
+    section-descr: Thread safety (added 2026-11-27)
+    TESTCASE
+      section-id:1
+      section-descr: the same work in 4, 16, 64 parallel threads equals one thread
+      ITERATION
+        idx: 0-2
+    TESTCASE
+      section-id:2
+      section-descr: own settings per thread (sidereal mode, observer), no leak between threads
+      ITERATION
+        idx: 0-2
+  TESTSUITE
+    section-id:51
+    section-descr: Missing files and invalid star names (added 2026-11-28)
+    TESTCASE
+      section-id:1
+      section-descr: wrong ephemeris path, built-in data 1200 - 2400 CE, else ERR with the file name
+      ITERATION
+        idx: 0-4
+    TESTCASE
+      section-id:2
+      section-descr: missing asteroid file, missing JPL file, ERR with the file name
+      ITERATION
+        idx: 0-1
+    TESTCASE
+      section-id:3
+      section-descr: unknown, over-long and empty star names, ERR, star string unchanged
+      ITERATION
+        idx: 0-2
+    TESTCASE
+      section-id:4
+      section-descr: beginning of a name, swe_fixstar() finds it, swe_fixstar2() only with a trailing %
+      ITERATION
+        idx: 0-1

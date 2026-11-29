@@ -181,9 +181,6 @@
 #define SEI_FILE_FIXSTAR  4
 #define SEI_FILE_PLMOON   5
 
-#if 0
-#define SEI_FILE_TEST_ENDIAN     (97L * 65536L + 98L * 256L + 99L) /*abc*/
-#endif
 #define SEI_FILE_TEST_ENDIAN     (0x616263L) 	/* abc*/ 
 #define SEI_FILE_BIGENDIAN	0
 #define SEI_FILE_NOREORD	0
@@ -238,15 +235,6 @@
 #define JPL_DE431_START -3027215.5 
 #define JPL_DE431_END    7930192.5
 
-#if FALSE	/*	Alois commented out, not used anywhere  */
-#define JPLEPH_START	 625307.5	/* about -3000 (DE406) */
-#define JPLEPH_END	2816848.5	/* about  3000 (DE406) */
-#define SWIEPH_START	 625614.927151
-#define SWIEPH_END	2813641.5
-#define BEG_YEAR       (-3000)
-#define END_YEAR       3000
-#endif
-
 #define MAXORD          40
 
 #define NCTIES         6.0     /* number of centuries per eph. file */
@@ -266,25 +254,18 @@
 /* #define SUN_EARTH_MRAT  328900.561400           Su/(Ea+Mo) AA 2006 K7 */
 #define SUN_EARTH_MRAT  332946.050895           /* Su / (Ea only) AA 2006 K7 */   
 #define EARTH_MOON_MRAT (1 / 0.0123000383)	/* AA 2006, K7 */
-#if 0
-#define EARTH_MOON_MRAT 81.30056907419062	/* de431 */
-#endif
-#if 0
-#define EARTH_MOON_MRAT 81.30056		/* de406 */
-#endif
 //#define AUNIT       	1.49597870691e+11  	/* au in meters, AA 2006 K6 */
 #define AUNIT       	1.49597870700e+11  	/* au in meters, DE431 */
 #define CLIGHT       	2.99792458e+8   	/* m/s, AA 1996 K6 / DE431 */
-#if 0
-#define HELGRAVCONST    1.32712438e+20		/* G * M(sun), m^3/sec^2, AA 1996 K6 */
-#endif
 #define HELGRAVCONST    1.32712440017987e+20	/* G * M(sun), m^3/sec^2, AA 2006 K6 */
 #define GEOGCONST       3.98600448e+14 		/* G * M(earth) m^3/sec^2, AA 1996 K6 */
 #define KGAUSS		0.01720209895		/* Gaussian gravitational constant K6 */
 #define SUN_RADIUS      (959.63 / 3600 * DEGTORAD)  /*  Meeus germ. p 391 */
-#define EARTH_RADIUS	6378136.6		/* AA 2006 K6 */
-//#define EARTH_OBLATENESS (1.0/ 298.257223563)	/* AA 1998 K13 */
-#define EARTH_OBLATENESS (1.0/ 298.25642)	/* AA 2006 K6 */
+/* Earth ellipsoid of the observer: WGS84, as GPS coordinates and JPL
+ * Horizons (27-nov-2026); until then a = 6378136.6 m, 1/f = 298.25642
+ * (AA 2006 K6), with the observer 0.40 - 0.46 m closer to the centre */
+#define EARTH_RADIUS	6378137.0		/* WGS84 */
+#define EARTH_OBLATENESS (1.0/ 298.257223563)	/* WGS84 */
 #define EARTH_ROT_SPEED (7.2921151467e-5 * 86400) /* sidereal in rad/day, expl. suppl., p 162 */
 
 #define LIGHTTIME_AUNIT  (499.0047838362/3600.0/24.0) 	/* 8.3167 minutes (days) */
@@ -300,6 +281,7 @@
 #define KM_S_TO_AU_CTY	 21.095			/* km/s to AU/century */
 #define MOON_SPEED_INTV  0.00005 		/* 4.32 seconds (in days) */
 #define PLAN_SPEED_INTV  0.0001 	        /* 8.64 seconds (in days) */
+#define LT_SPEED_INTV    0.001             /* change of light-time for apparent speeds (until 2026: 1 day) */
 #define MEAN_NODE_SPEED_INTV  0.001		
 #define NODE_CALC_INTV  0.0001		
 //#define NODE_CALC_INTV_MOSH   0.1		
@@ -718,6 +700,8 @@ struct file_data {
   FILE *fptr;		/* ephemeris file pointer */
   double tfstart;       /* file may be used from this date */
   double tfend;         /*      through this date          */
+  double tnom0;         /* dates this open file serves, [tnom0, tnom1):  */
+  double tnom1;         /* its nominal range, with the first-day rule    */
   int32 iflg; 		/* byte reorder flag and little/bigendian flag */
   short npl;		/* how many planets in file */
   int ipl[SEI_FILE_NMAXPLAN];	/* planet numbers */
@@ -747,20 +731,6 @@ struct save_positions {
   double xsaves[24];    
 };
 
-struct node_data {
-  /* result of most recent data evaluation for this body: */
-  double teval;		/* time for which last computation was made */
-  int32 iephe;            /* which ephemeris was used */
-  double x[6];		/* position and speed vectors equatorial J2000 */
-  int32 xflgs;		/* hel., light-time, aberr., prec. flags etc. */
-  double xreturn[24];   /* return positions: 
-			 * xreturn+0	ecliptic polar coordinates
-			 * xreturn+6	ecliptic cartesian coordinates
-			 * xreturn+12	equatorial polar coordinates
-			 * xreturn+18	equatorial cartesian coordinates
-			 */
-};
-
 struct topo_data {
   double geolon, geolat, geoalt;
   double teval;
@@ -782,6 +752,7 @@ struct fixed_star {
   char starbayer[SWI_STAR_LENGTH + 1];
   char starno[10];
   double epoch, ra, de, ramot, demot, radvel, parall, mag;
+  int recno;   // number of the record in the star file: the first of equal keys is found
 };
 
 /* dpsi and deps loaded for 100 years after 1962 */
@@ -833,11 +804,7 @@ struct swe_data {
   struct file_data fidat[SEI_NEPHFILES];
   struct gen_const gcdat;
   struct plan_data pldat[SEI_NPLANETS];
-#if 0
-  struct node_data nddat[SEI_NNODE_ETC];
-#else
   struct plan_data nddat[SEI_NNODE_ETC];
-#endif
   struct save_positions savedat[SE_NPLANETS+1];
   struct epsilon oec;
   struct epsilon oec2000;

@@ -24,6 +24,16 @@ typedef struct {
   int iteration;
   } test_key;
 
+// One selector of option -s: suites s1..s2, test cases t1..t2 (ALL = all),
+// iteration it (ALL = all); added 2026-11-26
+typedef struct {
+  int s1, s2;
+  int t1, t2;
+  int it;
+  } test_sel;
+#define SETEST_MAX_SEL 50
+#define SETEST_MAX_SUITES 100
+
 typedef struct {
    int id;
    char* descr;
@@ -71,8 +81,16 @@ typedef struct {
     char file[AS_MAXCH];
   } current;
 
-// For restriction to a single test case or test suite:
-    test_key selected;
+// For restriction to test suites, test cases or iterations (option -s);
+// nsel == 0: everything
+    test_sel sel[SETEST_MAX_SEL];
+    int nsel;
+// List the suites and test cases instead of running them (option -l)
+    bool listmode;
+// Failed iterations per suite id (2026-11-26)
+    int suite_failed_iterations[SETEST_MAX_SUITES];
+// Progress on stderr: selected suites and suites done (2026-11-27)
+    int progress_total, progress_done;
 
 // Name of the test collection. 
 // 'test' will be expanded to 'test.fix'/'test.exp'    

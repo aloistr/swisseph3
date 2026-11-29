@@ -34,8 +34,9 @@ libswe.a: $(SWEOBJ)
 # test suite in directory setest (see setest/setest.md):
 # 'make test.exp' writes new expected values setest/t.exp, 'make test' runs the tests.
 # setest is relinked every time, so that it always uses the current libswe.a.
+# A part of the tests: make test S=12  or  make test S=1,5-7,6.3  (setest option -s)
 test: libswe.a
-	cd setest && rm -f setest && $(MAKE) setest && ./setest t
+	cd setest && rm -f setest && $(MAKE) setest && ./setest $(if $(S),-s $(S)) t
 
 test.exp: libswe.a
 	cd setest && rm -f setest && $(MAKE) setest && ./setest -g t
