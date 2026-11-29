@@ -2569,6 +2569,13 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
     /* barycentric position of observer */
     for (i = 0; i <= 5; i++)
       xobs[i] = xobs[i] + pedp->x[i];	
+  } else if (iflag & SEFLG_HELCTR) {
+    /* heliocentric: the observer is the center of the Sun. Its barycentric
+     * position and velocity are needed for the aberration.
+     */
+    for (i = 0; i <= 5; i++) {
+      xobs[i] = swed.pldat[SEI_SUNBARY].x[i];
+    }
   } else {
     /* barycentric position of geocenter */
     for (i = 0; i <= 5; i++)
@@ -2579,9 +2586,7 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
    *******************************/
   if (!(iflag & SEFLG_TRUEPOS)) {
     /* number of iterations - 1 */
-    if (pdp->iephe == SEFLG_JPLEPH || pdp->iephe == SEFLG_SWIEPH) {
-      niter = 1;
-    }
+    niter = 1;
     if (iflag & SEFLG_SPEED) {
       /* 
        * Apparent speed is influenced by the fact that dt changes with
@@ -2681,6 +2686,17 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
 	    return(retc);
 	  } 
 	}
+	/* heliocentric aberration: barycentric Sun at t is needed for speed
+	 * (for asteroids xsun has been computed above) */
+	if ((iflag & SEFLG_SPEED) && (iflag & SEFLG_HELCTR)
+	  && !(iflag & SEFLG_NOABERR) && ibody == IS_PLANET) {
+	  retc = swi_pleph(t, J_SUN, J_SBARY, xsun, serr);
+	  if (retc != OK) {
+	    swi_close_jpl_file();
+	    swed.jpl_file_is_open = FALSE;
+	    return(retc);
+	  } 
+	}
 	break;
       case SEFLG_SWIEPH:
 	if (ibody == IS_PLANET) {
@@ -2709,6 +2725,11 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
           return ERR;
         for (i = 0; i <= 5; i++)
           xobs2[i] += xearth[i];
+      } else if (iflag & SEFLG_HELCTR) {
+        /* observer = Sun, barycentric state at t(light-time) */
+        for (i = 0; i <= 5; i++) {
+          xobs2[i] = xsun[i];
+        }
       } else {
         for (i = 0; i <= 5; i++)
           xobs2[i] = xearth[i];
@@ -4249,11 +4270,15 @@ static int app_pos_etc_moon(int32 iflag, char *serr)
    * 'annual' aberration of light   *
    **********************************/
   if (!(iflag & SEFLG_TRUEPOS) && !(iflag & SEFLG_NOABERR)) {
-		/* SEFLG_NOABERR is on, if SEFLG_HELCTR or SEFLG_BARYCTR */
+		/* SEFLG_NOABERR is on, if SEFLG_BARYCTR; with SEFLG_HELCTR
+		 * (observer = center of the Sun, xobs = barycentric Sun)
+		 * aberration is computed, unless SEFLG_NOABERR is given 
+		 * (see plaus_iflag()) */
     swi_aberr_light(xx, xobs, iflag);
     /* 
      * Apparent speed is also influenced by
-     * the difference of speed of the earth between t and t-dt. 
+     * the difference of speed of the earth between t and t-dt 
+     * (heliocentric: of the Sun). 
      * Neglecting this would lead to an error of several 0.1"
      */
     if (iflag & SEFLG_SPEED)
@@ -6143,9 +6168,20 @@ static int32 plaus_iflag(int32 iflag, int32 ipl, double tjd, char *serr)
     iflag = iflag & ~(SEFLG_HELCTR); 
   if (iflag & SEFLG_HELCTR) 
     iflag = iflag & ~(SEFLG_BARYCTR); 
-  /* if heliocentric bit, turn aberration and deflection off */
-  if (iflag & (SEFLG_HELCTR|SEFLG_BARYCTR)) 
-    iflag |= SEFLG_NOABERR | SEFLG_NOGDEFL; /*iflag |= SEFLG_TRUEPOS;*/
+  /* if heliocentric or barycentric bit, turn light deflection off.
+   * Aberration is turned off too, except for heliocentric positions of
+   * the Moon (app_pos_etc_moon()) and the planets Mercury - Pluto
+   * (app_pos_etc_plan()): there the
+   * observer is the center of the Sun, and its velocity relative to the
+   * solar system barycenter (up to ca. 15 m/s, i.e. ca. 0.01") causes an
+   * aberration. 
+   */
+  if (iflag & (SEFLG_HELCTR|SEFLG_BARYCTR)) {
+    iflag |= SEFLG_NOGDEFL; /*iflag |= SEFLG_TRUEPOS;*/
+    if (!((iflag & SEFLG_HELCTR) 
+        && (ipl == SE_MOON || (ipl >= SE_MERCURY && ipl <= SE_PLUTO))))
+      iflag |= SEFLG_NOABERR;
+  }
   /* if no_precession bit is set, set also no_nutation bit */
   if (iflag & SEFLG_J2000)
     iflag |= SEFLG_NONUT;

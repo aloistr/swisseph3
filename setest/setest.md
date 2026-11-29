@@ -136,6 +136,7 @@ SE2 (/home/swehome) unchanged.
 | section lines with a comment were not recognized; 1.1 and 7.1 iterations silently ignored | reader.c | fixed (6dc1f7c) |
 | SE3 segfix not applied: results in file overlaps depend on history | 15.2 | fixed (0efed94) |
 | sweph(): a file opened by an evaluation within a day of the swe_calc() date (true node, osc. apogee, topocentric speeds) got tnom1 = 0 (tjd_nom compared with tjd, not tsel): history before JD 0 (true node 19.9, apogee 25.5 mas at -4800), reopens after; the previous file opened at every file open (James, groups.io #13627) | 15.5 | fixed (29-nov-2026) |
+| heliocentric positions astrometric (SEFLG_NOABERR forced): Horizons q31 / LT+S vectors from 500@10 include the aberration of the Sun's barycentric velocity, about 10 mas | 1, 10, 11, 18, 42 | fixed by Dieter (29-nov-2026) for Moon and Mercury - Pluto: vs Horizons LT+S 0.001 mas (before 9.9 - 10.9); asteroids, Earth still without (question to Dieter) |
 | swe_cs2timestr(): garbage for negative times | 14.5 | fixed (4696f28) |
 | swe_cs2degstr(): wrong strings for negative values | 14.5 | fixed (261575d) |
 | swe_cs2degstr(): truncated seconds, the others round | 14.5 | fixed (d060bb4) |
