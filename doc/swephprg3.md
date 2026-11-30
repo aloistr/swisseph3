@@ -6969,6 +6969,30 @@ astrometric heliocentric positions; with SE3 add `SEFLG_NOABERR` to get
 them. Accordingly, [swe_calc()]{.fn} no longer returns `SEFLG_NOABERR` for
 heliocentric positions of these bodies.
 
+**(g)** The distance speed of the fixed stars (`xx[5]` of
+[swe_fixstar()]{.fn}, [swe_fixstar_ut()]{.fn}, [swe_fixstar2()]{.fn} and
+[swe_fixstar2_ut()]{.fn}) is now computed from the geometric position and
+velocity of the star relative to the observer; aberration and light
+deflection do not change the distance. Before, it came from numerical
+differences of positions as long as the distance of the star and contained
+rounding noise, up to 100 % of the value for distant stars (Polaris).
+Positions and angular speeds are unchanged.
+
+**(h)** The functions for solar eclipses, lunar eclipses and occultations
+and [swe_pheno()]{.fn} compute the angle between two directions with
+`atan2()` instead of `acos()`, which is accurate also for very small
+angles. Near 0, `acos()` had steps of about 1 milliarcsecond, and
+attributes at the maximum of an eclipse or occultation, e.g. `attr[0]`,
+jumped by up to 2.5e-5 between neighbouring times. In the test suite
+setest, attributes changed by at most 3.1e-7 and times by at most
+4.7e-10 days (40 microseconds).
+
+**(i)** The header files [swephexp.h]{.file}, [sweph.h]{.file} and
+[sweodef.h]{.file} contain only ASCII characters. Tools that read them with
+another encoding than UTF-8 (e.g. Python on Windows) failed on some
+comments. The degree sign `ODEGREE_STRING` is written as `"\302\260"`,
+the same UTF-8 bytes as before.
+
 ## 29.4 Changes from version 2.10.03 to version 2.10.04 
 
 -   SE now provides ephemerides based on JPL ephemeris DE441 as a
