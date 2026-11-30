@@ -1976,6 +1976,14 @@ TESTSUITE
       # rows of dup_name[]
       ITERATION
         idx: 0-8
+    TESTCASE
+      section-id:8
+      section-descr: distance speed of fixed stars (added 2026-11-30)
+      # rows of rsp_star[]: Sirius, Aldebaran, Spica, Polaris, Rigel, Barnard's star
+      ITERATION
+        idx: 0-5
+        jd: 2378500.5,2451545.0,2460676.5
+        iflag: 0,SEFLG_EQUATORIAL,SEFLG_TOPOCTR
 
   TESTSUITE
     section-id:25

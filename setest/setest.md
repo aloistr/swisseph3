@@ -837,6 +837,25 @@ Kuma, Ukdah); 24.7 now also checks that both return the same record. New
 records: Virgo Cluster 2021 position, Algedi al-1Cap, Kuma nu-1Dra, Ukdah
 ta-1Hya, Jabhat al Akrab ome-1Sco.
 
+24.8 (added 30-nov-2026): distance speed of fixed stars (Sirius, Aldebaran,
+Spica, Polaris, Rigel, Barnard's star; 1800, 2000, 2025; ecliptic,
+equatorial, topocentric). xx[5] = 4-point derivative of the distance
+(h 0.5 day; not topocentric: there the distance changes with the rotation
+of the Earth within a day); xx[5] the same with SEFLG_NOABERR, NOGDEFL,
+TRUEPOS, J2000, ICRS, NONUT; swe_fixstar2() = swe_fixstar(); xx[5]
+recorded. Measured: derivative 2.7e-8 AU/day (tolerance 1e-7), flags
+1.3e-14 AU/day, topocentric with SEFLG_ICRS 1.7e-11 AU/day (tolerance
+1e-10; consistent with the frame bias of 23 mas applied to the velocity of
+the observer, about 2e-11 AU/day at Zurich; not traced in the code).
+With the library before se3work 8d76f00 (7dbb8a2) all 54 iterations fail:
+derivative up to 1.2e-2 AU/day, flags 1.3e-2 AU/day (rounding noise of
+the numerical speeds of light deflection and aberration; fixed in
+8d76f00, see /hm/se3_pyswisseph3_fixes_dieter_20261130.md). Names:
+swe_fixstar2() needs the complete name or '%' ("barnard%" finds Barnard's
+star); swe_fixstar() does not accept '%' ("star barnard% not found"; the
+old functions treat each search string as ending with a wildcard, manual
+on swe_fixstar2()). 24.2 uses "Barnard" with swe_fixstar().
+
 
 # Suite 25: topocentric observer, ascendant and MC formulas, user ayanamsa (2026-11-27)
 

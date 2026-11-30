@@ -1,8 +1,8 @@
-localtime: 30.11.2026 15:47:33
+localtime: 30.11.2026 16:23:07
 user: alois
 swisseph-version: 3.00.00
 shared-lib-fname: ./setest
-shared-lib-sha1: BAB82DA5876D6CD937AF02991C5D6F20B5C23677
+shared-lib-sha1: 2BD55BC02A1309863B7CF2652745A2D02C4C3F08
 # env-planet-file: /home/ephe/sepl_18.se3
 env-planet-file: sepl_18.se3 DE441 SHA1:88C63B238DBDC1E59F951BD7912EC644E4A13E78
 env-moon-file: none
@@ -597716,6 +597716,495 @@ TESTSUITE
       s: Mabsuthat,31Lyn
       dup_ra: 125.70879285864678820417
       dup_de: 43.18813189859783108204
+  TESTCASE
+    section-id: 8
+    section-descr: fixed star distance speed = derivative of the distance (4 points,  0.5 day); the same with other flags and swe_fixstar2( )
+    ITERATION
+      section-id: 1  #24.8.1
+      idx: 0
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Sirius,alCMa
+      rsp_xx5: -0.00245362676403670932
+    ITERATION
+      section-id: 2  #24.8.2
+      idx: 1
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Aldebaran,alTau
+      rsp_xx5: 0.04192002817944366633
+    ITERATION
+      section-id: 3  #24.8.3
+      idx: 2
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Spica,alVir
+      rsp_xx5: -0.01677794174423087592
+    ITERATION
+      section-id: 4  #24.8.4
+      idx: 3
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Polaris,alUMi
+      rsp_xx5: -0.00721207985433203191
+    ITERATION
+      section-id: 5  #24.8.5
+      idx: 4
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Rigel,beOri
+      rsp_xx5: 0.01785577338188915064
+    ITERATION
+      section-id: 6  #24.8.6
+      idx: 5
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Barnard's star,V2500 Oph
+      rsp_xx5: -0.06907484555485737809
+    ITERATION
+      section-id: 7  #24.8.7
+      idx: 0
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Sirius,alCMa
+      rsp_xx5: -0.00403505649774149600
+    ITERATION
+      section-id: 8  #24.8.8
+      idx: 1
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Aldebaran,alTau
+      rsp_xx5: 0.04021148312222434101
+    ITERATION
+      section-id: 9  #24.8.9
+      idx: 2
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Spica,alVir
+      rsp_xx5: -0.01642565153366934427
+    ITERATION
+      section-id: 10  #24.8.10
+      idx: 3
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Polaris,alUMi
+      rsp_xx5: -0.00802688802938433810
+    ITERATION
+      section-id: 11  #24.8.11
+      idx: 4
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Rigel,beOri
+      rsp_xx5: 0.01627488159192580497
+    ITERATION
+      section-id: 12  #24.8.12
+      idx: 5
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Barnard's star,V2500 Oph
+      rsp_xx5: -0.06678102090706286575
+    ITERATION
+      section-id: 13  #24.8.13
+      idx: 0
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Sirius,alCMa
+      rsp_xx5: -0.00400852088075570601
+    ITERATION
+      section-id: 14  #24.8.14
+      idx: 1
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Aldebaran,alTau
+      rsp_xx5: 0.04023901854971885517
+    ITERATION
+      section-id: 15  #24.8.15
+      idx: 2
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Spica,alVir
+      rsp_xx5: -0.01643385577254737745
+    ITERATION
+      section-id: 16  #24.8.16
+      idx: 3
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Polaris,alUMi
+      rsp_xx5: -0.00801419319903473593
+    ITERATION
+      section-id: 17  #24.8.17
+      idx: 4
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Rigel,beOri
+      rsp_xx5: 0.01629975378384784790
+    ITERATION
+      section-id: 18  #24.8.18
+      idx: 5
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 0 # 
+      rc: 256
+      serr: 
+      s: Barnard's star,V2500 Oph
+      rsp_xx5: -0.06674292360938624546
+    ITERATION
+      section-id: 19  #24.8.19
+      idx: 0
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Sirius,alCMa
+      rsp_xx5: -0.00245362676403670932
+    ITERATION
+      section-id: 20  #24.8.20
+      idx: 1
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Aldebaran,alTau
+      rsp_xx5: 0.04192002817944373572
+    ITERATION
+      section-id: 21  #24.8.21
+      idx: 2
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Spica,alVir
+      rsp_xx5: -0.01677794174423219431
+    ITERATION
+      section-id: 22  #24.8.22
+      idx: 3
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Polaris,alUMi
+      rsp_xx5: -0.00721207985432982535
+    ITERATION
+      section-id: 23  #24.8.23
+      idx: 4
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Rigel,beOri
+      rsp_xx5: 0.01785577338188915064
+    ITERATION
+      section-id: 24  #24.8.24
+      idx: 5
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Barnard's star,V2500 Oph
+      rsp_xx5: -0.06907484555485739197
+    ITERATION
+      section-id: 25  #24.8.25
+      idx: 0
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Sirius,alCMa
+      rsp_xx5: -0.00403505649774152375
+    ITERATION
+      section-id: 26  #24.8.26
+      idx: 1
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Aldebaran,alTau
+      rsp_xx5: 0.04021148312222433407
+    ITERATION
+      section-id: 27  #24.8.27
+      idx: 2
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Spica,alVir
+      rsp_xx5: -0.01642565153366959407
+    ITERATION
+      section-id: 28  #24.8.28
+      idx: 3
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Polaris,alUMi
+      rsp_xx5: -0.00802688802938855694
+    ITERATION
+      section-id: 29  #24.8.29
+      idx: 4
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Rigel,beOri
+      rsp_xx5: 0.01627488159192580497
+    ITERATION
+      section-id: 30  #24.8.30
+      idx: 5
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Barnard's star,V2500 Oph
+      rsp_xx5: -0.06678102090706289351
+    ITERATION
+      section-id: 31  #24.8.31
+      idx: 0
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Sirius,alCMa
+      rsp_xx5: -0.00400852088075559498
+    ITERATION
+      section-id: 32  #24.8.32
+      idx: 1
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Aldebaran,alTau
+      rsp_xx5: 0.04023901854971878578
+    ITERATION
+      section-id: 33  #24.8.33
+      idx: 2
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Spica,alVir
+      rsp_xx5: -0.01643385577254719010
+    ITERATION
+      section-id: 34  #24.8.34
+      idx: 3
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Polaris,alUMi
+      rsp_xx5: -0.00801419319903962091
+    ITERATION
+      section-id: 35  #24.8.35
+      idx: 4
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Rigel,beOri
+      rsp_xx5: 0.01629975378384163065
+    ITERATION
+      section-id: 36  #24.8.36
+      idx: 5
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 2048 # SEFLG_EQUATORIAL
+      rc: 2304
+      serr: 
+      s: Barnard's star,V2500 Oph
+      rsp_xx5: -0.06674292360938625934
+    ITERATION
+      section-id: 37  #24.8.37
+      idx: 0
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Sirius,alCMa
+      rsp_xx5: -0.00241213241857762828
+    ITERATION
+      section-id: 38  #24.8.38
+      idx: 1
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Aldebaran,alTau
+      rsp_xx5: 0.04204747985856549519
+    ITERATION
+      section-id: 39  #24.8.39
+      idx: 2
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Spica,alVir
+      rsp_xx5: -0.01695690695052154418
+    ITERATION
+      section-id: 40  #24.8.40
+      idx: 3
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Polaris,alUMi
+      rsp_xx5: -0.00720656163871069566
+    ITERATION
+      section-id: 41  #24.8.41
+      idx: 4
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Rigel,beOri
+      rsp_xx5: 0.01796322377261816428
+    ITERATION
+      section-id: 42  #24.8.42
+      idx: 5
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Barnard's star,V2500 Oph
+      rsp_xx5: -0.06915396322203481994
+    ITERATION
+      section-id: 43  #24.8.43
+      idx: 0
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Sirius,alCMa
+      rsp_xx5: -0.00405770935930624410
+    ITERATION
+      section-id: 44  #24.8.44
+      idx: 1
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Aldebaran,alTau
+      rsp_xx5: 0.04009970543035534796
+    ITERATION
+      section-id: 45  #24.8.45
+      idx: 2
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Spica,alVir
+      rsp_xx5: -0.01624700862621519803
+    ITERATION
+      section-id: 46  #24.8.46
+      idx: 3
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Polaris,alUMi
+      rsp_xx5: -0.00802910488251029619
+    ITERATION
+      section-id: 47  #24.8.47
+      idx: 4
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Rigel,beOri
+      rsp_xx5: 0.01618438288074575127
+    ITERATION
+      section-id: 48  #24.8.48
+      idx: 5
+      jd: 2451545.00000000000000000000 # 1.1.2000 12:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Barnard's star,V2500 Oph
+      rsp_xx5: -0.06672100608172730485
+    ITERATION
+      section-id: 49  #24.8.49
+      idx: 0
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Sirius,alCMa
+      rsp_xx5: -0.00398544270959688696
+    ITERATION
+      section-id: 50  #24.8.50
+      idx: 1
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Aldebaran,alTau
+      rsp_xx5: 0.04035090020876452854
+    ITERATION
+      section-id: 51  #24.8.51
+      idx: 2
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Spica,alVir
+      rsp_xx5: -0.01661242852458189034
+    ITERATION
+      section-id: 52  #24.8.52
+      idx: 3
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Polaris,alUMi
+      rsp_xx5: -0.00801240252074819637
+    ITERATION
+      section-id: 53  #24.8.53
+      idx: 4
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Rigel,beOri
+      rsp_xx5: 0.01639057586174175185
+    ITERATION
+      section-id: 54  #24.8.54
+      idx: 5
+      jd: 2460676.50000000000000000000 # 1.1.2025 00:00:00
+      iflag: 32768 # SEFLG_TOPOCTR
+      rc: 33024
+      serr: 
+      s: Barnard's star,V2500 Oph
+      rsp_xx5: -0.06680327282146650281
 TESTSUITE
   section-id: 25
   section-descr: Invariants of the topocentric observer, ascendant and MC formulas, user ayanamsa

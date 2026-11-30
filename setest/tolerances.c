@@ -57,6 +57,8 @@
 #define TOL_CT_SEC_STAR     0.05              // the same for occultations of stars (measured 0.0106 s since 20220d9; 0.067 before, 0.1 until 27-nov)
 // suite 24 (2026-11-27): fixed stars, asteroid numbers, refraction
 #define TOL_STAR_SPEED      2e-7              // deg/day, star speeds vs derivative (measured 5.8e-8 since frame_speeds 27-nov; before 6.1e-6, nutation)
+#define TOL_STAR_RDOT       1e-7              // AU/day, 24.8 star distance speed vs derivative of the distance, h 0.5 day (measured 2.7e-8; until 8d76f00 1.2e-2)
+#define TOL_STAR_RDOT_EQ    1e-10             // AU/day, 24.8 the same with other flags, swe_fixstar2() (measured 1.7e-11 topocentric with SEFLG_ICRS, else 1.3e-14; until 8d76f00 1.3e-2)
 #define TOL_AST_FILES       2e-5              // deg, Chiron, Pholus from sepl and from the asteroid files (measured 7.2e-6, 1800)
 #define TOL_REFR_EXT        1e-5              // deg, swe_refrac_extended() round trip (measured 4.8e-7)
 #define TOL_REFR_TRIP       3e-3              // deg, swe_refrac() round trip (measured 1.7e-3 = 6 arcsec)
@@ -240,6 +242,8 @@ typedef enum {
   Q_CT_SEC,
   Q_CT_SEC_STAR,
   Q_STAR_SPEED,
+  Q_STAR_RDOT,
+  Q_STAR_RDOT_EQ,
   Q_AST_FILES,
   Q_REFR_EXT,
   Q_REFR_TRIP,
@@ -614,6 +618,9 @@ static quantity kind_of(int suite, int tcase, const char *base, int idx, int ifl
   if (suite == 24) {
     if (is(base, "x1") || is(base, "x2") || is(base, "x3") || is(base, "x4") || is(base, "x5")) return Q_INV_EXACT;
     if (is(base, "ssp_lon") || is(base, "ssp_lat")) return Q_STAR_SPEED;
+    if (is(base, "rsp_deriv")) return Q_STAR_RDOT;
+    if (is(base, "rsp_flags") || is(base, "rsp_api2")) return Q_STAR_RDOT_EQ;
+    if (is(base, "rsp_xx5")) return Q_SPEED;
     if (is(base, "ast_lon_files") || is(base, "ast_lat_files")) return Q_AST_FILES;
     if (is(base, "rx_back")) return Q_REFR_EXT;
     if (is(base, "r_back")) return Q_REFR_TRIP;
@@ -780,6 +787,8 @@ double tolerance_for(const char *name, const double exp, test_context *ctx) {
     case Q_CT_SEC:    tol = TOL_CT_SEC; break;
     case Q_CT_SEC_STAR: tol = TOL_CT_SEC_STAR; break;
     case Q_STAR_SPEED: tol = TOL_STAR_SPEED; break;
+    case Q_STAR_RDOT: tol = TOL_STAR_RDOT; break;
+    case Q_STAR_RDOT_EQ: tol = TOL_STAR_RDOT_EQ; break;
     case Q_AST_FILES: tol = TOL_AST_FILES; break;
     case Q_REFR_EXT:  tol = TOL_REFR_EXT; break;
     case Q_REFR_TRIP: tol = TOL_REFR_TRIP; break;

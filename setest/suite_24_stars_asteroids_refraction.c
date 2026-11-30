@@ -220,4 +220,52 @@ TESTCASE(7,"star names with several records: the record found, the same with swe
   CHECK_EQUALS_D(dup_old_de, dup_de);
   }
 
+// 24.8 (added 2026-11-30): distance speed of fixed stars. Aberration and
+// light deflection turn the direction and keep the distance, so xx[5] must
+// be the derivative of the distance and the same without them, in other
+// frames and with swe_fixstar2(). Until se3work 8d76f00 it came from
+// numerical differences of positions as long as the star's distance:
+// rounding noise up to 100 % (Polaris). Full names: swe_fixstar2() needs
+// the complete name or '%', swe_fixstar() does not accept '%'.
+static const char *rsp_star[6] = { "Sirius", "Aldebaran", "Spica", "Polaris", "Rigel", "Barnard's star" };
+static const int rsp_flag[6] = { SEFLG_NOABERR, SEFLG_NOGDEFL, SEFLG_TRUEPOS, SEFLG_J2000, SEFLG_ICRS, SEFLG_NONUT };
+
+TESTCASE(8,"fixed star distance speed = derivative of the distance (4 points, 0.5 day); the same with other flags and swe_fixstar2( )") {
+  int idx = GET_I(idx);
+  double jd = GET_D(jd), h = 0.5;
+  int iflag = GET_I(iflag) | SEFLG_SPEED;
+  char s[AS_MAXCH];
+  double x[6], xd[5][6], y[6], rsp_flags[6], rsp_ref[6];
+  if (iflag & SEFLG_TOPOCTR)
+    swe_set_topo(8.55, 47.37, 400);
+  strcpy(s, rsp_star[idx]);
+  int rc = swe_fixstar(s, jd, iflag, x, serr);
+  CHECK_I(rc);
+  CHECK_S(serr);
+  CHECK_S(s);
+  double rsp_xx5 = x[5];
+  CHECK_D(rsp_xx5);
+  // topocentric: the distance changes with the rotation of the Earth within
+  // a day, no derivative with 0.5 day steps
+  if (!(iflag & SEFLG_TOPOCTR)) {
+    for (int k = -2; k <= 2; k++) {
+      strcpy(s, rsp_star[idx]);
+      swe_fixstar(s, jd + k * h, iflag, xd[k + 2], serr);
+    }
+    double rsp_deriv = (8 * (xd[3][2] - xd[1][2]) - (xd[4][2] - xd[0][2])) / (12 * h);
+    CHECK_EQUALS_D(rsp_deriv, x[5]);
+  }
+  for (int k = 0; k < 6; k++) {
+    strcpy(s, rsp_star[idx]);
+    swe_fixstar(s, jd, iflag | rsp_flag[k], y, serr);
+    rsp_flags[k] = y[5];
+    rsp_ref[k] = x[5];
+  }
+  CHECK_EQUALS_DD(rsp_flags, 6, rsp_ref);
+  strcpy(s, rsp_star[idx]);
+  swe_fixstar2(s, jd, iflag, y, serr);
+  double rsp_api2 = y[5];
+  CHECK_EQUALS_D(rsp_api2, x[5]);
+  }
+
 END_TESTSUITE
