@@ -351,7 +351,7 @@ whether date is legal
 
 [18.3.6. UTC to jd (TT and UT1) 72](#utc-to-jd-tt-and-ut1)
 
-[18.3.7. TT (ET1) to UTC 72](#tt-et1-to-utc)
+[18.3.7. TT (ET) to UTC 72](#tt-et-to-utc)
 
 [18.3.8. UT1 to UTC 72](#ut1-to-utc)
 
@@ -4173,17 +4173,17 @@ void swe_utc_time_zone(
 int32 swe_utc_to_jd(
   int32 iyear, int32 imonth, int32 iday,
   int32 ihour, int32 imin, double dsec, /* NOTE: second is a decimal */
-  gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
-  dret /* return array, two doubles:
+  int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+  double *dret, /* return array, two doubles:
   * dret[0] = Julian day in TT (ET)
   * dret[1] = Julian day in UT (UT1) */
-  serr); /* error string */
+  char *serr); /* error string */
 /* swe_jdet_to_utc():
 * input: Julian day number in TT (ET), calendar flag
 * output: year, month, day, hour, min, sec in UTC */
 void swe_jdet_to_utc(
   double tjd_et, /* Julian day number in TT (ET) */
-  gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+  int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
   int32 *iyear, int32 *imonth, int32 *iday,
   int32 *ihour, int32 *imin, double *dsec); /* NOTE: second is a decimal */
 /* swe_jdut1_to_utc():
@@ -4191,7 +4191,7 @@ void swe_jdet_to_utc(
 * output: year, month, day, hour, min, sec in UTC */
 void swe_jdut1_to_utc(
   double tjd_ut, /* Julian day number in UT (UT1) */
-  gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+  int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
   int32 *iyear, int32 *imonth, int32 *iday,
   int32 *ihour, int32 *imin, double *dsec); /* NOTE: second is a decimal */
 ```
@@ -6075,7 +6075,7 @@ void swe_revjul(
 * For conversion from local civil time to utc, use +d_timezone.
 * For conversion from utc to local civil time, use -d_timezone.
 */
-void swe_utc_timezone(
+void swe_utc_time_zone(
   int32 iyear, int32 imonth, int32 iday,
   int32 ihour, int32 imin, double dsec,
   double d_timezone,
@@ -6091,24 +6091,24 @@ void swe_utc_timezone(
 * an error message (on error)
 * The function returns OK or ERR.
 */
-void swe_utc_to_jd(
+int32 swe_utc_to_jd(
   int32 iyear, int32 imonth, int32 iday,
   int32 ihour, int32 imin, double dsec, /* NOTE: second is a decimal */
-  gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
-  dret /* return array, two doubles:
+  int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+  double *dret, /* return array, two doubles:
   * dret[0] = Julian day in ET (TT)
   * dret[1] = Julian day in UT (UT1) */
-  serr); /* error string */
+  char *serr); /* error string */
 ```
 
-### 18.3.7 TT (ET1) to UTC
+### 18.3.7 TT (ET) to UTC
 
 ```
 /* input: Julian day number in ET (TT), calendar flag
 * output: year, month, day, hour, min, sec in UTC */
 void swe_jdet_to_utc(
   double tjd_et, /* Julian day number in ET (TT) */
-  gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+  int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
   int32 *iyear, int32 *imonth, int32 *iday,
   int32 *ihour, int32 *imin, double *dsec); /* NOTE: second is a decimal */
 ```
@@ -6120,7 +6120,7 @@ void swe_jdet_to_utc(
 * output: year, month, day, hour, min, sec in UTC */
 void swe_jdut1_to_utc(
   double tjd_ut, /* Julian day number in UT */
-  gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+  int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
   int32 *iyear, int32 *imonth, int32 *iday,
   int32 *ihour, int32 *imin, double *dsec); /* NOTE: second is a decimal */
 ```

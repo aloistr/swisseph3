@@ -45,7 +45,7 @@ nav#toc a.toc2 { padding-left: 1.2em; }
 nav#toc a.toc3 { padding-left: 2.4em; font-size: 0.92em; }
 </style></head>
 <body>
-<div class="cover"><p><strong>Programming interface to the</strong></p><p><span class="cover-title">Swiss Ephemeris 3</span><span class="cover-date">Revision 29-nov-2026 16:18</span></p></div><p>Copyright <strong>Astrodienst AG</strong> 1997-2026.</p><p>This document describes the proprietary programmer's interface to the Swiss Ephemeris library.</p><p>The Swiss Ephemeris is made available by its authors under a dual licensing system. The software developer, who uses any part of Swiss Ephemeris in his or her software, must choose between one of the two license models, which are:</p><p>a) GNU Affero General Public License (AGPL);</p><p>b) Swiss Ephemeris Professional License.</p><p>The choice must be made before the software developer distributes software containing parts of Swiss Ephemeris to others, and before any public service using the developed software is activated.</p><p>If the developer chooses the AGPL software license, he or she must fulfill the conditions of that license, which includes the obligation to place his or her whole software project under the AGPL or a compatible license. See</p><ul><li><a href="https://www.gnu.org/licenses/agpl-3.0.html" class="uri">https://www.gnu.org/licenses/agpl-3.0.html</a>.</li></ul><p>If the developer chooses the Swiss Ephemeris Professional license, he must follow the instructions as found in</p><ul><li><a href="http://www.astro.com/swisseph/" class="uri">http://www.astro.com/swisseph/</a></li></ul><p>and purchase the Swiss Ephemeris Professional Edition from Astrodienst and sign the corresponding license contract.</p><nav id="toc">
+<div class="cover"><p><strong>Programming interface to the</strong></p><p><span class="cover-title">Swiss Ephemeris 3</span><span class="cover-date">Revision 30-nov-2026 14:32</span></p></div><p>Copyright <strong>Astrodienst AG</strong> 1997-2026.</p><p>This document describes the proprietary programmer's interface to the Swiss Ephemeris library.</p><p>The Swiss Ephemeris is made available by its authors under a dual licensing system. The software developer, who uses any part of Swiss Ephemeris in his or her software, must choose between one of the two license models, which are:</p><p>a) GNU Affero General Public License (AGPL);</p><p>b) Swiss Ephemeris Professional License.</p><p>The choice must be made before the software developer distributes software containing parts of Swiss Ephemeris to others, and before any public service using the developed software is activated.</p><p>If the developer chooses the AGPL software license, he or she must fulfill the conditions of that license, which includes the obligation to place his or her whole software project under the AGPL or a compatible license. See</p><ul><li><a href="https://www.gnu.org/licenses/agpl-3.0.html" class="uri">https://www.gnu.org/licenses/agpl-3.0.html</a>.</li></ul><p>If the developer chooses the Swiss Ephemeris Professional license, he must follow the instructions as found in</p><ul><li><a href="http://www.astro.com/swisseph/" class="uri">http://www.astro.com/swisseph/</a></li></ul><p>and purchase the Swiss Ephemeris Professional Edition from Astrodienst and sign the corresponding license contract.</p><nav id="toc">
 <h1 class="toc-title">Contents</h1>
 <a class="toc1" href="#the-programming-steps-to-get-a-planets-position">1 The programming steps to get a planet’s position</a>
 <a class="toc1" href="#the-ephemeris-files-and-file-related-functions">2 The ephemeris files and file-related functions</a>
@@ -160,7 +160,7 @@ nav#toc a.toc3 { padding-left: 2.4em; font-size: 0.92em; }
 <a class="toc3" href="#year-month-day-hour-from-julian-day-number">18.3.4 Year, month, day, hour from Julian day number</a>
 <a class="toc3" href="#local-civil-time-to-utc-and-utc-to-local-civil-time">18.3.5 Local civil time to UTC and UTC to local civil time</a>
 <a class="toc3" href="#utc-to-jd-tt-and-ut1">18.3.6 UTC to jd (TT and UT1)</a>
-<a class="toc3" href="#tt-et1-to-utc">18.3.7 TT (ET1) to UTC</a>
+<a class="toc3" href="#tt-et-to-utc">18.3.7 TT (ET) to UTC</a>
 <a class="toc3" href="#ut1-to-utc">18.3.8 UT1 to UTC</a>
 <a class="toc3" href="#get-tidal-acceleration-used-in-swe_deltat">18.3.9 Get tidal acceleration used in swe_deltat()</a>
 <a class="toc3" href="#set-tidal-acceleration-to-be-used-in-swe_deltat">18.3.10 Set tidal acceleration to be used in swe_deltat()</a>
@@ -1570,17 +1570,17 @@ void <span class="fnc">swe_utc_time_zone</span>(
 int32 <span class="fnc">swe_utc_to_jd</span>(
       int32 iyear, int32 imonth, int32 iday,
       int32 ihour, int32 imin, double dsec, /* NOTE: second is a decimal */
-      gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
-      dret /* return array, two doubles:
-  * dret[0] = Julian day in TT (ET)
+      int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+      double *dret, /* return array, two doubles:
+      * dret[0] = Julian day in TT (ET)
   * dret[1] = Julian day in UT (UT1) */
-  serr); /* error string */
+  char *serr); /* error string */
 /* <span class="fnc">swe_jdet_to_utc</span>():
 * input: Julian day number in TT (ET), calendar flag
 * output: year, month, day, hour, min, sec in UTC */
 void <span class="fnc">swe_jdet_to_utc</span>(
       double tjd_et, /* Julian day number in TT (ET) */
-      gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+      int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
       int32 *iyear, int32 *imonth, int32 *iday,
       int32 *ihour, int32 *imin, double *dsec); /* NOTE: second is a decimal */
 /* <span class="fnc">swe_jdut1_to_utc</span>():
@@ -1588,7 +1588,7 @@ void <span class="fnc">swe_jdet_to_utc</span>(
 * output: year, month, day, hour, min, sec in UTC */
 void <span class="fnc">swe_jdut1_to_utc</span>(
       double tjd_ut, /* Julian day number in UT (UT1) */
-      gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+      int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
       int32 *iyear, int32 *imonth, int32 *iday,
       int32 *ihour, int32 *imin, double *dsec); /* NOTE: second is a decimal */</code></pre><p>Before 1972, <span class="fn">swe_utc_to_jd()</span> treats its input time as UT1.</p><p><em>How do I get correct planetary positions, sidereal time, and house cusps, starting from a wall clock date and time?</em></p><pre><code>int32 iday, imonth, iyear, ihour, imin, retval;
 int32 gregflag = SE_GREG_CAL;
@@ -2440,7 +2440,7 @@ int <span class="fnc">swe_date_conversion</span>(
 * For conversion from local civil time to utc, use +d_timezone.
 * For conversion from utc to local civil time, use -d_timezone.
 */
-void <span class="fnc">swe_utc_timezone</span>(
+void <span class="fnc">swe_utc_time_zone</span>(
       int32 iyear, int32 imonth, int32 iday,
       int32 ihour, int32 imin, double dsec,
       double d_timezone,
@@ -2450,24 +2450,24 @@ void <span class="fnc">swe_utc_timezone</span>(
 * an error message (on error)
 * The function returns OK or ERR.
 */
-void <span class="fnc">swe_utc_to_jd</span>(
+int32 <span class="fnc">swe_utc_to_jd</span>(
       int32 iyear, int32 imonth, int32 iday,
       int32 ihour, int32 imin, double dsec, /* NOTE: second is a decimal */
-      gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
-      dret /* return array, two doubles:
-  * dret[0] = Julian day in ET (TT)
+      int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+      double *dret, /* return array, two doubles:
+      * dret[0] = Julian day in ET (TT)
   * dret[1] = Julian day in UT (UT1) */
-  serr); /* error string */</code></pre><h3 id="tt-et1-to-utc">18.3.7 TT (ET1) to UTC</h3><pre><code>/* input: Julian day number in ET (TT), calendar flag
+  char *serr); /* error string */</code></pre><h3 id="tt-et-to-utc">18.3.7 TT (ET) to UTC</h3><pre><code>/* input: Julian day number in ET (TT), calendar flag
 * output: year, month, day, hour, min, sec in UTC */
 void <span class="fnc">swe_jdet_to_utc</span>(
       double tjd_et, /* Julian day number in ET (TT) */
-      gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+      int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
       int32 *iyear, int32 *imonth, int32 *iday,
       int32 *ihour, int32 *imin, double *dsec); /* NOTE: second is a decimal */</code></pre><h3 id="ut1-to-utc">18.3.8 UT1 to UTC</h3><pre><code>/* input: Julian day number in UT (UT1), calendar flag
 * output: year, month, day, hour, min, sec in UTC */
 void <span class="fnc">swe_jdut1_to_utc</span>(
       double tjd_ut, /* Julian day number in UT */
-      gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
+      int32 gregflag, /* Gregorian calendar: 1, Julian calendar: 0 */
       int32 *iyear, int32 *imonth, int32 *iday,
       int32 *ihour, int32 *imin, double *dsec); /* NOTE: second is a decimal */</code></pre><h3 id="get-tidal-acceleration-used-in-swe_deltat">18.3.9 Get tidal acceleration used in swe_deltat()</h3><pre><code>double <span class="fnc">swe_get_tid_acc</span>(void);</code></pre><h3 id="set-tidal-acceleration-to-be-used-in-swe_deltat">18.3.10 Set tidal acceleration to be used in swe_deltat()</h3><pre><code>void <span class="fnc">swe_set_tid_acc</span>(double t_acc);</code></pre><h3 id="equation-of-time">18.3.11 Equation of time</h3><pre><code>/* function returns the difference between local apparent and local mean time.
 e = LAT -- LMT. tjd_et is ephemeris time */
