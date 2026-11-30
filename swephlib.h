@@ -155,6 +155,8 @@ extern double swi_edcheb(double x, double *coef, int ncf);
 extern void swi_cross_prod(double *a, double *b, double *x);
 /* dot product of vecotrs */
 extern double swi_dot_prod_unit(double *x, double *y);
+/* angle between two vectors in radians, accurate also near 0 */
+extern double swi_vec_angle(double *x, double *y);
 
 extern double swi_angnorm(double x);
 

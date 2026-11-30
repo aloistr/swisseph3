@@ -1048,7 +1048,7 @@ static int32 eclipse_how( double tjd_ut, int32 ipl, char *starname, int32 ifl,
     x1[i] = xs[i] / ls[2];
     x2[i] = xm[i] / lm[2];
   }
-  dctr = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+  dctr = swi_vec_angle(x1, x2) * RADTODEG;
   /*
    * phase
    */
@@ -2213,7 +2213,7 @@ next_try:
         x1[k] = xs[k] / ds /*ls[2]*/;
         x2[k] = xm[k] / dm /*lm[2]*/;
       }
-      dc[i] = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+      dc[i] = swi_vec_angle(x1, x2) * RADTODEG;
     }
     find_maximum(dc[0], dc[1], dc[2], dt, &dtint, &dctr);
     tjd += dtint + dt;
@@ -2226,7 +2226,7 @@ next_try:
         return ERR;
   if (swe_calc(tjd, SE_MOON, iflag, lm, serr) == ERR)
         return ERR;
-  dctr = acos(swi_dot_prod_unit(xs, xm)) * RADTODEG;
+  dctr = swi_vec_angle(xs, xm) * RADTODEG;
   rmoon = asin(RMOON / lm[2]) * RADTODEG;
   rsun = asin(RSUN / ls[2]) * RADTODEG;
   rsplusrm = rsun + rmoon;
@@ -2284,7 +2284,7 @@ next_try:
         x1[k] = xs[k] / ds /*ls[2]*/;
         x2[k] = xm[k] / dm /*lm[2]*/;
       }
-      dctr = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+      dctr = swi_vec_angle(x1, x2) * RADTODEG;
       dc[i] = fabs(rsminusrm) - dctr;
     }
     find_zero(dc[0], dc[1], dc[2], twomin, &dt1, &dt2);
@@ -2313,7 +2313,7 @@ next_try:
             x1[k] = xs[k] / ds /*ls[2]*/;
             x2[k] = xm[k] / dm /*lm[2]*/;
           }
-          dctr = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+          dctr = swi_vec_angle(x1, x2) * RADTODEG;
           dc[i] = fabs(rsminusrm) - dctr;
         }
         dt1 = -dc[0] / ((dc[0] - dc[1]) / dt);
@@ -2339,7 +2339,7 @@ next_try:
       x1[k] = xs[k] / ds /*ls[2]*/;
       x2[k] = xm[k] / dm /*lm[2]*/;
     }
-    dctr = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+    dctr = swi_vec_angle(x1, x2) * RADTODEG;
     dc[i] = rsplusrm - dctr;
   }
   find_zero(dc[0], dc[1], dc[2], twohr, &dt1, &dt2);
@@ -2367,7 +2367,7 @@ next_try:
           x1[k] = xs[k] / ds /*ls[2]*/;
           x2[k] = xm[k] / dm /*lm[2]*/;
         }
-        dctr = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+        dctr = swi_vec_angle(x1, x2) * RADTODEG;
         dc[i] = fabs(rsplusrm) - dctr;
       }
       dt1 = -dc[0] / ((dc[0] - dc[1]) / dt);
@@ -2564,7 +2564,7 @@ next_try:
        * (until 27-nov-2026 the apparent radii of the moon and the body
        * were subtracted; they change with the distances, which shifted the
        * maximum by up to 1.1 s) */
-      dc[i] = acos(swi_dot_prod_unit(xs, xm)) * RADTODEG;
+      dc[i] = swi_vec_angle(xs, xm) * RADTODEG;
     }
     find_maximum(dc[0], dc[1], dc[2], dt, &dtint, &dctr);
     tjd += dtint + dt;
@@ -2581,7 +2581,7 @@ next_try:
         return ERR;
   if (swe_calc(tjd, SE_MOON, iflag, lm, serr) == ERR)
         return ERR;
-  dctr = acos(swi_dot_prod_unit(xs, xm)) * RADTODEG;
+  dctr = swi_vec_angle(xs, xm) * RADTODEG;
   rmoon = asin(RMOON / lm[2]) * RADTODEG;
   rsun = asin(drad / ls[2]) * RADTODEG;
   rsplusrm = rsun + rmoon;
@@ -2644,7 +2644,7 @@ next_try:
         x1[k] = xs[k] / ds /*ls[2]*/;
         x2[k] = xm[k] / dm /*lm[2]*/;
       }
-      dctr = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+      dctr = swi_vec_angle(x1, x2) * RADTODEG;
       dc[i] = fabs(rsminusrm) - dctr;
     }
     find_zero(dc[0], dc[1], dc[2], twomin, &dt1, &dt2);
@@ -2673,7 +2673,7 @@ next_try:
             x1[k] = xs[k] / ds /*ls[2]*/;
             x2[k] = xm[k] / dm /*lm[2]*/;
           }
-          dctr = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+          dctr = swi_vec_angle(x1, x2) * RADTODEG;
           dc[i] = fabs(rsminusrm) - dctr;
         }
         dt1 = -dc[0] / ((dc[0] - dc[1]) / dt);
@@ -2701,7 +2701,7 @@ if (starname == NULL || *starname == '\0') {
       x1[k] = xs[k] / ds /*ls[2]*/;
       x2[k] = xm[k] / dm /*lm[2]*/;
     }
-    dctr = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+    dctr = swi_vec_angle(x1, x2) * RADTODEG;
     dc[i] = rsplusrm - dctr;
   }
   find_zero(dc[0], dc[1], dc[2], twohr, &dt1, &dt2);
@@ -2729,7 +2729,7 @@ if (starname == NULL || *starname == '\0') {
           x1[k] = xs[k] / ds /*ls[2]*/;
           x2[k] = xm[k] / dm /*lm[2]*/;
         }
-        dctr = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+        dctr = swi_vec_angle(x1, x2) * RADTODEG;
         dc[i] = fabs(rsplusrm) - dctr;
       }
       dt1 = -dc[0] / ((dc[0] - dc[1]) / dt);
@@ -3256,7 +3256,7 @@ static int32 lun_eclipse_how(
     x1[i] = rs[i] / ds;
     x2[i] = rm[i] / dm;
   }
-  dctr = acos(swi_dot_prod_unit(x1, x2)) * RADTODEG;
+  dctr = swi_vec_angle(x1, x2) * RADTODEG;
   /* selenocentric sun */
   for (i = 0; i <= 2; i++)
     rs[i] -= rm[i];
@@ -3846,7 +3846,7 @@ int32 CALL_CONV swe_pheno(double tjd, int32 ipl, int32 iflag, double *attr, char
     /*
      * phase angle
      */
-    attr[0] = acos(swi_dot_prod_unit(xx, xx2)) * RADTODEG;
+    attr[0] = swi_vec_angle(xx, xx2) * RADTODEG;
     /*
      * phase
      */
@@ -4049,7 +4049,7 @@ int32 CALL_CONV swe_pheno(double tjd, int32 ipl, int32 iflag, double *attr, char
       return ERR;
     if (swe_calc(tjd, SE_SUN, iflag, lbr2, serr) == ERR)
       return ERR;
-    attr[2] = acos(swi_dot_prod_unit(xx, xx2)) * RADTODEG;
+    attr[2] = swi_vec_angle(xx, xx2) * RADTODEG;
   }
   /* horizontal parallax */
   if (ipl == SE_MOON) {
@@ -4067,7 +4067,7 @@ int32 CALL_CONV swe_pheno(double tjd, int32 ipl, int32 iflag, double *attr, char
 	return ERR;
       if (swe_calc(tjd, (int) ipl, epheflag|SEFLG_XYZ, xx, serr) == ERR)
 	return ERR;
-      attr[5] = acos(swi_dot_prod_unit(xm, xx)) / DEGTORAD;
+      attr[5] = swi_vec_angle(xm, xx) / DEGTORAD;
     }
   }
   if (*serr2 != '\0' && serr != NULL)

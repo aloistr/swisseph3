@@ -132,7 +132,7 @@ typedef unsigned char UCHAR;
 #define UCP	(UCHAR*)
 #define SCP	(char*)
 
-# define ODEGREE_STRING "°"	/* degree as string, utf8 encoding */
+# define ODEGREE_STRING "\302\260"	/* degree sign as string, UTF-8 encoding (octal escapes) */
  
 
 

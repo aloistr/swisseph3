@@ -457,6 +457,16 @@ double swi_dot_prod_unit(double *x, double *y)
   return dop;
 }
 
+/* angle between two vectors in radians, 0 ... pi, accurate at all angles.
+ * acos(swi_dot_prod_unit()) has steps of about 1.5e-8 rad near 0, because
+ * the cosine has steps of 1.1e-16 near 1 (30-nov-2026). */
+double swi_vec_angle(double *x, double *y)
+{
+  double c[3];
+  swi_cross_prod(x, y, c);
+  return atan2(sqrt(c[0]*c[0]+c[1]*c[1]+c[2]*c[2]), x[0]*y[0]+x[1]*y[1]+x[2]*y[2]);
+}
+
 /* functions for precession and ecliptic obliquity according to Vondrák et alii, 2011 */
 #define AS2R (DEGTORAD / 3600.0)
 #define D2PI TWOPI

@@ -340,26 +340,26 @@ static const struct aya_init ayanamsa[SE_NSIDM_PREDEF] = {
      "The S.V.P. is the Sidereal longitude of the Vernal Equinox (the
      Tropical zero-point) in the Fagan-Bradley school of Western Sidereal
      astrology. It was determined empirically, its mean value being defined
-     as 335°57'28".64 for the epoch 1950.0."
+     as 335d57'28".64 for the epoch 1950.0."
      Fagan/Firebrace, "Primer of Sidereal Astrology", p. 13:
      "It was during 1957 that Garth Allen .... experimenting ... But when
      progressed for the dates of the calamities, all were found by him to be 
-     slightly out, the mean error being equivalent to an increase of 0°06'05"
+     slightly out, the mean error being equivalent to an increase of 0d06'05"
      in the then-adopted sidereal longitude of the vernal point, determined
-     from Spica in 29 Virgo (i.e. 29°06'05" Virgo; D.K.), and the proper motion
+     from Spica in 29 Virgo (i.e. 29d06'05" Virgo; D.K.), and the proper motion
      having been allowed for. In short, for the epoch 1950.0 he proposed as the 
-     mean longitude of the vernal point 335°57'28.64", proper motion being 
+     mean longitude of the vernal point 335d57'28.64", proper motion being 
      disregarded."
      If "1950.0" means the standard epoch B1950 = JD 2433282.423, and based 
      on the then-used precession model of Newcomb, this ayanamsha leads to 
-     a true position of 29°06'05.965" Virgo, based on Hipparcos position of 
+     a true position of 29d06'05.965" Virgo, based on Hipparcos position of 
      the star. */
 {2433282.42346, 24.042044444, FALSE, SEMOD_PREC_NEWCOMB}, // 0: Fagan/Bradley
 /*************************/
 /* 1: Standard Lahiri 
      according to program NOVA by Robert Hand: 
      {J1900, 360 - 337.53953},   
-     This corresponds to an ayanamsha 22°27'37.69 as given in
+     This corresponds to an ayanamsha 22d27'37.69 as given in
      Indian Ephemeris and Nautical Almanac" 1965, p. 459.
      Note, however, this value should only with a precession formula 
      where T is measured in tropical centuries. Swiss Ephemeris always
@@ -408,7 +408,7 @@ static const struct aya_init ayanamsa[SE_NSIDM_PREDEF] = {
 /*************************/
 /* 6: Djwhal Khool (Graham Dawson), 
      "Channeled" information: Aquarius ingress of VP on 1 July 2117
-     See Philipp Lindsay, “The Beginning of the Age of Aquarius: 2,117 A.D.”,
+     See Philipp Lindsay, "The Beginning of the Age of Aquarius: 2,117 A.D.",
      http://esotericastrologer.org/newsletters/the-age-of-aquarius-ray-and-zodiac-cycles/ */
 /*************************/
 {J1900, 360 - 333.0369024, FALSE, 0}, // 6: Djwhal Khool
@@ -416,13 +416,13 @@ static const struct aya_init ayanamsa[SE_NSIDM_PREDEF] = {
      This ayanamsha seems to be wrong.
      Swami Sri Yukteswar, "The Holy Science", 1920 (1949, 1957 and 1977, 
      partly revised), Yogoda Satsanga Society of India.
-     Ayanamsha on the spring equinox 1893 was 20°54'36" (1894 according to 
+     Ayanamsha on the spring equinox 1893 was 20d54'36" (1894 according to 
      the revised edition of 1977) At the same time he believed that this was the
      distance of the spring equinox from the star Revati, which he put at the
      initial point of Aries.  Unfortunately, this is wrong, because on that date
-     Revati was actually 18°23' away from the vernal point. The error is
+     Revati was actually 18d23' away from the vernal point. The error is
      explained from the fact that Yukteshwar used the zero ayanamsha year 499 CE
-     and an inaccurate Suryasiddhantic precession rate of 360°/24'000 years = 54
+     and an inaccurate Suryasiddhantic precession rate of 360 deg/24'000 years = 54
      arcsec/year. It is obvious that Yukteshwar actually intended an ayanamsha
      that starts at the star Revati.  */
 {J1900, 360 - 338.917778, FALSE, -1},  // 7: Shri Yukteshwar
@@ -440,7 +440,7 @@ static const struct aya_init ayanamsa[SE_NSIDM_PREDEF] = {
 {1684532.5, -3.41667, TRUE, -1},     // 11: Babylonian, Kugler 3 
 /*************************/
 /* 12: Babylonian, Huber 
-      P. Huber, "Über den Nullpunkt der babylonischen Ekliptik", in: Centaurus
+      P. Huber, "Ueber den Nullpunkt der babylonischen Ekliptik", in: Centaurus
       1958, 5, p. 192-208. 
       This ayanamsha had a wrong initial value until 14 Sept. 2018. */
 {1684532.5, -4.46667, TRUE, -1},     // 12: Baylonian, Huber 
@@ -484,23 +484,23 @@ static const struct aya_init ayanamsa[SE_NSIDM_PREDEF] = {
 /* 24: Aryabhata, analogous 22 */
 {1903396.7895321,-0.23763238, TRUE, 0}, // 24: Aryabhata, mean Sun
 /*************************/
-/* 25: Suryasiddhanta, Revati/zePsc at polar long. 359°50'*/
+/* 25: Suryasiddhanta, Revati/zePsc at polar long. 359d50'*/
 {1903396.8128654,-0.79167046, TRUE, 0}, // 25: SS Revati
 /*************************/
-/* 26: Suryasiddhanta, Citra/Spica at polar long. 180° */
+/* 26: Suryasiddhanta, Citra/Spica at polar long. 180 deg */
 {1903396.8128654, 2.11070444, TRUE, 0}, // 26: SS Citra
 /*************************/
 /* 27: True Citra (Spica exactly at 0 Libra) */
 {0, 0, FALSE, 0},	             // 27: True Citra 
 /*************************/
-/* 28: True Revati (zeta Psc exactly at 29°50' Pisces) */
+/* 28: True Revati (zeta Psc exactly at 29d50' Pisces) */
 {0, 0, FALSE, 0},	             // 28: True Revati 
 /*************************/
 /* 29: True Pushya (delta Cnc exactly a 16 Cancer */
 {0, 0, FALSE, 0},		     // 29: True Pushya 
 /*************************/
 /* 30: R. Gil Brand; Galactic Center at golden section between 0 Sco and 0 Aqu;
-      note: 0° Aqu/Leo is the symmetric axis of rulerships */
+      note: 0 deg Aqu/Leo is the symmetric axis of rulerships */
 {0, 0, FALSE, 0},                    // 30: Gil Brand
 /*************************/
 /* 31: Galactic Equator IAU 1958, i.e. galactic/ecliptic intersection point
@@ -508,8 +508,8 @@ static const struct aya_init ayanamsa[SE_NSIDM_PREDEF] = {
 {0, 0, FALSE, 0},	             // 31: GE IAU 1958
 /*************************/
 /* 32: Galactic Equator True, i.e. galactic/ecliptic intersection point based
-     on the galactic pole as given in: Liu/Zhu/Zhang, „Reconsidering the
-     galactic coordinate system“, A & A No. AA2010, Oct. 2010 */
+     on the galactic pole as given in: Liu/Zhu/Zhang, "Reconsidering the
+     galactic coordinate system", A & A No. AA2010, Oct. 2010 */
 {0, 0, FALSE, 0},	             // 32: GE true
 /*************************/
 /* 33: Galactic Equator Mula, i.e. galactic/ecliptic intersection point in the
@@ -551,10 +551,10 @@ static const struct aya_init ayanamsa[SE_NSIDM_PREDEF] = {
 {1775845.5, -2.9422, TRUE, -1},      // 42: Vettius Valens
 /*************************/
 /* 43: Lahiri (1940), book "Panchanga darpan": 
-      22°26'45".50 + 50".25748T + 0".00011115T^2 */
+      22d26'45".50 + 50".25748T + 0".00011115T^2 */
 {J1900, 22.44597222, FALSE, SEMOD_PREC_NEWCOMB}, // 43: Lahiri (1940)
 /*************************/
-/* 44: Lahiri (VP285), mean sun at 360° in 285CE; epoch for mean sun at 0 acc.
+/* 44: Lahiri (VP285), mean sun at 360 deg in 285CE; epoch for mean sun at 0 acc.
       to Simon 1994, corrected for Vondrak precession 
       (Preface to Lahiri's "Indian Ephemeris" 1980) */
 {1825235.2458513028, 0.0, FALSE, 0}, // 44: Lahiri VP285 (1980)

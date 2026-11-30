@@ -209,7 +209,7 @@ extern "C" {
                                       * calculation of Kepler elipses */
 #define SEFLG_TROPICAL	(0)          /* tropical position (default) */
 #define SEFLG_SIDEREAL	(64*1024)    /* sidereal position */
-#define SEFLG_ICRS	(128*1024)   /* ICRS (DE4** reference frame), “International Celestial Reference System” */
+#define SEFLG_ICRS	(128*1024)   /* ICRS (DE4** reference frame), "International Celestial Reference System" */
 #define SEFLG_DPSIDEPS_1980	(256*1024) /* reproduce JPL Horizons 
                                       * 1962 - today to 0.002 arcsec. */
 #define SEFLG_JPLHOR	SEFLG_DPSIDEPS_1980
@@ -456,7 +456,7 @@ extern "C" {
 /* for swe_set_tid_acc() and ephemeris-dependent delta t:
  * intrinsic tidal acceleration in the mean motion of the moon,
  * not given in the parameters list of the ephemeris files but computed
- * by Chapront/Chapront-Touzé/Francou A&A 387 (2002), p. 705.
+ * by Chapront/Chapront-Touze/Francou A&A 387 (2002), p. 705.
  */
 #define SE_TIDAL_DE200          (-23.8946)
 #define SE_TIDAL_DE403          (-25.580)  /* was (-25.8) until V. 1.76.2 */
@@ -466,7 +466,7 @@ extern "C" {
 #define SE_TIDAL_DE421          (-25.85)   /* JPL Interoffice Memorandum 14-mar-2008 on DE421 Lunar Orbit */
 #define SE_TIDAL_DE422          (-25.85)   /* JPL Interoffice Memorandum 14-mar-2008 on DE421 (sic!) Lunar Orbit */
 #define SE_TIDAL_DE430          (-25.82)   /* JPL Interoffice Memorandum 9-jul-2013 on DE430 Lunar Orbit */
-#define SE_TIDAL_DE431          (-25.80)   /* IPN Progress Report 42-196 • February 15, 2014, p. 15; was (-25.82) in V. 2.00.00 */
+#define SE_TIDAL_DE431          (-25.80)   /* IPN Progress Report 42-196 - February 15, 2014, p. 15; was (-25.82) in V. 2.00.00 */
 #define SE_TIDAL_DE441          (-25.936)   /* from an email by Jon Giorgini to DK on 11 Apr 2021 */
 #define SE_TIDAL_26             (-26.0)
 #define SE_TIDAL_STEPHENSON_2016             (-25.85)

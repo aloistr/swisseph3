@@ -6525,7 +6525,7 @@ static int32 fixstar_calc_from_struct(struct fixed_star *stardata, double tjd, i
   int32 retc = OK;
   double epoch, radv, parall;
   double ra_pm, de_pm, ra, de, t;
-  double daya[2], rdist;
+  double daya[2], rdist, rdot, r, vr, *v;
   double x[6], xxsv[6], xobs[6], xobs_dt[6], *xpo = NULL, *xpo_dt = NULL;
   static TLS double xearth[6], xearth_dt[6], xsun[6], xsun_dt[6];
   double dt = PLAN_SPEED_INTV * 0.1;
@@ -6665,6 +6665,14 @@ static int32 fixstar_calc_from_struct(struct fixed_star *stardata, double tjd, i
       x[i+3] -= xpo[i+3];
     }
   }
+  /* distance speed from the geometric position and velocity. Aberration
+   * and light deflection turn the direction and keep the distance, but
+   * their speeds come from differences of positions as long as the star's
+   * distance: rounding noise up to 3e-10 of the distance per day, up to
+   * 100 % of the distance speed (30-nov-2026). The radial component of the
+   * velocity is set to rdot before the conversion to polar coordinates. */
+  v = x + 3;
+  rdot = dot_prod(x, v) / sqrt(square_sum(x));
   /************************************
    * relativistic deflection of light *
    ************************************/
@@ -6753,6 +6761,12 @@ if ((0)) {
       swi_polcart_sp(x, x); 
     }
   } 
+  /* distance speed = rdot (see above) */
+  v = x + 3;
+  r = sqrt(square_sum(x));
+  vr = dot_prod(x, v) / r;
+  for (i = 0; i <= 2; i++)
+    x[i+3] += (rdot - vr) * x[i] / r;
   /************************************************
    * transformation to polar coordinates          *
    ************************************************/
@@ -7646,7 +7660,7 @@ static int32 swi_fixstar_calc_from_record(char *srecord, double tjd, int32 iflag
   double epoch, radv, parall;
   double ra_pm, de_pm, ra, de, t;
   struct fixed_star stardata;
-  double daya[2], rdist;
+  double daya[2], rdist, rdot, r, vr, *v;
   double x[6], xxsv[6], xobs[6], xobs_dt[6], *xpo = NULL, *xpo_dt = NULL;
   static TLS double xearth[6], xearth_dt[6], xsun[6], xsun_dt[6];
   double dt = PLAN_SPEED_INTV * 0.1;
@@ -7792,6 +7806,14 @@ static int32 swi_fixstar_calc_from_record(char *srecord, double tjd, int32 iflag
     // parallax of date
     //parall = PARSEC_TO_AUNIT / rdist / RADTODEG / 3600.0;
   }
+  /* distance speed from the geometric position and velocity. Aberration
+   * and light deflection turn the direction and keep the distance, but
+   * their speeds come from differences of positions as long as the star's
+   * distance: rounding noise up to 3e-10 of the distance per day, up to
+   * 100 % of the distance speed (30-nov-2026). The radial component of the
+   * velocity is set to rdot before the conversion to polar coordinates. */
+  v = x + 3;
+  rdot = dot_prod(x, v) / sqrt(square_sum(x));
   /************************************
    * relativistic deflection of light *
    ************************************/
@@ -7881,6 +7903,12 @@ if ((0)) {
       swi_polcart_sp(x, x); 
     }
   } 
+  /* distance speed = rdot (see above) */
+  v = x + 3;
+  r = sqrt(square_sum(x));
+  vr = dot_prod(x, v) / r;
+  for (i = 0; i <= 2; i++)
+    x[i+3] += (rdot - vr) * x[i] / r;
   /************************************************
    * transformation to polar coordinates          *
    ************************************************/
