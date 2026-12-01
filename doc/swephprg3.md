@@ -3,7 +3,9 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 1-dec-2026 19:10
+Revision 1-dec-2026 21:56
+
+Developed by Dieter Koch and Alois Treindl
 :::
 
 Copyright **Astrodienst AG** 1997-2026.
