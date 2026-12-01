@@ -2438,12 +2438,12 @@ void swi_icrs2fk5(double *x, int32 iflag, AS_BOOL backward)
  * behind (on 3 feb 2009); and predictions:
  * http://maia.usno.navy.mil/ser7/deltat.preds
  *
- * Last update of table dt[]: Dieter Koch, 18 dec 2013.
+ * Last update of table dt[]: 1 dec 2026 (observed values to 2026.0, prediction for 2027.0).
  * ATTENTION: Whenever updating this table, do not forget to adjust
  * the macros TABEND and TABSIZ !
  */
 #define TABSTART 	1620
-#define TABEND 		2033
+#define TABEND 		2027
 #define TABSIZ 		(TABEND-TABSTART+1) 
 /* we make the table greater for additional values read from external file */
 #define TABSIZ_SPACE 	(TABSIZ+100)
@@ -2509,12 +2509,9 @@ static TLS double dt[TABSIZ_SPACE] = {
 /* recent values (from https://maia.usno.navy.mil/ser7/deltat.data): */
 /* 2020.0 - 2026.0        */
 69.3612, 69.3594, 69.2945, 69.2039, 69.1752, 69.1377, 69.1099,
-/* extrapolated values, preliminary (from https://maia.usno.navy.mil/ser7/deltat.preds,
- * last updated in 2022): 
- * 2027.0 - 2029.0 */
-                                                                69.14,   69.34,  69.63,
-/* 2030.0 - 2033.0 */
-69.97,   70.32,   70.62,   70.98,
+/* predicted value for 2027.0 from IERS Bulletin A of 26 nov 2026 (UT1-UTC = -0.12274 s);
+ * after the table end the 3rd degree polynomial takes over (transition within 100 years) */
+69.3067,
 };
 
 #define TAB2_SIZ	27
@@ -3222,7 +3219,7 @@ static double deltat_espenak_meeus_1620(double tjd, double tid_acc)
 }
 
 /* Read delta t values from external file.
-* record structure: year(whitespace)delta_t in 0.01 sec.
+* record structure: year(whitespace)delta_t in seconds.
 */
 static int init_dt(void)
 {

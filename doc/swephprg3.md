@@ -4100,43 +4100,60 @@ Usually, you will set `gregflag` = `SE_GREG_CAL`.
 
 ## 9.2 UTC and Julian day: swe_utc_time_zone(), swe_utc_to_jd(), swe_jdet_to_utc(), swe_jdut1_to_utc()
 
-Astrologers usually will not use the functions described in this and the
-next section (9.2, 9.3).
+Clock time is UTC plus the time zone offset. Planets and fixed stars
+need Terrestrial Time (TT); houses and sidereal time need UT1, the time
+of the Earth's rotation. [swe_julday()]{.fn} does not convert between
+time scales: with a UTC date and time as input, it returns a Julian day
+number in UTC, which is neither TT nor UT1. [swe_utc_to_jd()]{.fn}
+returns both:
 
-*They are useful only if your input data (usually birth data) have an
-accuracy better than 1 second and if you consider such high accuracy
-relevant.*
+```
+TT  = UTC + 32.184 s + (TAI - UTC)   (from 1972; since 1 January 2017: TT = UTC + 69.184 s)
+UT1 = TT - Delta T
+```
 
-These functions were introduced with Swiss Ephemeris version 1.76 and do
-more or less the same thing as the functions described under 9.1. The
-difference is that input and output times are Coordinated Universal Time
-(UTC). For transformations between wall clock (or arm wrist) time and
-Julian Day numbers, these functions are a little bit more correct. The
-difference is below 1 second, though.
+The difference DUT1 = UT1 - UTC = 69.184 s - Delta T was kept below
+0.9 s by leap seconds; the last one was inserted on 31 December 2016. In
+2026, the *General Conference on Weights and Measures* (*CGPM*) decided
+that there will be no more leap seconds. DUT1 now changes with Delta T,
+and nobody knows how fast: Delta T has even decreased slightly in recent
+years. With the Delta T values of the Swiss Ephemeris, DUT1 exceeds 1 s
+in absolute value from about 2031 and is about -6 s in 2050.
 
-UTC was introduced in 1961. From 1961 - 1971, the length of the UTC
-second was regularly changed, so that UTC remained very close to UT1.
-From 1972 on, input time is treated as UTC.
+An application that takes [swe_julday()]{.fn} of the clock time as
+`tjd_ut` computes the whole chart for the moment when UT1 equals the
+clock reading, i.e. off by DUT1. Example: for 15 June 2050, 12:30 UTC,
+in Zurich (DUT1 = -6.1 s), the Moon is off by 3.5 arcsec, the Ascendant
+by 68 arcsec and the MC by 85 arcsec. Therefore:
 
-Past leap seconds are hard coded in the Swiss Ephemeris. In 2026, the
-*General Conference on Weights and Measures* (abbreviated *CGPM*)
-decided that there won't be any more leap seconds in the future. The
-last one was inserted on 31 December 2016.
+-   Convert the clock time to UTC with [swe_utc_time_zone()]{.fn} and
+    then with [swe_utc_to_jd()]{.fn} to `dret[0]` (TT) and `dret[1]`
+    (UT1). Use `dret[1]` as `tjd_ut` for all functions with "\_ut" in
+    their names and for the house functions. [swe_calc_ut()]{.fn} with
+    `dret[1]` gives the same result as [swe_calc()]{.fn} with `dret[0]`.
 
-Use these functions to convert:
+-   Before 1972, [swe_utc_to_jd()]{.fn} treats its input time as UT1;
+    `dret[1]` then equals the result of [swe_julday()]{.fn}. (UTC was
+    introduced in 1961; until 1971 the length of the UTC second was
+    changed so that UTC remained very close to UT1.)
 
--   local civil time to UTC and UTC to local civil time;
+-   A time returned by a function with "\_ut" (rising, eclipse, ...) is
+    UT1: convert it to UTC with [swe_jdut1_to_utc()]{.fn}, not with
+    [swe_revjul()]{.fn}. For a time in TT, use [swe_jdet_to_utc()]{.fn}.
 
--   UTC to a Julian day number, and
+-   Store the clock time and the time zone as entered, not `tjd_ut`: UT1
+    depends on Delta T, which changes with each update of the Delta T
+    table (section 10.5).
 
--   a Julian day number to UTC.
+These functions exist since Swiss Ephemeris version 1.76. The past leap
+seconds are built into the Swiss Ephemeris.
 
 Note that the Swiss Ephemeris does not have any information about time
 zones. You have to find out the time zone offset you need from other
 sources, e.g. from the *tz database*
 (<https://en.wikipedia.org/wiki/Tz_database>, retrieved 26 oct 2026).
 
-**NOTE**: In case of leap seconds, the input or output time may be
+**NOTE**: At a past leap second, the input or output time may be
 60.9999 seconds. Input or output forms in your application have to allow
 for this.
 
@@ -4196,50 +4213,46 @@ void swe_jdut1_to_utc(
   int32 *ihour, int32 *imin, double *dsec); /* NOTE: second is a decimal */
 ```
 
-Before 1972, [swe_utc_to_jd()]{.fn} treats its input time as UT1.
-
-*How do I get correct planetary positions, sidereal time, and house
-cusps, starting from a wall clock date and time?*
+*From a clock date and time to planets and houses, and a time back to clock time (tested with SE 3.00.00):*
 
 ```
-int32 iday, imonth, iyear, ihour, imin, retval;
-int32 gregflag = SE_GREG_CAL;
-double d_timezone = 5.5; /* time zone = Indian Standard Time; NOTE: east is positive */
-double dsec, tjd_et, tjd_ut;
-double dret[2];
-char serr[256];
-...
-/* if date and time is in time zone different from UTC,
-* the time zone offset must be subtracted first in order to get UTC: */
-swe_utc_time_zone(iyear, imonth, iday, ihour, imin, dsec, d_timezone,
-&iyear_utc, &imonth_utc, &iday_utc, &ihour_utc, &imin_utc, &dsec_utc);
-/* calculate Julian day number in UT (UT1) and TT (ET) from UTC */
-retval = swe_utc_to_jd(iyear_utc, imonth_utc, iday_utc, ihour_utc, imin_utc, dsec_utc, gregflag, dret, serr);
-if (retval == ERR) {
-fprintf(stderr, serr); /* error handling */
+#include <stdio.h>
+#include "swephexp.h"
+int main(void)
+{
+  /* clock time as entered: 15 June 2050, 14:30 summer time in Zurich (UTC + 2 h) */
+  int32 iyear = 2050, imonth = 6, iday = 15, ihour = 14, imin = 30;
+  double dsec = 0;
+  double d_timezone = 2.0; /* east of Greenwich is positive */
+  int32 gregflag = SE_GREG_CAL;
+  double geolat = 47.37, geolon = 8.55;
+  int32 iy, im, id, ih, imn;
+  double ds, dret[2], tjd_ut, xx[6], cusps[13], ascmc[10];
+  char serr[AS_MAXCH];
+  /* local civil time to UTC */
+  swe_utc_time_zone(iyear, imonth, iday, ihour, imin, dsec, d_timezone,
+    &iy, &im, &id, &ih, &imn, &ds);
+  /* UTC to Julian day numbers in TT and UT1 */
+  if (swe_utc_to_jd(iy, im, id, ih, imn, ds, gregflag, dret, serr) == ERR) {
+    fprintf(stderr, "%s\n", serr);
+    return 1;
+  }
+  tjd_ut = dret[1]; /* UT1; dret[0] is TT */
+  /* planets: swe_calc_ut() with tjd_ut, or swe_calc() with dret[0] (same result) */
+  if (swe_calc_ut(tjd_ut, SE_MOON, SEFLG_SPEED, xx, serr) == ERR) {
+    fprintf(stderr, "%s\n", serr);
+    return 1;
+  }
+  /* houses always with tjd_ut */
+  swe_houses(tjd_ut, geolat, geolon, 'P', cusps, ascmc);
+  printf("Moon %.6f  Asc %.6f  MC %.6f\n", xx[0], ascmc[SE_ASC], ascmc[SE_MC]);
+  /* a time in UT1 (e.g. from swe_rise_trans()) back to local civil time */
+  swe_jdut1_to_utc(tjd_ut, gregflag, &iy, &im, &id, &ih, &imn, &ds);
+  swe_utc_time_zone(iy, im, id, ih, imn, ds, -d_timezone,
+    &iy, &im, &id, &ih, &imn, &ds);
+  printf("%d-%02d-%02d %02d:%02d:%06.3f\n", iy, im, id, ih, imn, ds);
+  return 0;
 }
-tjd_et = dret[0]; /* this is TT (ET) */
-tjd_ut = dret[1]; /* this is UT (UT1) */
-/* calculate planet with tjd_et */
-swe_calc(tjd_et, ...);
-/* calculate houses with tjd_ut */
-swe_houses(tjd_ut, ...)
-```
-
-*And how do you get the date and wall clock time from a Julian day
-number?*
-
-Depending on whether you have `tjd_et` (Julian day as ET (TT)) or `tjd_ut`
-(Julian day as UT (UT1)), use one of the two functions
-[swe_jdet_to_utc()]{.fn} or [swe_jdut1_to_utc()]{.fn}.
-
-```
-...
-/* first, we calculate UTC from TT (ET) */
-swe_jdet_to_utc(tjd_et, gregflag, &iyear_utc, &imonth_utc, &iday_utc, &ihour_utc, &imin_utc, &dsec_utc);
-/* now, UTC to local civil time (note the negative sign before d_timezone): */
-swe_utc_time_zone(iyear_utc, imonth_utc, iday_utc, ihour_utc, imin_utc, dsec_utc,
--d_timezone, &iyear, &imonth, &iday, &ihour, &imin, &dsec);
 ```
 
 ## 9.3 Handling of future leap seconds and the file seleapsec.txt
@@ -4328,9 +4341,9 @@ numbering** both in input and output.
 
 # 10 Delta T-related functions
 
-The Julian day number you compute from a birth date will be Universal
-Time (UT, former GMT) and can be used to compute sidereal time and the
-astrological housees. However, planetary or fixed star positions need to
+Sidereal time and the astrological houses are computed with a Julian day
+number in Universal Time (UT1; from a clock time, get it with
+[swe_utc_to_jd()]{.fn}, see 9.2). However, planetary or fixed star positions need to
 be calculated using Terrestrial Time (TT) (former Ephemeris time (ET)).
 The difference between UT and TT is defined as follows:
 
@@ -4500,27 +4513,24 @@ swe_set_delta_t_userdef(SE_DELTAT_AUTOMATIC);
 
 ## 10.5 Future updates of Delta T and the file swe_deltat.txt
 
-Delta T values for future years can only be estimated. Strictly
-speaking, the Swiss Ephemeris has to be updated every year after the new
-Delta T value for the past year has been published by the IERS. We will
-do our best and hope to update the Swiss Ephemeris every year. However,
-if the user does not want to wait for our update or does not want to
-download a new version of the Swiss Ephemeris, they can add new Delta T
-values in the file swe_deltat.txt, which has to be located in the Swiss
-Ephemeris ephemeris path.
+Delta T values for future years can only be estimated. The Swiss
+Ephemeris has a built-in table with one value of Delta T per year, for
+1 January: observed values up to the current year and a prediction from
+IERS Bulletin A for the following year. After the end of the table, a
+polynomial (Stephenson, Morrison and Hohenkerk 2016) takes over, with a
+transition within 100 years. The table is updated every year in
+January, after the observed value for 1 January has been published.
+
+Users who do not update the Swiss Ephemeris can add or override values
+in the file [swe_deltat.txt]{.file} (or [sedeltat.txt]{.file}) in the
+ephemeris path. Each line holds a year and Delta T in seconds for
+1 January of that year; lines starting with `#` are comments. The years
+must follow each other without gaps.
 
 ```
-# This file allows make new Delta T known to the Swiss Ephemeris.
-# Note, these values override the values given in the internal Delta T
-# table of the Swiss Ephemeris.
-# Format: year and seconds (decimal)
-2003 64.47
-2004 65.80
-2005 66.00
-2006 67.00
-2007 68.00
-2008 68.00
-2009 69.00
+# Delta T in seconds for 1 January of the year
+2026 69.1099
+2027 69.3067
 ```
 
 # 11 The function swe_set_topo() for topocentric planet positions
@@ -6086,7 +6096,7 @@ void swe_utc_time_zone(
 ### 18.3.6 UTC to jd (TT and UT1)
 
 ```
-/* input: date and time (wall clock time), calendar flag.
+/* input: date and time (UTC), calendar flag.
 * output: an array of doubles with Julian Day number in ET (TT) and UT (UT1)
 * an error message (on error)
 * The function returns OK or ERR.
@@ -6992,6 +7002,13 @@ setest, attributes changed by at most 3.1e-7 and times by at most
 another encoding than UTF-8 (e.g. Python on Windows) failed on some
 comments. The degree sign `ODEGREE_STRING` is written as `"\302\260"`,
 the same UTF-8 bytes as before.
+
+**(j)** Delta T: the predictions 2027-2033 of the built-in table (USNO,
+2022) were replaced by one value for 2027.0 from IERS Bulletin A of
+26 November 2026; after 2027 the polynomial takes over. Delta T changes
+by up to +0.19 s in 2027-2029 and by -0.28 s to -0.01 s from 2031 to 2132.
+In 2026-2027 the new values are within 0.06 s of the IERS values (before:
+up to 0.26 s below). See 9.2 for UTC and UT1 without leap seconds.
 
 ## 29.4 Changes from version 2.10.03 to version 2.10.04 
 
