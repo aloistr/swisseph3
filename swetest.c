@@ -288,6 +288,11 @@ static char *infocmd4 = "\
 	-ep		  use extra precision in output for some data\n\
 	-dms              use dms instead of fractions, at some places\n\
 	-lim		  print ephemeris file range\n\
+	-astposDDD	  list named asteroids within orb of 0.5° of position DDD\n\
+	-astposDDD,orb	  list named asteroids within orb of position DDD\n\
+			  DDD must be decimal between 0.00° and 359.99999°\n\
+			  orb must be decimal between 0.01° and 1.0°\n\
+			  \n\
      observer position:\n\
         -hel    compute heliocentric positions\n\
         -bary   compute barycentric positions (bar. earth instead of node) \n\
@@ -712,6 +717,7 @@ static char *dms(double x, int32 iflag);
 static int make_ephemeris_path(char *argv0, char *ephepath);
 static int letter_to_ipl(int letter);
 static int print_line(int mode, AS_BOOL is_first, int sid_mode);
+static int print_asteroids(double tjd, double dref, double orb);
 static int do_special_event(double tjd, int32 ipl, char *star, int32 special_event, int32 special_mode, double *geopos, double *datm, double *dobs, char *serr) ;
 static int32 orbital_elements(double tjd_et, int32 ipl, int32 iflag, char *serr);
 static char *hms_from_tjd(double x);
@@ -737,6 +743,11 @@ static char spnam[AS_MAXCH], spnam2[AS_MAXCH], serr[AS_MAXCH];
 static char serr_save[AS_MAXCH], serr_warn[AS_MAXCH];
 static int gregflag = SE_GREG_CAL;
 static AS_BOOL gregflag_auto = TRUE;
+#ifdef USE_DLL
+/* ephemeris path given to swe_set_ephe_path(), for swe_get_named_ast_list();
+ * the DLL does not export swed.ephepath */
+static char ephepath_dll[AS_MAXCH] = SE_EPHE_PATH;
+#endif
 static int diff_mode = 0;
 static AS_BOOL use_dms = FALSE;
 static AS_BOOL has_n = FALSE;
@@ -844,6 +855,8 @@ int main(int argc, char *argv[])
   int i, j, n, iflag_f = -1, iflgt;
   int line_count, line_limit = 36525; // days in a century
   double daya;
+  double orb = 0.5;
+  double astpos = -1;
   double top_long = 0.0;	/* Greenwich UK */
   double top_lat = 51.5;
   double top_elev = 0;
@@ -1121,6 +1134,14 @@ int main(int argc, char *argv[])
       sp = argv[i] + 4;
       if (*sp == '[') sp++;
       sscanf(sp, "%lf,%lf,%lf,%lf,%lf,%lf", &(dobs[0]), &(dobs[1]), &(dobs[2]), &(dobs[3]), &(dobs[4]), &(dobs[5]));
+    } else if (strncmp(argv[i], "-astpos", 7) == 0) {
+      double x1, x2;
+      sp = argv[i] + 7;
+      j = sscanf(sp, "%lf,%lf", &x1, &x2);
+      if (j > 0 && x1 >= 0 && x1 < 360)
+        astpos = x1;
+      if (j > 1 && x2 >= 0 && x2 <=1 )
+        orb = x2;
     } else if (strcmp(argv[i], "-orbel") == 0) {
       do_orbital_elements = TRUE;
     } else if (strcmp(argv[i], "-bwd") == 0) {
@@ -1314,6 +1335,9 @@ int main(int argc, char *argv[])
     make_ephemeris_path(argv[0], ephepath); // always OK
   }
   swe_set_ephe_path(ephepath);
+#ifdef USE_DLL
+  strcpy(ephepath_dll, ephepath);
+#endif
   if (whicheph & SEFLG_JPLEPH)
     swe_set_jpl_file(fname);
   /* the following is only a test feature */
@@ -1584,6 +1608,11 @@ int main(int argc, char *argv[])
       }
       if (with_header && !with_header_always)
         with_header = FALSE;
+      if (astpos >= 0) {
+	print_asteroids(te, astpos, orb);
+	swe_close();
+	return OK;
+      }
       if (do_ayanamsa) {
 	if (swe_get_ayanamsa_ex(te, iflag, &daya, serr) == ERR) {
 	  printf("   error in swe_get_ayanamsa_ex(): %s\n", serr);
@@ -4107,3 +4136,86 @@ static char *our_strcpy(char *to, char *from)
   }
   return to;
 }
+
+#if TRUE
+// this function should move to swephlib.c in next release
+int swe_get_named_ast_list(int amax, int *iarr, char*serr) 
+{
+  char si[AS_MAXCH], *sp;
+#ifdef USE_DLL
+  /* the DLL does not export swi_fopen() and swed: search the path
+   * as swe_set_ephe_path() and swi_fopen() do; environment variable
+   * SE_EPHE_PATH has priority */
+  FILE *fp = NULL;
+  char path[AS_MAXCH], s[2 * AS_MAXCH], *dir;
+  char *env = getenv("SE_EPHE_PATH");
+  if (env != NULL && *env != '\0' && strlen(env) < AS_MAXCH)
+    strcpy(path, env);
+  else if (*ephepath_dll != '\0')
+    strcpy(path, ephepath_dll);
+  else
+    strcpy(path, SE_EPHE_PATH);
+  for (dir = strtok(path, PATH_SEPARATOR); dir != NULL && fp == NULL; dir = strtok(NULL, PATH_SEPARATOR)) {
+    if (strcmp(dir, ".") == 0)
+      *s = '\0';
+    else if (*dir != '\0' && dir[strlen(dir) - 1] != *DIR_GLUE)
+      sprintf(s, "%s%s", dir, DIR_GLUE);
+    else
+      strcpy(s, dir);
+    strcat(s, SE_ASTNAMFILE);
+    fp = fopen(s, "r");
+  }
+  if (fp == NULL && serr != NULL)
+    sprintf(serr, "file %s not found in path %.200s", SE_ASTNAMFILE, ephepath_dll);
+#else
+  FILE *fp = swi_fopen(-1, SE_ASTNAMFILE, swed.ephepath, serr);
+#endif
+  int nast = 0;
+  if (fp == NULL) return ERR;
+  while (fgets(si, AS_MAXCH, fp) != NULL) {
+    sp = si + 8;
+    if (! isdigit(*sp))  {	// named asteroids do not start with digit
+      iarr[nast] = atoi(si);
+      nast++;
+    }
+    if (nast == amax) break;
+  }
+  fclose(fp);
+  return nast;
+}
+
+int print_asteroids(double tjd, double dref, double orb)
+{
+  int i, rc, nast, amax = 30000;
+  int arr[amax];
+  char serr[AS_MAXCH];
+  char si[AS_MAXCH];
+  nast = swe_get_named_ast_list(amax, arr, serr);
+  if (nast == ERR) {
+    printf(" error in swe_get_named_ast_list(): %s\n", serr);
+    return ERR;
+  }
+  strcpy(si,  dms(dref, BIT_ZODIAC|BIT_ROUND_SEC));
+  printf("\nAsteroids near %.6lf° (%s) within orb %.3lf°\n\t(out of %d named asteroids)\n\n", dref, si, orb, nast);
+  for (i = 0; i < nast; i++) {
+    int ipl = arr[i] + SE_AST_OFFSET;
+    double xx[6];
+    rc = swe_calc(tjd, ipl, 0, &xx[0], serr);
+    if (rc >= 0 && dref >= 0) {
+      double d = swe_difdeg2n(dref, xx[0]);
+      char pname[AS_MAXCH];
+      if (fabs(d) <= orb) {
+	char m = ' ';
+	if (d < 0)  {
+	  d = -d;
+	  m = '-';
+	}
+        swe_get_planet_name(ipl, pname);
+	// put orb in front for easy sorting
+	printf("%.3f%c\t%d\t%-20s\n", d, m, arr[i], pname);
+      }
+    }
+  }
+  return OK;
+}
+#endif
