@@ -705,6 +705,8 @@ static quantity kind_of(int suite, int tcase, const char *base, int idx, int ifl
     if (is(base, "dret") || is(base, "tjd")) return Q_TIME_DAY;
     if (is(base, "rsec") || is(base, "usec") || is(base, "bsec") || is(base, "sec")) return Q_TIME_SEC;
   }
+  // suite 52 (2026-12-01): Delta T from swe_deltat.txt, in seconds
+  if (suite == 52 && is(base, "deltat_s")) return Q_TIME_SEC;
   if (suite == 10 && (is(base, "xcross") || is(base, "xx"))) return Q_SEARCH;
   if (is(base, "xx")) return (suite == 6) ? Q_ANGLE_DEG : kind_position(idx, iflag);
   if (is(base, "xxaphe") || is(base, "xxperi") || is(base, "xxnasc") || is(base, "xxndsc")) return kind_position(idx, iflag);

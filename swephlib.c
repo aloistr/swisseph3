@@ -3230,12 +3230,23 @@ int tabsiz;
 int i;
 char s[AS_MAXCH];
 char *sp;
+char ephepath[AS_MAXCH];
 if (!swed.init_dt_done) {
   swed.init_dt_done = TRUE;
+  /* The file is read only once, at the first computation of Delta T.
+   * If the ephemeris path has not been set yet (e.g. the first call of
+   * the program is swe_calc_ut() or swe_deltat()), take the path that
+   * swe_set_ephe_path(NULL) will set. Until 1 dec 2026 only the current
+   * directory was searched then, and the file in the ephemeris path
+   * was ignored for the whole process. */
+  if (swed.ephe_path_is_set)
+    strcpy(ephepath, swed.ephepath);
+  else
+    swi_choose_ephe_path(NULL, ephepath);
   /* no error message if file is missing */
-  if ((fp = swi_fopen(-1, "swe_deltat.txt", swed.ephepath, NULL)) == NULL
-    && (fp = swi_fopen(-1, "sedeltat.txt", swed.ephepath, NULL)) == NULL)
-    return TABSIZ; 
+  if ((fp = swi_fopen(-1, "swe_deltat.txt", ephepath, NULL)) == NULL
+    && (fp = swi_fopen(-1, "sedeltat.txt", ephepath, NULL)) == NULL)
+    return TABSIZ;
   while(fgets(s, AS_MAXCH, fp) != NULL) {
     sp = s;
     while (strchr(" \t", *sp) != NULL && *sp != '\0') 

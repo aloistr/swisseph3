@@ -4525,7 +4525,10 @@ Users who do not update the Swiss Ephemeris can add or override values
 in the file [swe_deltat.txt]{.file} (or [sedeltat.txt]{.file}) in the
 ephemeris path. Each line holds a year and Delta T in seconds for
 1 January of that year; lines starting with `#` are comments. The years
-must follow each other without gaps.
+must follow each other without gaps. The file is read once, at the first
+computation of Delta T. A program that sets the ephemeris path with
+[swe_set_ephe_path()]{.fn} must do so before; otherwise the file is
+searched in the default path (or in `SE_EPHE_PATH` from the environment).
 
 ```
 # Delta T in seconds for 1 January of the year
@@ -7009,6 +7012,13 @@ the same UTF-8 bytes as before.
 by up to +0.19 s in 2027-2029 and by -0.28 s to -0.01 s from 2031 to 2132.
 In 2026-2027 the new values are within 0.06 s of the IERS values (before:
 up to 0.26 s below). See 9.2 for UTC and UT1 without leap seconds.
+
+**(k)** The file [swe_deltat.txt]{.file} (10.5) is now found in the
+ephemeris path also when Delta T is computed before the path has been
+set, e.g. when the first call of a program is [swe_calc_ut()]{.fn} or
+[swe_deltat()]{.fn}. Before, the file was then searched only in the
+current directory and ignored for the whole run of the program, unless
+[swe_set_ephe_path()]{.fn} or [swe_calc()]{.fn} had been called first.
 
 ## 29.4 Changes from version 2.10.03 to version 2.10.04 
 

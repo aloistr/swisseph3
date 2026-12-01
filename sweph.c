@@ -1275,23 +1275,16 @@ void CALL_CONV swe_close(void)
   *swed.ephepath = '\0'; */
 }
 
-/* sets ephemeris file path. 
- * also calls swe_close(). this makes sure that swe_calc()
- * won't return planet positions previously computed from other
- * ephemerides
+/* the ephemeris path that swe_set_ephe_path(path) sets, into s:
+ * the environment variable SE_EPHE_PATH has priority, then path,
+ * then the default SE_EPHE_PATH; with DIR_GLUE at the end.
+ * Also used by init_dt() (swephlib.c) before the path has been set.
  */
-void CALL_CONV swe_set_ephe_path(const char *path) 
+void swi_choose_ephe_path(const char *path, char *s)
 {
-  int i, iflag;
-  char s[AS_MAXCH];
+  int i;
   char *sp;
-  double xx[6], denum = 0;
-  /* close all open files and delete all planetary data */
-  swi_close_keep_topo_etc();
-  swi_init_swed_if_start();
-  swed.ephe_path_is_set = TRUE;
-  /* environment variable SE_EPHE_PATH has priority */
-  if ((sp = getenv("SE_EPHE_PATH")) != NULL 
+  if ((sp = getenv("SE_EPHE_PATH")) != NULL
     && strlen(sp) != 0
     && strlen(sp) <= AS_MAXCH-1-13) {
     strcpy(s, sp);
@@ -1303,8 +1296,25 @@ void CALL_CONV swe_set_ephe_path(const char *path)
     strcpy(s, SE_EPHE_PATH);
   }
   i = (int) strlen(s);
-  if (*(s + i - 1) != *DIR_GLUE && *s != '\0')
+  if (*s != '\0' && *(s + i - 1) != *DIR_GLUE)
     strcat(s, DIR_GLUE);
+}
+
+/* sets ephemeris file path.
+ * also calls swe_close(). this makes sure that swe_calc()
+ * won't return planet positions previously computed from other
+ * ephemerides
+ */
+void CALL_CONV swe_set_ephe_path(const char *path)
+{
+  int iflag;
+  char s[AS_MAXCH];
+  double xx[6], denum = 0;
+  /* close all open files and delete all planetary data */
+  swi_close_keep_topo_etc();
+  swi_init_swed_if_start();
+  swed.ephe_path_is_set = TRUE;
+  swi_choose_ephe_path(path, s);
   strcpy(swed.ephepath, s);  
 //swe_set_interpolate_nut(TRUE);
   /* try to open lunar ephemeris, in order to get DE number and set

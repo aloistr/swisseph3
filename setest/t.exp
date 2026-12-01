@@ -1,8 +1,8 @@
-localtime: 01.12.2026 12:35:15
+localtime: 01.12.2026 13:15:54
 user: alois
 swisseph-version: 3.00.00
 shared-lib-fname: ./setest
-shared-lib-sha1: 5001A02C92F13C28363524169473CCD6F618F98E
+shared-lib-sha1: 8DB33505581786AA916D8EBAB5287A0AEBEC8788
 # env-planet-file: /home/ephe/sepl_18.se3
 env-planet-file: sepl_18.se3 DE441 SHA1:88C63B238DBDC1E59F951BD7912EC644E4A13E78
 env-moon-file: none
@@ -633454,3 +633454,29 @@ TESTSUITE
     ITERATION
       section-id: 2  #51.4.2
       idx: 1
+TESTSUITE
+  section-id: 52
+  section-descr: Delta T file swe_deltat.txt in the ephemeris path
+  TESTCASE
+    section-id: 1
+    section-descr: file in the ephemeris path read whatever the first call is
+    ITERATION
+      section-id: 1  #52.1.1
+      idx: 0
+      deltat_s: 80.00000000000000000000
+    ITERATION
+      section-id: 2  #52.1.2
+      idx: 1
+      deltat_s: 80.00000000000000000000
+    ITERATION
+      section-id: 3  #52.1.3
+      idx: 2
+      deltat_s: 80.00000000000000000000
+    ITERATION
+      section-id: 4  #52.1.4
+      idx: 3
+      deltat_s: 80.00000000000000000000
+    ITERATION
+      section-id: 5  #52.1.5
+      idx: 4
+      deltat_s: 80.00000000000000000000

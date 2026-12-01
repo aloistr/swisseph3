@@ -2049,3 +2049,22 @@ fallback). 51.3: unknown, over-long (59 characters) and empty star names
 give ERR, the star string stays unchanged; the message of swe_fixstar2()
 named "swe_fixstar()" (fixed). 51.4: swe_fixstar() finds the beginning of a
 name ("Barnard"), swe_fixstar2() only with a trailing % (documented).
+
+# Suite 52: Delta T file swe_deltat.txt in the ephemeris path (2026-12-01)
+
+init_dt() (swephlib.c) reads swe_deltat.txt or sedeltat.txt once, at the
+first computation of Delta T. FINDING (fixed): if the ephemeris path had not
+been set yet, it searched only the current directory, and a file in the
+ephemeris path was ignored for the whole process. This happened when the
+first call of a program was swe_calc_ut() (it computes Delta T before
+swe_calc() sets the default path), swe_deltat() or, in SE3, a house
+function before 1850 (long-term sidereal time). Fix: init_dt() then uses the
+path that swe_set_ephe_path(NULL) will set (SE_EPHE_PATH from the
+environment, or the default), via the new swi_choose_ephe_path() (sweph.c),
+which swe_set_ephe_path() uses as well. 52.1: each iteration starts a new
+thread (fresh thread-local library state, like a new program) with
+SE_EPHE_PATH set to a temporary directory holding swe_deltat.txt
+(2027 80.0); after the first call given by idx (path set, swe_calc(),
+swe_calc_ut(), swe_deltat(), swe_houses() for 1700), Delta T at 2027.0 must
+be 80.0 s. Negative test: setest linked with the library before the fix
+fails in 52.1.3-5 (69.3067 s, the built-in value).

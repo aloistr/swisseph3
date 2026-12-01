@@ -2828,3 +2828,11 @@ TESTSUITE
       section-descr: beginning of a name, swe_fixstar() finds it, swe_fixstar2() only with a trailing %
       ITERATION
         idx: 0-1
+  TESTSUITE
+    section-id:52
+    section-descr: Delta T file swe_deltat.txt in the ephemeris path (added 2026-12-01)
+    TESTCASE
+      section-id:1
+      section-descr: file read whatever the first call is (path set, swe_calc, swe_calc_ut, swe_deltat, swe_houses 1700)
+      ITERATION
+        idx: 0-4
