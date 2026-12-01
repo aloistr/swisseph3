@@ -1,9 +1,9 @@
 ::: {.cover}
 [Swiss Ephemeris]{.cover-title}
 
-Revision 29-nov-2026 16:19
+Revision 1-dec-2026 21:53
 
-**Version 3.00 (draft 25-nov-26)**
+**Version 3.00 (draft)**
 
 ![](swisseph3/media/image1.png)
 
