@@ -407,7 +407,13 @@ speed, from ecliptic to equator or vice-versa
 [18.6.5. [swe_radnorm()]{.fn}: normalize radians to the range 0 \... 2 PI
 76](#swe_radnorm-normalize-radians-to-the-range-0-...-2-pi)
 
-[18.6.6. [swe_split_deg()]{.fn}: split degrees to sign/nakshatra, degrees,
+[18.6.6. [swe_deg_midp()]{.fn}, [swe_rad_midp()]{.fn}: midpoint of two angles
+76](#swe_deg_midp-swe_rad_midp-midpoint-of-two-angles)
+
+[18.6.7. [swe_difrad2n()]{.fn}: distance in radians
+76](#swe_difrad2n-distance-in-radians)
+
+[18.6.8. [swe_split_deg()]{.fn}: split degrees to sign/nakshatra, degrees,
 minutes, seconds of arc
 76](#swe_split_deg-split-degrees-to-signnakshatra-degrees-minutes-seconds-of-arc)
 
@@ -3650,6 +3656,15 @@ If `atpress` is given the value 0, the function estimates the pressure
 from the geographical altitude given in `geopos[2]` and `attemp`. If
 `geopos[2]` (altitude) is 0, `atpress` will be estimated for sea level.
 
+The refraction for `xaz[2]` uses the temperature lapse rate dT/dh =
+0.0065 K/m. [swe_set_lapse_rate()]{.fn} changes it for the calling
+thread; it is used only by [swe_azalt()]{.fn}
+([swe_refrac_extended()]{.fn} takes the lapse rate as a parameter):
+
+```
+void swe_set_lapse_rate(double lapse_rate); // dT/dh in K/m, default 0.0065
+```
+
 ## 8.15 swe_azalt_rev()
 
 The function [swe_azalt_rev()]{.fn} is not precisely the reverse of
@@ -3705,10 +3720,6 @@ where:
 
 The refraction depends on the atmospheric pressure and temperature at
 the location of the observer.
-
-If `atpress` is given the value 0, the function estimates the pressure
-from the geographical altitude given in `geopos[2]` and `attemp`**.** If
-`geopos[2]` (altitude) is 0, `atpress` will be estimated for sea level.
 
 There is also a more sophisticated function [swe_refrac_extended()]{.fn}.
 It allows correct calculation of refraction for altitudes above sea \>
@@ -6371,7 +6382,27 @@ double swe_degnorm(double x);
 double swe_radnorm(double x);
 ```
 
-### 18.6.6 swe_split_deg(): split degrees to sign/nakshatra, degrees, minutes, seconds of arc
+### 18.6.6 swe_deg_midp(), swe_rad_midp(): midpoint of two angles
+
+The midpoint of the shorter arc between `x0` and `x1`, in degrees
+normalized to 0 \... 360, or in radians normalized to 0 \... 2 PI. For
+opposite points the result is `x0` - 90 degrees.
+
+```
+double swe_deg_midp(double x1, double x0);
+double swe_rad_midp(double x1, double x0);
+```
+
+### 18.6.7 swe_difrad2n(): distance in radians
+
+`p1` - `p2` in radians, normalized to -PI \... PI (-PI included, PI
+excluded); the radian version of [swe_difdeg2n()]{.fn}.
+
+```
+double swe_difrad2n(double p1, double p2);
+```
+
+### 18.6.8 swe_split_deg(): split degrees to sign/nakshatra, degrees, minutes, seconds of arc
 
 This function takes a decimal degree number as input and provides sign
 or nakshatra, degree, minutes, seconds and fraction of second. It can
