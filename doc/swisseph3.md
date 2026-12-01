@@ -1,6 +1,8 @@
 ::: {.cover}
 [Swiss Ephemeris]{.cover-title}
 
+Revision 29-nov-2026 16:19
+
 **Version 3.00 (draft 25-nov-26)**
 
 ![](swisseph3/media/image1.png)
@@ -15,7 +17,7 @@ Email of developers: via mailing list <https://groups.io/g/swisseph/>
 Contents
 
 
-# Introduction
+# 1 Introduction
 
 The Swiss Ephemeris (abbreviated SE, SwissEph) is a high-precision astronomical calculation library and software toolset primarily intended for developers of astrological software. Developed by Astrodienst AG in Zurich and maintained since 1997, it is widely regarded as the industry standard for astrological software worldwide.
 
@@ -43,7 +45,7 @@ The precision of the Swiss Ephemeris is as good as the Astronomical Almanac, whi
 
 The Swiss Ephemeris package is distributed with its full source code in C, a collection of ephemeris files, a few sample programs and the Swiss Ephemeris graphical label. The C source code is portable across different platforms and hardware architectures.
 
-## Licensing
+## 1.1 Licensing
 
 The Swiss Ephemeris is not a product for end users. It is a toolset for programmers to build into their astrological software.
 
@@ -64,13 +66,13 @@ The Swiss Ephemeris Professional Edition is a license only, based on a signed co
 **Professional license**: The price of a six-year license is Swiss Francs (CHF) 700 (<https://www.astro.com/swisseph/swephprice_e.htm>).
 
 
-# Description of the ephemerides
+# 2 Description of the ephemerides
 
 *This chapter describes the data behind the Swiss Ephemeris: the planetary and lunar ephemeris, a compression of JPL DE441, and its precision; the lunar and planetary nodes and apsides; the asteroids; the centres of body and the planetary moons; comets and interstellar objects; fixed stars; hypothetical bodies; and the sidereal zodiac with its ayanamshas.*
 
-## Planetary and lunar ephemerides
+## 2.1 Planetary and lunar ephemerides
 
-### Two ephemerides
+### 2.1.1 Two ephemerides
 
 The Swiss Ephemeris package enables planetary and lunar computations from any of the following two astronomical ephemerides:
 
@@ -129,7 +131,7 @@ End date 11 Jan 17000 CE Greg. = JD 7930192.5
 
 Several older versions of the JPL Ephemeris are still available. The version is indicated by the DE-number. A higher number indicates a more recent version. The Swiss Ephemeris can handle any JPL file from DE200 upwards.
 
-### Precision of the compressed ephemeris {#precision-of-the-compressed-ephemeris}
+#precision-of-the-compressed-ephemeris 2.1.2 Precision of the compressed ephemeris {#precision-of-the-compressed-ephemeris}
 
 We compared the compressed files with the JPL file [de441.eph]{.file} at 8.3 million dates for each body (every 1.3171 days over the whole time range), both computed with [swe_calc()]{.fn}. Deviation in mas (1 mas = 0.001\"):
 
@@ -151,11 +153,11 @@ We compared the compressed files with the JPL file [de441.eph]{.file} at 8.3 mil
 
 The deviations do not grow toward the ends of the time range, and they are much smaller than the uncertainty of DE441 itself.
 
-### The Swiss Ephemeris Compared with the Astronomical Almanac and JPL Horizons
+### 2.1.3 The Swiss Ephemeris Compared with the Astronomical Almanac and JPL Horizons
 
 The Swiss Ephemeris reproduces the Astronomical Almanac to the last digit and JPL Horizons to about 1 mas (with the JPL file). Apparent positions differ from Horizons by about 53 mas because Horizons uses older precession and nutation models. Details and test instructions, and a note on the accuracy of the JPL ephemerides themselves: Appendices C and D.
 
-### How a position is computed
+### 2.1.4 How a position is computed
 
 After reading the barycentric positions from the ephemeris files, the Swiss Ephemeris applies the following steps (details in Appendix J):
 
@@ -172,7 +174,7 @@ The same transformations are applied to the speeds of the planets. The compressi
 
 The JPL ephemerides are defined in TDB; the Swiss Ephemeris evaluates them with TT (TDB - TT is below 2 ms). This causes differences from JPL Horizons of less than 1 mas for the Moon and less than 0.1 mas for the planets (measured: 0.73 and 0.09 mas).
 
-## Lunar and Planetary Nodes and Apsides
+## 2.2 Lunar and Planetary Nodes and Apsides
 
 The Swiss Ephemeris computes the following lunar points as bodies of [swe_calc()]{.fn}, and the nodes and apsides of the planets with [swe_nod_aps()]{.fn}. Their definitions, history and precision are described in Appendix H.
 
@@ -195,9 +197,9 @@ The best choice of method will probably be:
 
 -   For Pluto and transjovian asteroids: osculating nodes/apsides from a barycentric ellipse.
 
-## Asteroids
+## 2.3 Asteroids
 
-### Which asteroids are available
+### 2.3.1 Which asteroids are available
 
 The four main asteroids Ceres, Pallas, Juno and Vesta, as well as 2060 Chiron and 5145 Pholus, are contained in the planetary ephemeris files sepl\*.se3, together with the Sun, the Moon and the planets.
 
@@ -224,7 +226,7 @@ A few objects without an official number have files with pseudo-numbers from 999
 
 All pseudo-numbered files are computed from data of JPL Horizons.
 
-### Where the orbits come from
+### 2.3.2 Where the orbits come from
 
 An ephemeris can only be as good as the orbit it starts from. An orbit is determined from all observations of an asteroid, which usually cover only the last few decades.
 
@@ -246,7 +248,7 @@ An ephemeris can only be as good as the orbit it starts from. An orbit is determ
 
 When an asteroid has been observed again, its orbit improves. We recompute an asteroid when its observation period has grown by more than 5 percent since its file was made, and also when it has received a name, because it then needs a long file.
 
-### How the positions are computed
+### 2.3.3 How the positions are computed
 
 Our program numint3 computes the motion of each asteroid by numerical integration. It goes back to the numerical integrator of the solar system in Stephen L. Moshier’s program DE118i, which Dieter Koch adapted for the Swiss Ephemeris from 1996 on.
 
@@ -266,7 +268,7 @@ The step size depends on how close the asteroid comes to the Sun: from 8 days fo
 
 Files made before November 2026 were computed with only Ceres, Pallas and Vesta as perturbing asteroids. They are replaced as the asteroids are recomputed.
 
-### How accurate the positions are
+### 2.3.4 How accurate the positions are
 
 We compared our files with JPL Horizons for 100 randomly chosen asteroids (numbers 100000 to 119999). The table shows, for each period, the largest difference of each asteroid, as seen from the Sun (heliocentric), in arcseconds:
 
@@ -292,7 +294,7 @@ What remains is most likely the difference between the orbit determinations of L
 
 Horizons provides asteroid positions only from 1600 on. For earlier times nobody can check the positions against observations. Every orbit also has an uncertainty of its own, which grows into the past. For Chiron, for example, JPL gives an uncertainty (3 sigma) of 0.015 arcsecond for today and of 3.7 arcseconds for the year 1700.
 
-### Chaotic orbits and time limits
+### 2.3.5 Chaotic orbits and time limits
 
 Some asteroids come so close to a planet that their further path depends very sensitively on tiny details of their orbit. Before such an encounter (or after it, for the future), their positions cannot be computed reliably any more.
 
@@ -309,7 +311,7 @@ The time ranges of the asteroid ephemerides are:
 | other named asteroids         | 3000 BCE - 3000 CE   |
 | unnamed asteroids             | 1500 CE - 2100 CE    |
 
-### Ceres, Pallas, Juno, Vesta
+### 2.3.6 Ceres, Pallas, Juno, Vesta
 
 Ceres, Pallas, Juno and Vesta are among the 16 asteroids that JPL computed together with its planetary ephemeris DE441 (ephemeris SB441-N16). Since November 2026 their positions in the planetary files sepl\*.se3 are taken directly from this JPL ephemeris and compressed in the same way as the planets. The compressed positions agree with JPL’s to 0.016 arcsecond or better as seen from the Sun, and to 0.03 arcsecond or better as seen from the Earth.
 
@@ -317,7 +319,7 @@ Their positions are available from 2 January 7801 BCE (astronomical year -7800) 
 
 Before November 2026 these four asteroids were computed with our own program and only three perturbing asteroids. Between 1600 and 2100 the new positions differ from the old ones by up to 6 arcseconds as seen from the Sun and up to 11 arcseconds as seen from the Earth (both for Vesta); between 1920 and 2050 by up to 1.2 arcseconds as seen from the Sun.
 
-### Chiron
+### 2.3.7 Chiron
 
 Positions of Chiron can be computed for the time between 675 CE and 4650 CE. Close encounters with Saturn in 720 CE and 4606 CE make its orbit chaotic before and after this period.
 
@@ -325,11 +327,11 @@ Chiron and Pholus are contained in the planetary files sepl\*.se3. In November 2
 
 Do not rely on earlier Chiron ephemerides supplying a Chiron for Caesar’s, Jesus’ or Buddha’s birth chart. They are meaningless.
 
-### Pholus
+### 2.3.8 Pholus
 
 Pholus is a minor planet with an orbit similar to Chiron’s. It was discovered in 1992. Because of close encounters with Saturn, its orbit becomes chaotic before 2959 BCE and after 7309 CE.
 
-### Asteroid 99942 Apophis
+### 2.3.9 Asteroid 99942 Apophis
 
 99942 Apophis is a near-Earth asteroid which will pass the Earth very closely on 13 April 2029. Its ephemeris is made from JPL Horizons data. For the year 2029 there is the additional file 99999942 with a step of 10 minutes (see above).
 
@@ -337,7 +339,7 @@ After the close approach of 2029 its orbit becomes uncertain. With versions of H
 
 More information on Apophis: <https://www.astro.com/astrowiki/en/Apophis_(asteroid_99942)> (retrieved 28 October 2026)
 
-## Planetary Centers of Body (COB) and Planetary Moons
+## 2.4 Planetary Centers of Body (COB) and Planetary Moons
 
 Although nobody ever finds it worth mentioning and hardly anybody is aware of it, all hitherto ephemerides and astrology softwares provide only the **barycenter** of the Jupiter system, i.e. the center of mass of Jupiter together with all his moons, not the center of Jupiter's body or the real planet. And the same holds for all the other planets that have moons, except the earth. We call the center of the real planets the **centers of body (COB)**.
 
@@ -362,7 +364,7 @@ Currently, not all planetary moons are available to Swiss Ephemeris users.
 
 *Software developers who want to implement COB have to know that the performance of this calculation is not as good as with the barycenters. The files cover the years 1800 to 2199, except Phobos (1900 - 2047), Deimos and Mimas (1800 - 2099), Proteus (1900 - 2099) and the Pluto system (1801 - 2198).*
 
-## Comets and Interstellar Objects
+## 2.5 Comets and Interstellar Objects
 
 The Swiss Ephemeris provides ephemerides of a few selected comets under the following pseudo-MPC numbers:
 
@@ -377,7 +379,7 @@ The Swiss Ephemeris provides ephemerides of a few selected comets under the foll
 
 The ephemerides of these objects were downloaded from JPL Horizons and compressed in the format of Swiss Ephemeris data files.
 
-## Fixed stars and Galactic Center
+## 2.6 Fixed stars and Galactic Center
 
 A database of about 800 fixed stars is included in the Swiss Ephemeris. The precision is about 0.001".
 
@@ -385,7 +387,7 @@ This database was originally based on the star catalogue of Steve Moshier. It wa
 
 In Jan. 2018 (version 2.07), the fixed stars file [sefstars.txt]{.file} was last updated with data from the SIMBAD database.
 
-## "Hypothetical" bodies
+## 2.7 "Hypothetical" bodies
 
 We include some astrological factors in SE that have no astronomical basis, i.e. they have never been observed physically. As the Swiss Ephemeris is used by astrology softwares, we decided to drop our scientific view in this area and also support who use these 'hypothetical' objects. Neither of our scientific sources, JPL or Steve Moshier, have anything to do with this part of the Swiss Ephemeris.
 
@@ -404,9 +406,9 @@ We include some astrological factors in SE that have no astronomical basis, i.e.
 
 None of these bodies has ever been observed. Their background, orbital elements and the critique of their models are described in Appendix I.
 
-## Sidereal Ephemerides for Astrology
+## 2.8 Sidereal Ephemerides for Astrology
 
-### The problem of defining the zodiac
+### 2.8.1 The problem of defining the zodiac
 
 Western astrology mostly uses the *tropical* zodiac, in which 0° Aries is fixed at the vernal point. The vernal point is the point where the Sun is located at the spring equinox. By contrast, *sidereal* astrology uses a *sidereal* zodiac whose initial point is defined relative to the fixed stars. Sidereal astrology has a western as well as an eastern tradition.
 
@@ -430,7 +432,7 @@ While the definition of the tropical zodiac is well defined and never questioned
 
 As has been stated, the number of existing *ayanamshas* is considerable. The Swiss Ephemeris offers more than forty of them. At first glance, they all look arbitrary in their definitions, and there is no striking evidence -- from a mere astronomical point of view -- for any of them. However, a historical study shows at least that many of them are related to each other and the basic approaches are not so many.
 
-### The ayanamshas of the Swiss Ephemeris
+### 2.8.2 The ayanamshas of the Swiss Ephemeris
 
 The Swiss Ephemeris has 47 predefined ayanamshas. They are selected with [swe_set_sid_mode()]{.fn}; [swe_get_ayanamsa_name()]{.fn} returns the names given below. Their traditions and definitions are described in Appendix F.
 
@@ -485,7 +487,7 @@ The Swiss Ephemeris has 47 predefined ayanamshas. They are selected with [swe_se
 | 46 | `SE_SIDM_LAHIRI_ICRC` | Lahiri ICRC | [F, Spica/Citra](#apf-spica) |
 | 255 | `SE_SIDM_USER` | user-defined ayanamsha | swephprg |
 
-### Conclusions
+### 2.8.3 Conclusions
 
 We have found that there are basically five definitions, not counting the manifold variations:
 
@@ -515,7 +517,7 @@ The first one is historically the oldest one, but we are not sure about its prec
 
 Ayanamshas with different precession rates, and the question on which ecliptic the ayanamsha is measured, are discussed in Appendix G.
 
-### More benefits from our new sidereal algorithms: standard equinoxes and precession-corrected transits {#sid-std-equinox}
+#sid-std-equinox 2.8.4 More benefits from our new sidereal algorithms: standard equinoxes and precession-corrected transits {#sid-std-equinox}
 
 Method no. 3, the transformation to the ecliptic of t0, opens two more possibilities:
 
@@ -532,7 +534,7 @@ There are predefined sidereal modes for these standard equinoxes:
 Moreover, it is possible to compute precession-corrected transits or synastries with very high precision. An astrological transit is defined as the passage of a planet over the position in your birth chart. Usually, astrologers assume that tropical positions on the ecliptic of the transit time have to be compared with the positions on the tropical ecliptic of the birth date. But it has been argued by some people that a transit would have to be referred to the ecliptic of the birth date. With the new Swiss Ephemeris algorithm (method no. 3) it is possible to compute the positions of the transit planets referred to the ecliptic of the birth date, i.e. the so-called precession-corrected transits. This is more precise than just correcting for the precession in longitude (see details in the programmer\'s documentation swephprg3.pdf, chapter "Sidereal mode functions").
 
 
-# Kinds of positions
+# 3 Kinds of positions
 
 The Swiss Ephemeris computes positions as seen from different centres, and as apparent, true or astrometric positions.
 
@@ -544,7 +546,7 @@ The Swiss Ephemeris computes positions as seen from different centres, and as ap
 | barycentric    | centre of gravity of the solar system, close to the centre of the Sun | `SEFLG_BARYCTR`                 |
 | planetocentric | centre of another body of the solar system (planet, moon, asteroid) | [swe_calc_pctr()]{.fn}                      |
 
-## Apparent, true and astrometric positions
+## 3.1 Apparent, true and astrometric positions
 
 "Apparent" means that the position where we see the planet is used, not the one where it actually is. Because the light\'s speed is finite, a planet is never seen exactly where it is (see [How a position is computed](#how-a-position-is-computed): light-time and aberration). Astronomers therefore make a difference between apparent and true positions. This effect is at most about 1 arc minute (Mercury). Traditional astrology works with apparent positions, which are the default; true positions are computed with `SEFLG_TRUEPOS`.
 
@@ -552,7 +554,7 @@ Most astrological ephemerides provide apparent positions. However, the use of ap
 
 Moreover, the Swiss Ephemeris supports so-called astrometric positions (`SEFLG_ASTROMETRIC`), which are used by astronomers when they measure positions of celestial bodies with respect to fixed stars. Astrometric positions are not used by astrologers.
 
-## Topocentric positions
+## 3.2 Topocentric positions
 
 More precisely speaking, common ephemerides tell us the position where the observer would see a planet if they stood in the center of the Earth and could see the sky. However, it has often been argued that a planet's position ought to be referred to the geographic position of the observer (or the birth place). This can make a difference of several arc seconds with the planets and even more than a degree with the Moon! Such a position referred to the birth place is called the *topocentric* planetary position. The observation of transits over the Moon may help to find out whether or not this method works better.
 
@@ -563,11 +565,11 @@ Geographic coordinates and altitudes refer to the WGS84 ellipsoid (a = 6378137 m
 With the lunar nodes and apogees, SE does not make a difference between topocentric and geocentric positions. There are many ways to define these points. The simplest one is to understand them as axes rather than points somewhere in space. In this case, the geocentric and the topocentric positions are identical, because an axis is an infinite line that always points to the same direction, independent of the observer\'s position.
 
 
-# Eclipses, Occultations, Heliacal Events, and Other Planetary Phenomena
+# 4 Eclipses, Occultations, Heliacal Events, and Other Planetary Phenomena
 
 *The Swiss Ephemeris finds solar and lunar eclipses and occultations by the Moon and computes their circumstances; it computes risings, settings and meridian transits, phases, elongations, apparent diameters and magnitudes, and the heliacal events of the Moon, the planets and the stars.*
 
-## Eclipses, occultations, risings, settings, and other planetary phenomena
+## 4.1 Eclipses, occultations, risings, settings, and other planetary phenomena
 
 The Swiss Ephemeris also includes functions for many calculations concerning solar and lunar eclipses. You can:
 
@@ -595,9 +597,9 @@ Moreover, you can compute for all planets and asteroids:
 
 -   apparent magnitude.
 
-## Heliacal Events of the Moon, Planets and Stars
+## 4.2 Heliacal Events of the Moon, Planets and Stars
 
-### Introduction
+### 4.2.1 Introduction
 
 The Swiss Ephemeris computes heliacal events. The heliacal rising and setting of planets and stars was very important for ancient Babylonian and Greek astronomy and astrology. Also, first and last visibility of the Moon can be calculated, which are important for many calendars, e.g. the Islamic, Babylonian and ancient Jewish calendars.
 
@@ -647,7 +649,7 @@ The principles behind the calculation are based on the visibility criterion of S
 
 In the following sections above aspects will be discussed briefly and an idea will be given what functions are available to calculate the heliacal events. Lastly the future developments will be discussed.
 
-### Aspect determining visibility
+### 4.2.2 Aspect determining visibility
 
 The theory behind this visibility criterion is explained by Schaefer \[1993, 2000\] and the implemented by Reijs \[2003\] and Koch \[2009\]. The general ideas behind this theory are explained in the following subsections.
 
@@ -673,7 +675,7 @@ The parameters are stored in the `datm` (Pressure \[mbar\], Temperature \[C\], R
 
 All the above aspects influence the perceived brightness of the studied celestial object and its background sky. The contrast threshold between the studied object and the background will determine if the observer can detect the studied object.
 
-### Functions to determine the heliacal events
+### 4.2.3 Functions to determine the heliacal events
 
 Two functions are used to calculate the heliacal events:
 
@@ -701,7 +703,7 @@ For the Moon, [swe_heliacal_ut()]{.fn} calculates the evening first and the morn
 
 With Venus, we have a similar situation. Venus is often accessible to naked eye observation during day, and sometimes even during inferior conjunction, but usually only at a high altitude above the horizon. This means that it may be visible in the morning at its heliacal rising, then disappear and reappear during culmination. (Whoever does not believe me, please read the article by H.B. Curtis listed under "References".) The function [swe_heliacal_ut()]{.fn} does not handle this case. If binoculars or a telescope is used, Venus may be even observable during most of the day on which it first appears in the east.
 
-### References
+### 4.2.4 References
 
 -   Caldwell, J.A.R., Laney, C.D., First visibility of the lunar crescent,
 
@@ -719,13 +721,13 @@ With Venus, we have a similar situation. Venus is often accessible to naked eye 
 
 -   Schoch, K., Astronomical and calendrical tables in Langdon. S., Fotheringham, K.J., The Venus tables of Amninzaduga: A solution of Babylonian chronology by means of Venus observations of the first dynasty, Oxford, 1928.
 
-# Sidereal Time, Ascendant, MC, Houses, Vertex
+# 5 Sidereal Time, Ascendant, MC, Houses, Vertex
 
 *This chapter describes sidereal time, the 25 house systems of the Swiss Ephemeris (with a table of their codes), the Vertex, the East Point and related points, house cusps beyond the polar circles, and the house position and the Gauquelin sector of a planet.*
 
 The Swiss Ephemeris package also includes a function that computes the Ascendant, the MC, the houses, the Vertex, and the Equatorial Ascendant (sometimes called \"East Point\").
 
-## Sidereal Time
+## 5.1 Sidereal Time
 
 *Note:* sidereal time is a measure of time, based on the rotation of the Earth, and is needed for the calculation of the houses. It has nothing to do with the sidereal zodiac or with sidereal ephemerides (see [Sidereal Ephemerides for Astrology](#sidereal-ephemerides-for-astrology)).
 
@@ -737,7 +739,7 @@ Vondrak/Capitaine/Wallace, \"New precession expressions, valid for long time int
 
 Simon & alii, \"Precession formulae and mean elements for the Moon and the Planets\", A&A 282 (1994), p. 675/678.
 
-## Astrological House Systems
+## 5.2 Astrological House Systems
 
 The following house methods have been implemented. The code is the character passed to [swe_houses()]{.fn}; [swe_house_name()]{.fn} returns the name.
 
@@ -769,29 +771,29 @@ The following house methods have been implemented. The code is the character pas
 | X    | axial rotation system/Meridian houses | [Axial rotation systems](#hs-axial) |
 | Y    | APC houses                           | [APC house system](#hs-apc) |
 
-### Placidus {#hs-placidus}
+#hs-placidus 5.2.1 Placidus {#hs-placidus}
 
 This system is named after the Italian monk Placidus de Titis (1590-1668). The cusps are defined by divisions of semidiurnal and seminocturnal arcs. The 11th cusp is the point on the ecliptic that has completed 2/3 of its semidiurnal arc, the 12th cusp the point that has completed 1/3 of it. The 2nd cusp has completed 2/3 of its seminocturnal arc, and the 3rd cusp 1/3.
 
-### Koch/GOH {#hs-koch}
+#hs-koch 5.2.2 Koch/GOH {#hs-koch}
 
 This system is called after the German astrologer Walter Koch (1895-1970). Actually it was invented by Fiedrich Zanzinger and Heinz Specht, but it was made known by Walter Koch. In German-speaking countries, it is also called the \"Geburtsorthäusersystem\" (GOHS), i.e. the \"Birth place house system\". Walter Koch thought that this system was more related to the birth place than other systems, because all house cusps are computed with the \"polar height of the birth place\", which has the same value as the geographic latitude.
 
 This argumentation shows actually a poor understanding of celestial geometry. With the Koch system, the house cusps are actually defined by horizon lines at different times. To calculate the cusps 11 and 12, one can take the time it took the MC degree to move from the horizon to the culmination, divide this time into three and see what ecliptic degree was on the horizon at the thirds. There is no reason why this procedure should be more related to the birth place than other house methods.
 
-### Regiomontanus {#hs-regio}
+#hs-regio 5.2.3 Regiomontanus {#hs-regio}
 
 Named after the Johannes Müller (called \"Regiomontanus\", because he stemmed from Königsberg) (1436-1476).
 
 The equator is divided into 12 equal parts and great circles are drawn through these divisions and the north and south points on the horizon. The intersection points of these circles with the ecliptic are the house cusps.
 
-### Campanus {#hs-campanus}
+#hs-campanus 5.2.4 Campanus {#hs-campanus}
 
 Named after Giovanni di Campani (1233-1296).
 
 The vertical great circle from east to west is divided into 12 equal parts and great circles are drawn through these divisions and the north and south points on the horizon. The intersection points of these circles with the ecliptic are the house cusps.
 
-### Equal Systems {#hs-equal}
+#hs-equal 5.2.5 Equal Systems {#hs-equal}
 
 #### Whole Sign houses {-}
 
@@ -813,7 +815,7 @@ The zodiac is divided into 12 houses of 30 degrees each starting from MC + 90 de
 
 Equal houses with the Ascendant positioned in the middle of the first house.
 
-### Porphyry Houses and Related House Systems {#hs-porphyry}
+#hs-porphyry 5.2.6 Porphyry Houses and Related House Systems {#hs-porphyry}
 
 #### Porphyry Houses {-}
 
@@ -829,7 +831,7 @@ This is a traditional Indian house system. In a first step, Porphyry houses are 
 
 And so on.
 
-### Axial rotation systems {#hs-axial}
+#hs-axial 5.2.7 Axial rotation systems {#hs-axial}
 
 #### Meridian system {-}
 
@@ -849,25 +851,25 @@ Carter's own words:
 
 -   <http://www.exeterastrologygroup.org.uk/2014/12/charles-carters-forgotten-house-system.html> retrieved 6 April 2026
 
-### The Morinus system {#hs-morinus}
+#hs-morinus 5.2.8 The Morinus system {#hs-morinus}
 
 The equator is divided into 12 equal parts starting from the ARMC. The resulting 12 points on the equator are transformed into ecliptic coordinates. Note: The Ascendant is different from the 1st cusp, and the MC is different from the 10th cusp.
 
-### Horizontal system {#hs-horizon}
+#hs-horizon 5.2.9 Horizontal system {#hs-horizon}
 
 The house cusps are defined by division of the horizon into 12 directions. The first house cusp is not identical with the Ascendant but is located precisely in the east.
 
-### The Polich-Page ("topocentric") system {#hs-polich}
+#hs-polich 5.2.10 The Polich-Page ("topocentric") system {#hs-polich}
 
 This system was introduced in 1961 by Wendel Polich and A.P. Nelson Page. Its construction is rather abstract: The tangens of the polar height of the 11th house is the tangens of the geo. latitude divided by 3. (2/3 of it are taken for the 12th house cusp.) The philosophical reasons for this algorithm are obscure. Nor is this house system more "topocentric" (i.e. birth-place-related) than any other house system. (c.f. the misunderstanding with the "birth place system".) The "topocentric" house cusps are close to Placidus house cusps except for high geographical latitudes. It also works for latitudes beyond the polar circles, wherefore some consider it to be an improvement of the Placidus system. However, the striking philosophical idea behind Placidus, i.e. the division of diurnal and nocturnal arcs of points of the zodiac, is completely abandoned.
 
-### Alcabitus system {#hs-alcabitius}
+#hs-alcabitius 5.2.11 Alcabitus system {#hs-alcabitius}
 
 A method of house division which first appears with the Hellenistic astrologer Rhetorius (500 A.D.) but is named after Alcabitius, an Arabic astrologer, who lived in the 10th century A.D. This is the system used in a few remaining examples of ancient Greek horoscopes.
 
 The MC and ASC are the 10th- and 1st- house cusps. The remaining cusps are determined by the trisection of the semidiurnal and seminocturnal arcs of the ascendant, measured on the celestial equator. The houses are formed by great circles that pass through these trisection points and the celestial north and south poles.
 
-### Gauquelin sectors {#hs-gauquelin}
+#hs-gauquelin 5.2.12 Gauquelin sectors {#hs-gauquelin}
 
 This is the "house" system used by the Gauquelin and their epigones and critics in statistical investigations in Astrology. Basically, it is identical with the Placidus house system, i.e. diurnal and nocturnal arcs of ecliptic points or planets are subdivided. There are a couple of differences, though.
 
@@ -879,7 +881,7 @@ This is the "house" system used by the Gauquelin and their epigones and critics 
 
 -   More sophisticated algorithms are used to calculate the exact house position of a planet (see chapters 6.4 and 6.5 on house positions and Gauquelin sector positions of planets).
 
-### Krusinski/Pisa/Goelzer system {#hs-kpg}
+#hs-kpg 5.2.13 Krusinski/Pisa/Goelzer system {#hs-kpg}
 
 This house system was first published in 1994/1995 by three different authors independently of each other:
 
@@ -907,7 +909,7 @@ By March 2006, when the house system was included in the Swiss Ephemeris under t
 
 **Conclusion**: It seems that the house system was first "discovered" and published by Goelzer, but that Pisa and Krusinski also "discovered" it independently. We do not consider this a great miracle because the number of possible house constructions is quite limited.
 
-### APC house system {#hs-apc}
+#hs-apc 5.2.14 APC house system {#hs-apc}
 
 This house system was introduced by the Dutch astrologer L. Knegt and is used by the Dutch Werkgemeenschap van Astrologen (WvA, also known as "Ram school").
 
@@ -915,7 +917,7 @@ The parallel of declination that goes through the ascendant is divided in six eq
 
 **Note**, the house cusps 11, 12, 2, and 3 are not exactly opposite the cusps 5, 6, 8, and 9.
 
-### Sunshine house system {#hs-sunshine}
+#hs-sunshine 5.2.15 Sunshine house system {#hs-sunshine}
 
 This house system was invented by Bob Makransky and published in 1988 in his book *Primary Directions. A Primer of Calculation* (free download: <https://archive.org/details/bob-makransky-primary-directions-a-primer-of-calculations-i> retrieved 6 April 2026 ).
 
@@ -923,7 +925,7 @@ The diurnal and nocturnal arcs of the Sun are trisected, and great circles are d
 
 For the polar region and during times where the Sun does not rise or set, the diurnal and nocturnal arc are assumed to be either 180° or 0°. If the diurnal arc is 0°, the house cusps 8 -- 12 coincide with the meridian. If the nocturnal arc is 0°, the cusps 2 -- 6 coincide with the meridian. As with the closely related Regiomontanus system, an MC below the horizon and IC above the horizon are exchanged.
 
-### Pullen house systems {#hs-pullen}
+#hs-pullen 5.2.16 Pullen house systems {#hs-pullen}
 
 #### Pullen SD (Sinusoidal Delta, also known as "Neo-Porphyry") {-}
 
@@ -967,13 +969,13 @@ rx         x          rx         r^3x       r^4x       r^3x
 
 <https://groups.io/g/swisseph/message/5522> and the discussion that followed.
 
-### Savard-A house system {#hs-savard}
+#hs-savard 5.2.17 Savard-A house system {#hs-savard}
 
 This house system was described by John Savard (in 2002 or earlier), who attributed it to Albategnius (al-Battani). Al-Battani does not describe it; the house system in his work is the one known today as Alcabitius. Experts in historical house systems could not identify an older source, so it is most likely a modern invention (discussion on the Swiss Ephemeris mailing list, June 2021, <https://groups.io/g/swisseph/message/10105> and the following messages).
 
 The construction is similar to Campanus. Campanus divides the prime vertical between the East point and the zenith into three equal arcs of 30°; the great circles through the north and south points of the horizon and through these division points intersect the ecliptic at the cusps of houses 11 and 12. In the Savard-A system, for a geographic latitude φ, the circle parallel to the equator at 2/3 φ intersects the prime vertical at the point for house 11, and the circle at 1/3 φ at the point for house 12. From there it proceeds like Campanus. At high latitudes the system approaches Campanus.
 
-## Vertex, Antivertex, East Point and Equatorial Ascendant etc.
+## 5.3 Vertex, Antivertex, East Point and Equatorial Ascendant etc.
 
 The *Vertex* is the point of the ecliptic that is located precisely in western direction. The *Antivertex* is the opposition point and indicates the precise east in the horoscope. It is identical to the 1st house cusp in the horizon house system.
 
@@ -991,7 +993,7 @@ The second \"Co-Ascendant\" stems from Michael Munkasey. It is the Ascendant com
 
 The \"Polar Ascendant\" finally was introduced by Michael Munkasey. It is the opposition point of Walter Koch\'s version of the \"Co-Ascendant\". However, the \"Polar Ascendant\" is not the same as an Ascendant computed for the birth time and one of the geographic poles of the Earth. At the geographic poles, the Ascendant is always 0 Aries or 0 Libra. This is not the case for Munkasey\'s \"Polar Ascendant\".
 
-## House cusps beyond the polar circle
+## 5.4 House cusps beyond the polar circle
 
 Beyond the polar circle, we proceed as follows:
 
@@ -1009,7 +1011,7 @@ Of course, there are no problems in the calculation of the Equatorial Ascendant 
 
 See also the article "Astrology in polar regions and on the southern hemisphere": <https://www.astro.com/astrologia/in_polar_asc_e.htm>
 
-## House position of a planet
+## 5.5 House position of a planet
 
 The Swiss Ephemeris also provides a function to compute the house position of a given body. This function can be used either to determine the house number of a planet or to compute its position in a *house horoscope*. (A house horoscope is a chart in which all houses are stretched or compressed to a size of 30 degrees. For unequal house systems, this means that the zodiac is distorted and the signs of the zodiac do not measure 30 degrees.
 
@@ -1025,7 +1027,7 @@ The Walter Koch method, on the other hand, cannot be helped even with this metho
 
 Note that Koch planets do strange jumps when they cross the meridian. This is not a computation error but an effect of the awkward definition of this house system. A planet can be east of the meridian but be located in the 9th house, or west of the meridian and in the 10th house. It is possible to avoid this problem or to make Koch house positions agree better with the Huber "hand calculation" method, if one sets the ecliptic latitude of the planets to zero. But this is not more correct from a geometrical point of view.
 
-## Gauquelin sector position of a planet
+## 5.6 Gauquelin sector position of a planet
 
 The calculation of the Gauquelin sector position of a planet is based on the same idea as the Placidus house system, i.e. diurnal and nocturnal arcs of ecliptic points or planets are subdivided.
 
@@ -1044,7 +1046,7 @@ Methods 1 and 2 also work for polar regions. The Placidus algorithm is used, and
 With method 3, we don't try to do similar. Because planets do not culminate exactly in the north or south, a planet can actually rise on the western part of the horizon in high geographic latitudes. Therefore, it does not seem appropriate to use meridian transits as culmination times. On the other hand, true culmination times are not always available. E.g. close to the geographic poles, the Sun culminates only twice a year.
 
 
-# ΔT (Delta T)
+# 6 ΔT (Delta T)
 
 *ΔT is the difference between Terrestrial Time, used for the ephemerides, and Universal Time, used for houses and sidereal time. The Swiss Ephemeris uses the values of Morrison et al. (2021) from -720 to 1962, the formula of JPL Horizons before -720, and the values of the Astronomical Almanac and the IERS from 1962 on.*
 
@@ -1112,27 +1114,27 @@ References
     <https://webspace.science.uu.nl/~gent0113/deltat/deltat_modern.htm>, retrieved 6 April 2026.
 
 
-# Programming Environment
+# 7 Programming Environment
 
 The Swiss Ephemeris is a library written in portable C. The same code can be used for creation of Windows DLLs and link libraries. All data files are fully portable between different hardware architectures.
 
-## Source code and data files
+## 7.1 Source code and data files
 
 The source code, the documentation and the compressed ephemeris files are maintained in the public GitHub repositories <https://github.com/aloistr/swisseph3> (Swiss Ephemeris 3) and <https://github.com/aloistr/swisseph> (Swiss Ephemeris 2). The readme file in the repository describes what can be downloaded and from where.
 
 The library contains a built-in ephemeris for the years 1200 CE to 2400 CE (the files sepl_12.se3 and sepl_18.se3). For the whole time range of DE441, install the 51 ephemeris files sepl\*.se3, which cover 600 years each (see chapter 2).
 
-## Programming interface and test programs
+## 7.2 Programming interface and test programs
 
 All functions of the library are described in the programmer's documentation "Swiss Ephemeris 3 - Programming interface" (swephprg).
 
 The test program swetest computes positions and many other results from the command line; its source code [swetest.c]{.file} and the small sample program [swemini.c]{.file} are part of the source code. A Linux (x86-64) version of swetest can be downloaded from <https://github.com/aloistr/swisseph3/tree/main/bin>, and an online version is found at <https://www.astro.com/swisseph/swetest.htm>.
 
-## Windows
+## 7.3 Windows
 
 Windows DLLs will be provided with release 3.0. Like the DLLs of release 2.10.04, they are built with clang-cl, the clang compiler with the command-line options of Microsoft's compiler, and lld-link, the LLVM linker for Windows programs.
 
-## Contributions and mailing list
+## 7.4 Contributions and mailing list
 
 For more information, please check the contributions of our users here:
 
@@ -1142,9 +1144,9 @@ or in the archive of the Swiss Ephemeris mailing list here:
 
 <https://groups.io/g/swisseph/messages>.
 
-# Appendices {#appendices}
+#appendices 8 Appendices {#appendices}
 
-## A. The gravity deflection for a planet passing behind the Sun {#a.-the-gravity-deflection-for-a-planet-passing-behind-the-sun}
+#a.-the-gravity-deflection-for-a-planet-passing-behind-the-sun 8.1 A. The gravity deflection for a planet passing behind the Sun {#a.-the-gravity-deflection-for-a-planet-passing-behind-the-sun}
 
 The calculation of the apparent position of a planet involves a relativistic effect, which is the curvature of space by the gravity field of the Sun. This can also be described by a semi-classical algorithm, where the photon travelling from the planet to the observer is deflected in the Newtonian gravity field of the Sun, where the photon has a non-zero mass arising from its energy. To get the correct relativistic result, a correction factor 2.0 must be included in the calculation.
 
@@ -1184,7 +1186,7 @@ We have discussed our approach with Dr. Myles Standish from JPL and here is his 
 
 > *"\... it seems that your approach is entirely reasonable and can be easily justified as long as you choose a reasonable model for the density of the Sun. The solution may become more difficult if an ellipsoidal Sun is considered, but certainly that is an additional refinement which cannot be crucial."*
 
-## B. Asteroid names and numbers {#b.-asteroid-names-and-numbers}
+#b.-asteroid-names-and-numbers 8.2 B. Asteroid names and numbers {#b.-asteroid-names-and-numbers}
 
 An asteroid is selected by its catalogue number, which is given by the Minor Planet Center (MPC) of the IAU. In the programming interface, the body number is `SE_AST_OFFSET` (10000) plus the catalogue number; for example, 433 Eros is body 10433. In swetest, an asteroid is selected with -ps and -xs followed by its number, e.g. -ps -xs433 for Eros.
 
@@ -1200,7 +1202,7 @@ On www.astro.com, asteroids can also be selected by name in the Extended Chart S
 
 Which asteroid files are available, and how they were computed, is described in section [Asteroids](#asteroids).
 
-##  C. How to Compare the Swiss Ephemeris with Ephemerides of the JPL Horizons System {#c.-how-to-compare-the-swiss-ephemeris-with-ephemerides-of-the-jpl-horizons-system}
+#c.-how-to-compare-the-swiss-ephemeris-with-ephemerides-of-the-jpl-horizons-system 8.3 C. How to Compare the Swiss Ephemeris with Ephemerides of the JPL Horizons System {#c.-how-to-compare-the-swiss-ephemeris-with-ephemerides-of-the-jpl-horizons-system}
 
 Time and again people complain that they find serious differences between the Swiss Ephemeris and JPL Horizons.
 
@@ -1208,7 +1210,7 @@ Comparing the Swiss Ephemeris with output from JPL Horizons is unfortunately not
 
 *(Moved from section 2.1.2, 25-nov-26.)*
 
-### Swiss Ephemeris and JPL Horizons System of NASA
+### 8.3.1 Swiss Ephemeris and JPL Horizons System of NASA
 
 The Swiss Ephemeris can reproduc **astrometric planetary positions ICRF/J2000** of the JPL Horizons System precisely. However, there is a constant offset of about 53 mas (milli-arcseconds) in RA with **apparent positions**. The same deviations also occur if Horizons is compared with the example calculations given in the Astronomical Almanac.
 
@@ -1226,7 +1228,7 @@ IERS Conventions 1996, 2003, and 2010 can be read or downloaded from here:
 
 Many thanks to Jon Giorgini, developer of the Horizons System, for explaining us the methods used at JPL.
 
-### What you need
+### 8.3.2 What you need
 
 The Swiss Ephemeris test program swetest, in its most recent version.
 
@@ -1254,7 +1256,7 @@ The examples below use the Horizons API with the program curl, which is availabl
 
 Planets with moons: the Swiss Ephemeris gives the barycentre of the planet with its moons (see test 6). For Jupiter to Pluto, compare with the Horizons targets 5, 6, 7, 8, 9 (barycentres), not with 599, 699 etc. (the planet bodies).
 
-### Test 1: Astrometric positions, ICRF/J2000
+### 8.3.3 Test 1: Astrometric positions, ICRF/J2000
 
 Mars as seen from the geocentre, 25 to 27 October 2016, astrometric right ascension and declination (Horizons quantity 1).
 
@@ -1287,7 +1289,7 @@ swetest:
 
 The difference is 0.05 mas. With the compressed files instead of -ejplde441.eph it is 0.07 mas.
 
-### Test 2: Apparent positions in ICRF
+### 8.3.4 Test 2: Apparent positions in ICRF
 
 The same as test 1, but with Horizons quantity 45 (apparent right ascension and declination in ICRF).
 
@@ -1318,7 +1320,7 @@ swetest:
 
 Difference: 0.05 mas.
 
-### Test 3: Apparent positions, true equinox of date
+### 8.3.5 Test 3: Apparent positions, true equinox of date
 
 Horizons quantities 2 (apparent right ascension and declination of date) and 31 (ecliptic longitude and latitude of date). For these, Horizons uses the older IAU 1976 precession and IAU 1980 nutation (see section “Swiss Ephemeris and JPL Horizons System of NASA”). The swetest option -jplhora reproduces this frame.
 
@@ -1351,7 +1353,7 @@ Difference: 0.24 mas in right ascension and declination, 0.96 mas in ecliptic lo
 
 Without -jplhora, swetest gives positions according to the current IAU models (as the Astronomical Almanac). For dates between 1962 and 2026, for which Horizons uses observed Earth orientation data, they differ from Horizons by an almost constant offset in right ascension of 50 to 54 mas (52 mas in this example); the declinations agree within about 1 mas. In ecliptic coordinates the difference is 46 to 49 mas in longitude and up to 41 mas in latitude; the obliquity of the ecliptic used by Horizons (IAU 1980) is 35 mas larger than that of the current IAU model. The offset comes from the older IAU 1976/1980 precession-nutation theory used by Horizons (Swiss Ephemeris uses the IAU 2000/2006 theory), from the free nutation, which Swiss Ephemeris does not consider, and from a small remainder of unknown origin. Outside this period the difference grows; for Mars it is on average about 0.16 arcsec around 1900, 0.27 arcsec around 2100 and 1 arcsec around 1600.
 
-### Test 4: Heliocentric positions
+### 8.3.6 Test 4: Heliocentric positions
 
 Mars as seen from the Sun (Horizons center 500\@10). The heliocentric positions of the Swiss Ephemeris include the light-time and the aberration caused by the motion of the Sun around the barycentre of the solar system (up to about 0.01"), for the planets, the Earth, the Moon and the asteroids (not for planetary moons and centers of body). There is no deflection of light for an observer at the Sun. With the option -noaberr (SEFLG_NOABERR), the Swiss Ephemeris gives astrometric heliocentric positions.
 
@@ -1412,7 +1414,7 @@ Difference: at most 0.09 mas, below the rounding of the Horizons values (7 decim
 Horizons quantity 18 ("Heliocentric ecliptic lon. & lat.") is described as "Geometric heliocentric J2000 ecliptic longitude and latitude of target center at the instant light leaves it to be observed at print time (print time minus down-leg light-time)". It gives the same values as quantity 31, with one decimal less.
 
 
-### Test 5: Ephemerides before 1962
+### 8.3.7 Test 5: Ephemerides before 1962
 
 Mars on 25 to 27 October 1800, apparent positions of date (quantities 2 and 31), same swetest options as in test 3.
 
@@ -1470,7 +1472,7 @@ swetest:
 
 Difference: 3.5 mas.
 
-### Test 6: Jupiter versus Jupiter barycentre
+### 8.3.8 Test 6: Jupiter versus Jupiter barycentre
 
 Horizons target 599 (Jupiter) against swetest -p5.
 
@@ -1513,7 +1515,7 @@ A similar effect occurs with the other planets that have moons. With Mars, the m
 
 The JPL ephemeris DE441 does not provide the position of the centre of the disk of a planet, but only the centre of gravity of the planet’s satellite system.
 
-### Test 7: Jupiter’s centre of body
+### 8.3.9 Test 7: Jupiter’s centre of body
 
 Since Swiss Ephemeris version 2.10 (Nov. 2020), the centre of Jupiter’s body can also be calculated. The Horizons request and data are those of target 599 in test 6.
 
@@ -1530,7 +1532,7 @@ Important: All hitherto ephemerides and astrology softwares provide only the bar
 
 Software developers who want to implement centres of body have to know that the performance of this calculation is not as good as with the barycentres. Moreover, the time range is limited by the files: for Jupiter (sat/sepm9599.se1) from 27 Dec 1799 to 30 Dec 2199.
 
-### Test 8: Geocentric position of a planetary moon
+### 8.3.10 Test 8: Geocentric position of a planetary moon
 
 This test requires the ephemeris files sepm\* of the directory sat. Io (Horizons target 501), geocentric, apparent positions of date (quantities 2 and 31).
 
@@ -1561,7 +1563,7 @@ swetest:
 
 (For the numbering of the planetary moons, we use Horizons’ number + 9000, thus for Io 9000+501.) Difference: 0.26 to 0.46 mas.
 
-### Test 9: Planetocentric position of a planetary moon
+### 8.3.11 Test 9: Planetocentric position of a planetary moon
 
 Io as seen from Jupiter (Horizons center 500\@599, i.e. Jupiter, centre of body), quantity 1 (astrometric, ICRF).
 
@@ -1611,7 +1613,7 @@ Please note that for quantity 2 (apparent right ascension and declination of dat
 
 If you want to compare other quantities in planetocentric mode, read the explanations at the end of the Horizons output to understand what exactly Horizons does, and find out if swetest can do the same. In case it does not work, you are welcome to ask for help in the Swiss Ephemeris mailing list.
 
-### Test 10: Topocentric position of a planet
+### 8.3.12 Test 10: Topocentric position of a planet
 
 Venus as seen from Jerusalem (geographic longitude 35.233305 E, latitude 31.766694 N, altitude 0), 1 and 2 September 2015, 5h TT, apparent positions of date (quantities 2 and 31).
 
@@ -1641,7 +1643,7 @@ swetest:
 
 Difference: 0.9 mas.
 
-### On the Actual Accuracy of JPL Ephemerides
+### 8.3.13 On the Actual Accuracy of JPL Ephemerides
 
 According to a paper by Standish and others on DE403, the accuracy of this ephemeris can be partly estimated from its difference from DE200. (E.M. Standish, X.X. Newhall, J.G. Williams, and W.M. Folkner, JPL Planetary and Lunar Ephemerides, DE403/LE403, JPL Interoffice Memorandum IOM 314.10-127, May 22, 1995, pp. 7f.)
 
@@ -1688,17 +1690,17 @@ The following tables give an impression of the changes between DE431 and DE441:
 | 2000   | -0.01\" |
 | 2500   | 2.2\"   |
 
-##  D. How to compare the Swiss Ephemeris with Ephemerides of the Astronomical Almanac (apparent positions) {#d.-how-to-compare-the-swiss-ephemeris-with-ephemerides-of-the-astronomical-almanac-apparent-positions}
+#d.-how-to-compare-the-swiss-ephemeris-with-ephemerides-of-the-astronomical-almanac-apparent-positions 8.4 D. How to compare the Swiss Ephemeris with Ephemerides of the Astronomical Almanac (apparent positions) {#d.-how-to-compare-the-swiss-ephemeris-with-ephemerides-of-the-astronomical-almanac-apparent-positions}
 
 *(Moved from section 2.1.2, 25-nov-26.)*
 
-### Swiss Ephemeris and the Astronomical Almanac
+### 8.4.1 Swiss Ephemeris and the Astronomical Almanac
 
 The JPL ephemeris files contain barycentric equatorial cartesian positions relative to the equinox 2000/ICRS. These are converted to apparent geocentric ecliptical positions relative to the true equinox of date. SE does this using the algorithms and constants of the Astronomical Almanac as described in the "Explanatory Supplement to the Astronomical Almanac" (1992). We also implemented the IERS Conventions 2010 and more recent models of precession, nutation, and Delta T.
 
 Using the Swiss Ephemeris, it is possible to reproduce the planetary and lunar tables given in the Astronomical Almanac to the last digit. However, you have to make sure that both the AA edition and the Swiss Ephemeris version you are using are recent, because the astronomical models of both have been updated several times over the last 20 years.
 
-### Test 1: Astronomical Almanac online {#test-1-astronomical-almanac-online}
+#test-1-astronomical-almanac-online 8.4.2 Test 1: Astronomical Almanac online {#test-1-astronomical-almanac-online}
 
 Unfortunately, AA's geocentric equatorial coordinates of the planets are currently (April 2026) not available online.
 
@@ -1729,7 +1731,7 @@ which is identical to AA, but has more digits.
 
 With the compressed files (without -ejplde441.eph) the result is the same, except -24° 7'29.0251 instead of 29.0250.
 
-### Test 2: Astronomical Almanac printed {#test-2-astronomical-almanac-printed}
+#test-2-astronomical-almanac-printed 8.4.3 Test 2: Astronomical Almanac printed {#test-2-astronomical-almanac-printed}
 
 You need to get a printed AA of a recent year or pages B68-B70 from AA 2016 in google books.
 
@@ -1754,7 +1756,7 @@ The compressed files give the same result. The AA 2016 values were computed with
 
 You may find that there is a difference of about 0.053 arcsec between JPL Horizons and Astronomical Almanac/Swiss Ephemeris. For more information on this, see Appendix C.
 
-## E. How to compare the Swiss Ephemeris Lahiri Ayanamsha with *Indian Astronomical Ephemeris* (IAE) {#e.-how-to-compare-the-swiss-ephemeris-lahiri-ayanamsha-with-indian-astronomical-ephemeris-iae}
+#e.-how-to-compare-the-swiss-ephemeris-lahiri-ayanamsha-with-indian-astronomical-ephemeris-iae 8.5 E. How to compare the Swiss Ephemeris Lahiri Ayanamsha with *Indian Astronomical Ephemeris* (IAE) {#e.-how-to-compare-the-swiss-ephemeris-lahiri-ayanamsha-with-indian-astronomical-ephemeris-iae}
 
 ### Problems {-}
 
@@ -1924,11 +1926,11 @@ IENA and IAE explain their ayanamsha calculation incompletely, and their tables 
 
 The position of the Sun is practically the same; only the ayanamsha differs, because one is relative to a tropical ephemeris based on precession IAU 1976, the other relative to one based on the modern precession Vondrák 2011 (which is the desirable one). For more on this, see Appendix G, "Ayanamshas with different precession rates".
 
-## F. Ayanamshas: traditions and definitions
+## 8.6 F. Ayanamshas: traditions and definitions
 
 *(Moved from section 2.8, 25-nov-26.)*
 
-### The Babylonian tradition and the Fagan/Bradley ayanamsha {#apf-babylonian}
+#apf-babylonian 8.6.1 The Babylonian tradition and the Fagan/Bradley ayanamsha {#apf-babylonian}
 
 There have been several attempts to calculate the zero point of the Babylonian ecliptic from cuneiform lunar and planetary tablets. Positions were given relative to some siderealy fixed reference point. The main problem in fixing the zero point is the inaccuracy of ancient observations. Around 1900 F.X. Kugler found that the Babylonian star positions fell into three groups:
 
@@ -2004,7 +2006,7 @@ The ayanamsha used by Greek astrologers in late antiquity does not have a clear-
 
 -   James H. Holden, "The Classical Zodiac", in: AFA Journal of Research, vol. 7, no. 2 1995, p. 12.
 
-### The Hipparchan tradition {#apf-hipparchan}
+#apf-hipparchan 8.6.2 The Hipparchan tradition {#apf-hipparchan}
 
 Raymond Mercier has shown that all of the ancient Greek and the medieval Arabic astronomical works located the zero point of the ecliptic somewhere between 10 and 22 arc minutes east of the star zeta Piscium. He is of the opinion that this definition goes back to the great Greek astronomer Hipparchus.
 
@@ -2054,7 +2056,7 @@ Sources:
 
 -   Raymond Mercier, "Studies in the Medieval Conception of Precession", in Archives Internationales d\'Histoire des Sciences, (1976) 26:197-220 (part I), and (1977) 27:33-71 (part II)
 
-### Suryasiddhanta and Aryabhata {#apf-surya}
+#apf-surya 8.6.3 Suryasiddhanta and Aryabhata {#apf-surya}
 
 The explanations given above are mainly taken from the article by Mercier. However, it is possible to derive ayanamshas from ancient Indian works themselves.
 
@@ -2124,7 +2126,7 @@ Sources:
 
 -   D. Pingree, \"Precession and Trepidation in Indian Astronomy\", in JHA iii (1972), pp. 28f.
 
-### The Spica/Citra tradition and the Lahiri ayanamsha {#apf-spica}
+#apf-spica 8.6.4 The Spica/Citra tradition and the Lahiri ayanamsha {#apf-spica}
 
 For instructions how to reproduce ayanamsha values given in *Indian Astronomical Ephemeris* (IAE), *Indian Ephemeris and Nautical Almanac* (IENA), *Rashtriya Panchang*, and the Report of the *Indian Calendar Reform Committee* (ICRC), please read Appendix E of this documentation.
 
@@ -2221,7 +2223,7 @@ The correct procedure, in order to have the star at a constant position, is to c
 
 Many thanks to Vinay Jha, PVR Narasimha Rao, and Avtar Krishen Kaul, and D. Senthilathiban for their help in our attempt to understand this complicated matter.
 
-### Krishnamurti ayanamshas {#apf-kp}
+#apf-kp 8.6.5 Krishnamurti ayanamshas {#apf-kp}
 
 The Swiss Ephemeris also has two ayanamshas named after the Indian astrologer K.S. Krishnamurti (1908-1972). They are very close to the Lahiri ayanamsha, with a difference of only 4 to 5 arcmin. In fact, he says that the difference between his ans Lahiri's ayanamsha is "negligible" (Krishnamurti, *Reader 1*, p. 57), but modern Hindu astrologers won't be happy with an uncertainty of several minutes of arc.
 
@@ -2269,7 +2271,7 @@ Sources:
 
 -   D. Senthilathiban, *Study of KP Ayanamsa with Modern Precession Theories*, Seoul, 2019.
 
-### The sidereal zodiac and the Galactic Center {#apf-galcent}
+#apf-galcent 8.6.6 The sidereal zodiac and the Galactic Center {#apf-galcent}
 
 The definition of the tropical zodiac is very simple and convincing. It starts at one of the two intersection points of the ecliptic and the celestial equator. Similarly, the definition for the house circle which is said to be an analogy of the zodiac, is very simple. It starts at one of the two intersection points of the ecliptic and the local horizon. Unfortunately, sidereal traditions do not provide such a simple definition for the sidereal zodiac. The sidereal zodiac is always fixed at some anchor star such as Citra (Spica), Revati (zeta Piscium), or Aldebaran and Antares.
 
@@ -2311,7 +2313,7 @@ Sources:
 
     <https://www.astrologie-zentrum.net/index.php/de/?view=article&id=5:umrechnung&catid=8> retrieved 6 April 2026.
 
-### The sidereal zodiac and the Galactic Equator {#apf-galequ}
+#apf-galequ 8.6.7 The sidereal zodiac and the Galactic Equator {#apf-galequ}
 
 Another way to define the ayanamsha based on our galaxy would be to start the sidereal ecliptic at the intersection point of the ecliptic and the galactic plane (henceforth called the "galactic node"). At present, this point is located near 0 Capricorn. This definition of the ayanamsha would be analogous to the definitions of the tropical ecliptic and the house circle, both of which are also based on intersections of great circles. However, defining this galactic-ecliptic intersection point or node as sidereal 0 Aries would mean to break completely with the tradition, because it is far away from the traditional sidereal zero points.
 
@@ -2359,7 +2361,7 @@ With this ayanamsha, the galactic equator cuts the ecliptic exactly in the middl
 
 This ayanamsha was introduced by the American astrologer Ernst Wilhelm in 2004. He used a calculation of the galactic node by D. Koch from the year 2001, which had a small error of 2 arc seconds. The current implementation of this ayanamsha is based on a new position of the Galactic pole found by Chinese astronomers in 2010.
 
-### Other ayanamshas {#apf-other}
+#apf-other 8.6.8 Other ayanamshas {#apf-other}
 
 35\) True Mula Ayanamsha (K. Chandra Hari)
 
@@ -2455,11 +2457,11 @@ Source:
 
 
 
-## G. Ayanamshas and precession
+## 8.7 G. Ayanamshas and precession
 
 *(Moved from section 2.8, 25-nov-26.)*
 
-### Ayanamshas with different precession rates
+### 8.7.1 Ayanamshas with different precession rates
 
 Some Hindu astrologers use ayanamshas based on a special precession rate which is different from the modern precession algorithm used by the Swiss Ephemeris. Usually, it is the precession rate used by the inventor of these ayanamshas. They should be aware, however, that this approach makes only sense if the tropical ephemeris they use is based on exactly the same precession model. It is wrong to assume that tropical ephemerides are an absolute datum.
 
@@ -2537,7 +2539,7 @@ The following ayanamshas have been corrected since version 2.09 by the following
 | 5 | Krishnamurti | 0.82800" | Newcomb |
 | 43 | Lahiri (1967) | 0.82800" | Newcomb (new ayanamsha!) |
 
-### On which ecliptic is the ayanamsha measured?
+### 8.7.2 On which ecliptic is the ayanamsha measured?
 
 1\. The traditional algorithm (implemented in Swiss Ephemeris as default mode)
 
@@ -2770,11 +2772,11 @@ It does not make much sense to use this algorithm for predefined sidereal modes.
 
 
 
-## H. Lunar and planetary nodes and apsides: background
+## 8.8 H. Lunar and planetary nodes and apsides: background
 
 *(Moved from section 2.2, 25-nov-26.)*
 
-### Mean Lunar Node and Mean Lunar Apogee (Lilith, Black Moon in astrology)
+### 8.8.1 Mean Lunar Node and Mean Lunar Apogee (Lilith, Black Moon in astrology)
 
 JPL ephemerides do not include a mean lunar node or mean lunar apsis (perigee/apogee). We therefore have to derive them from different sources.
 
@@ -2798,7 +2800,7 @@ The opposite point of the apogee, the lunar perigee or orbital point closest to 
 
 Originally, the term "Dark Moon" stood for a hypothetical second body that was believed to move around the Earth. Amongst astrologers, there are still ephemerides circulating for such a body, but modern celestial mechanics clearly exclude the possibility of an object with the alleged characteristics. Later, the term "Dark Moon" was used for the lunar apogee.
 
-### The True Node
+### 8.8.2 The True Node
 
 The \'true\' lunar node is usually considered the osculating node element of the momentary lunar orbit. I.e., the nodes are the points where the osculating ellipse of the lunar orbit intersects the plane of the ecliptic.
 
@@ -2820,7 +2822,7 @@ Small discontinuities in ephemeris of true node and apogee based on compressed f
 
 If our compressed lunar ephemeris in files sepl\*.se3 (or semo\*.se1 in SE 2) are used, then small discontinuities occur every 27.55 days at the segment boundaries of the compressed lunar orbit. The errors are very small, but can be inconvenient if a smooth function is required for the osculating node and apogee. This problem cannot be fixed easily. It does not occur if an original JPL ephemeris is used.
 
-### The Osculating Apogee (astrological True Lilith or True Dark Moon)
+### 8.8.3 The Osculating Apogee (astrological True Lilith or True Dark Moon)
 
 The position of a \'true Lilith\' is given in the New International Ephemerides (NIE, Editions St. Michel) and in Francis Santoni's *Ephemerides de la lune noire vraie 1910-2010* (Editions St. Michel, 1993). Both ephemerides coincide precisely.
 
@@ -2836,7 +2838,7 @@ JPL-derived apogee -- apogee based on our compressed ephemeris \~ 0.9 arc second
 
 There are small discontinuities in ephemeris of true node and apogee based on compressed file. See the remarks in "The True Node" above.
 
-### The Interpolated or Natural Apogee and Perigee (astrological Lilith and Priapus)
+### 8.8.4 The Interpolated or Natural Apogee and Perigee (astrological Lilith and Priapus)
 
 As has been stated above, the osculating lunar apogee (so-called 'true Lilith') is a mathematical construct which assumes that the motion of the Moon is a two-body problem. This solution is obviously too simplistic. Although Kepler ellipses are a good means to describe planetary orbits, they fail with the orbit of the Moon, which is strongly perturbed by the gravitational pull of the Sun. This solar perturbation results in gigantic monthly oscillations in the ephemeris of the osculating apsides (the amplitude is 30 degrees). These oscillations have to be considered an *artifact* of the insufficient model. They do not really show a motion of the apsides.
 
@@ -2862,7 +2864,7 @@ Literature (in German):
 
     <https://web.archive.org/web/20210827191115/https://www.expreso.co.cr/centaurs/blackmoon/barycentric.html> retrieved in web archive on 6 April 2026
 
-### Planetary Nodes and Apsides
+### 8.8.5 Planetary Nodes and Apsides
 
 Differences between the Swiss Ephemeris and other ephemerides of the osculating nodes and apsides of the planets are most likely due to different planetary ephemerides being used for their calculation. Small differences in the planetary ephemerides lead to greater differences in nodes and apsides.
 
@@ -2952,11 +2954,11 @@ Anyway, neither the heliocentric nor the barycentric ellipse is a perfect repres
 
 
 
-## I. Hypothetical bodies: background
+## 8.9 I. Hypothetical bodies: background
 
 *(Moved from section 2.7, 25-nov-26.)*
 
-### Uranian planets (Hamburg planets: Cupido, Hades, Zeus, Kronos, Apollon, Admetos, Vulkanus, Poseidon)
+### 8.9.1 Uranian planets (Hamburg planets: Cupido, Hades, Zeus, Kronos, Apollon, Admetos, Vulkanus, Poseidon)
 
 There have been discussions whether these factors are to be called \'planets\' or \'Transneptunian points\'. However, their inventors, the German astrologers Witte and Sieggrün, considered them to be planets. Moreover, they behave like planets in as far as they circle around the Sun and appear to be subject to its gravity.
 
@@ -2970,7 +2972,7 @@ SE uses James Neely\'s revised orbital elements, because they allegedly agree be
 
 The hypothetical planets can be used with any of the two ephemeris flags (compressed Swiss Ephemeris or original JPL ephemeris). The solar position required for geocentric positions will then be taken from the ephemeris specified.
 
-### Transpluto (Isis)
+### 8.9.2 Transpluto (Isis)
 
 This hypothetical planet was postulated 1946 by the French astronomer M.E. Sevin because of otherwise unexplainable gravitational perturbations in the orbits of Uranus and Neptune. In telescope observations, no such planet was discovered. All of the transneptunian bodies that have been discovered since 1992 are very different from Isis-Transpluto.
 
@@ -2982,29 +2984,29 @@ Sevin\'s Transpluto is computed from a simple Kepler ellipse, without an orbital
 
 The elements used by SE were taken from \"Die Sterne\" 3/1952, p. 70. The article does not say which equinox they are referred to. Therefore, we fitted it to the ephemeris of Isis by the German publisher ASTRON which apparently used the equinox of 1945 (which, however, is rather unusual!). (*Ephemeriden, 1850-2050, Ceres, Pallas, Juno, Vesta, Cheiron, Isis*, ASTRON-Verlag Hamburg, Germany, 1988.)
 
-### Harrington
+### 8.9.3 Harrington
 
 This is another attempt to predict Planet X\'s orbit and position from perturbations in the orbits of Uranus and Neptune. It was published in The Astronomical Journal 96(4), October 1988, p. 1476ff. Its precision is meant to be of the order of +/- 30 degrees. According to Harrington there was also the possibility that it was actually located in the opposite constellation, i.e. Taurus instead of Scorpio. The planet has a mean solar distance of about 100 AU and a period of about 1000 years.
 
-### Nibiru
+### 8.9.4 Nibiru
 
 A highly speculative planet derived from the theory of Zecharia Sitchin, a \"paleoastronomer\" and alleged sumerologist. The orbital elements have been supplied by Christian Woeltge, Hannover. This planet is at least interesting because of its bizarre orbit. It moves in clockwise direction and has a period of 3600 years. Its orbit is extremely eccentric. It has its perihelion within the asteroid belt, while its aphelion lies at about 12 times the mean distance of Pluto. Despite its retrograde motion, it seems to move counterclockwise in recent centuries like the other planets. The reason is that it is so slow that it does not even compensate the precession of the equinoxes.
 
-### Vulcan
+### 8.9.5 Vulcan
 
 This is a 'hypothetical' planet inside the orbit of Mercury (not identical to the "Uranian" planet Vulkanus). Orbital elements according to L.H. Weston. Note that the speed of this "planet" does not agree with the Kepler laws. It is too fast by 10 degrees per year.
 
-### Selena/White Moon
+### 8.9.6 Selena/White Moon
 
 This is a 'hypothetical' second Moon of the Earth (or a third one, after the "Black Moon"), introduced by the Russian astrologer Pavel Globa in the 1980s (<https://heavensmoon.co.uk/what-is-white-moon-selena/>, retrieved 31 oct. 2026). Its distance from the Earth is more than 20 times the distance of the Moon and it moves around the Earth in 7 years. Its orbit is a perfect, unperturbed circle. The physical existence of such a body is not possible. The gravities of Sun, Earth, and Moon would strongly perturb its orbit.
 
-### Dr. Waldemath's Black Moon
+### 8.9.7 Dr. Waldemath's Black Moon
 
 This is another hypothetical second Moon of the Earth, postulated by a Dr. Waldemath in the Monthly Wheather Review 1/1898. Its distance from the Earth is 2.67 times the distance of the Moon, its daily motion about 3 degrees. The orbital elements have been derived from Waldemath's original data. There are significant differences from elements used in earlier versions of Solar Fire, due to different interpretations of the values given by Waldemath. After a discussion between Graham Dawson and Dieter Koch it has been agreed that the new solution is more likely to be correct. The new ephemeris does not agree with Delphine Jay's ephemeris either, which is obviously inconsistent with Waldemath's data.
 
 This body has never been confirmed. With its alleged 700-km diameter and an apparent diameter of 2.5 arc min, it should have been detected very soon after Waldemath's publication.
 
-### The Planets X of Leverrier, Adams, Lowell and Pickering
+### 8.9.8 The Planets X of Leverrier, Adams, Lowell and Pickering
 
 These are the hypothetical planets that have led to the discovery of Neptune and Pluto or at least have been brought into connection with them. Their enormous deviations from true Neptune and Pluto may be interesting for astrologers who work with hypothetical bodies. E.g. the ephemerides of Leverrier and Adams are good only around the 1840ies, the discovery epoch of Neptune. To check this, call the program swetest as follows:
 
@@ -3027,11 +3029,11 @@ It can be seen that the error is in about 2 degrees between 1830 and 1850 and gr
 
 
 
-## J. Computation of positions: details
+## 8.10 J. Computation of positions: details
 
 *(Moved from sections 2.1.4 and 2.1.5, 25-nov-26.)*
 
-### The details of coordinate transformation
+### 8.10.1 The details of coordinate transformation
 
 The following conversions are applied to the coordinates after reading the raw positions from the ephemeris files:
 
@@ -3077,7 +3079,7 @@ For *precise speed* of the planets and the Moon, we had to make a special effort
 
 For these reasons, we worked out a way to apply directly all the transformations to the barycentric speeds that can be derived from JPL or Swiss Ephemeris. The precision of daily motion is now better than 0.002" for all planets, and the computation is even a lot faster than it would have been from three positions. A position with speed takes in average only 1.66 times longer than one without speed, if a position from the original JPL or the compressed Swiss Ephemeris is computed.
 
-### The Swiss Ephemeris compression mechanism
+### 8.10.2 The Swiss Ephemeris compression mechanism
 
 The idea behind our mechanism of ephemeris compression was developed by Dr. Peter Kammeyer of the U.S. Naval Observatory in 1987.
 
@@ -3087,9 +3089,9 @@ With the outer planets from Jupiter through Pluto, we use a simpler mechanism. W
 
 
 
-## K. Editing and release history
+## 8.11 K. Editing and release history
 
-### Editing history
+### 8.11.1 Editing history
 
 | Date | Change |
 |-------------|--------------------------------------------------------------------|
@@ -3119,7 +3121,7 @@ With the outer planets from Jupiter through Pluto, we use a simpler mechanism. W
 | <span class="nowrap">25-nov-2026</span> | Alois: revision of the whole documentation: more compact, background moved to appendices, precision of the compressed ephemeris, Delta T, house systems and ayanamsha tables updated |
 
 
-### Swiss Ephemeris release history
+### 8.11.2 Swiss Ephemeris release history
 
 | Release | Date | Changes |
 |------------|--------------|----------------------------------------------------------|

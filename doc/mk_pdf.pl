@@ -11,6 +11,8 @@
 # usage: mk_pdf.pl <name>.md|<chapter dir> [-htm] [-w<workdir>] [-o<out>] [-k]   (-k keeps the html)
 # -htm: web page <name>.htm instead of the PDF, images embedded (one file, no image folder),
 #       icon "up to contents" at every chapter (h1) and section (h2) heading
+# -md<file>: only write the (joined) markdown with the revision line of the title page
+#       after the cover title into <file>, e.g. for the git copies (1-dec-26)
 # 2026-11-24
 use strict;
 use warnings;
@@ -30,10 +32,12 @@ sub data_uri {
   close($fh);
   return "data:$t;base64," . encode_base64($d, '');
 }
-my ($md, $work, $out, $keep, $htm);
+my ($md, $work, $out, $keep, $htm, $mdout);
 for my $a (@ARGV) {
   if ($a eq '-htm') {
     $htm = 1;
+  } elsif ($a =~ /^-md(.+)/) {
+    $mdout = $1;
   } elsif ($a =~ /^-w(.+)/) {
     $work = $1;
   } elsif ($a =~ /^-o(.+)/) {
@@ -77,6 +81,38 @@ for my $f (@chapfiles ? @chapfiles : ($md)) {
   push @l, <$fh>, "\n";   # blank line between chapter files, else a heading after a paragraph is lost
   close($fh);
 }
+# revision date on the title page: newest modification time of the .md input files
+my $mtime = 0;
+for my $f (@chapfiles ? @chapfiles : ($md)) { my $t = (stat $f)[9]; $mtime = $t if $t > $mtime }
+my @mt = localtime $mtime;
+my $rev = sprintf "Revision %d-%s-%d %02d:%02d", $mt[3], (qw(jan feb mar apr may jun jul aug sep oct nov dec))[$mt[4]], $mt[5] + 1900, $mt[2], $mt[1];
+if (defined $mdout) {
+  # headings without numbers in the text get the numbers of pandoc --number-sections (PDF, htm);
+  # not in code blocks, not for headings marked {.unnumbered} or {-}
+  my $infence = 0;
+  my $has_num = grep { $infence = !$infence if /^```/; !$infence && /^#+ +\d/ } @l;
+  if (!$has_num) {
+    my @cnt = (0) x 7;
+    $infence = 0;
+    for my $s (@l) {
+      $infence = !$infence if $s =~ /^```/;
+      next if $infence || $s !~ /^(#{1,6}) +(.*)$/;
+      my ($lev, $text) = (length $1, $2);
+      my ($attr) = $text =~ /\{([^}]*)\}\s*$/;
+      next if defined $attr && grep { $_ eq '-' || $_ eq '.unnumbered' } split ' ', $attr;
+      $cnt[$lev]++;
+      $cnt[$_] = 0 for $lev + 1 .. 6;
+      $s = "$1 " . join('.', @cnt[1 .. $lev]) . " $text\n";
+    }
+  }
+  open(my $oh, '>', $mdout) or die "$mdout: $!";
+  for my $s (@l) {
+    print $oh $s;
+    print $oh "\n$rev\n" if $s =~ /\{\.cover-title\}/;
+  }
+  close($oh);
+  exit 0;
+}
 my @m;
 my $skip = 0;
 for my $s (@l) {
@@ -98,11 +134,6 @@ my $numbered = grep { $infence = !$infence if /^```/; !$infence && /^#+ +\d/ } @
 my $numopt = $numbered ? "" : "--number-sections";
 my $body = `cd $work && pandoc -f markdown -t html5 --wrap=none $numopt $mdtmp`;
 die "pandoc failed\n" if $? != 0;
-# revision date on the title page: newest modification time of the .md input files
-my $mtime = 0;
-for my $f (@chapfiles ? @chapfiles : ($md)) { my $t = (stat $f)[9]; $mtime = $t if $t > $mtime }
-my @mt = localtime $mtime;
-my $rev = sprintf "Revision %d-%s-%d %02d:%02d", $mt[3], (qw(jan feb mar apr may jun jul aug sep oct nov dec))[$mt[4]], $mt[5] + 1900, $mt[2], $mt[1];
 $body =~ s#(<span class="cover-title">.*?</span>)#$1<span class="cover-date">$rev</span>#;
 # code blocks as in the Word docs: function names bold, parameter lines indented like a tab
 sub wordcode {

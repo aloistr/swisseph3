@@ -2,6 +2,8 @@
 **Programming interface to the**
 
 [Swiss Ephemeris 3]{.cover-title}
+
+Revision 1-dec-2026 19:10
 :::
 
 Copyright **Astrodienst AG** 1997-2026.
@@ -9505,3 +9507,4 @@ ephemeris module. We do not tell you:
 | [swe_difdegn](#Hlk478111884) | distance in degrees |
 
 **End of swephprg3.pdf**
+
