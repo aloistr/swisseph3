@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 2-dec-2026 09:21
+Revision 2-dec-2026 15:36
 
 Developed by Dieter Koch and Alois Treindl
 :::
@@ -937,7 +937,8 @@ only one file (e.g. sepl_18.se3), with the extension ".se3".
 *SE3 does no longer understand those old files* (semo\*, seas\* and
 sepl\*.se1), it requires the new ones, namely sepl\*.se3. Thus, if you
 want to update your software to SE3, you have to get rid of the old
-files and install the new ones.
+files and install the new ones. Old and new asteroid files (e.g.
+se99999.se1) may be mixed.
 
 \(3\) With SE 2, if you installed neither the \*.se1 ephemeris files nor
 a JPL ephemeris file, then the software defaulted to a built-in
@@ -4392,8 +4393,6 @@ Moon, which depends on the ephemeris chosen. The function
 The old function [swe_deltat()]{.fn}, on the other hand, makes an unsafe
 guess of what ephemeris is being used. It is therefore safer to use the
 function [swe_deltat_ex()]{.fn}.
-
-SE3 reads only the planetary files [sepl\*.se3]{.file}, which are all based on DE441; the files [sepl\*.se1]{.file}, [semo\*.se1]{.file} and [seas\*.se1]{.file} of SE2 are not used. Old and new asteroid files [se99999.se1]{.file} may be mixed.
 
 In case you need to control the tidal acceleration of the Moon, you can
 use the functions [swe_get_tid_acc()]{.fn} and [swe_set_tid_acc()]{.fn};
