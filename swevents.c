@@ -311,6 +311,7 @@ static int find_zero(double y00, double y11, double y2, double dx,
 			double *dxret, double *dxret2);
 static int find_maximum(double y00, double y11, double y2, double dx, 
 			double *dxret, double *yret);
+static void polcart(double *l, double *x);
 static void print_item(char *s, double t, double x, double elo, double mag, char *sappend);
 static int print_motab(void);
 static char *set_planet_name(int ipl);
@@ -776,8 +777,8 @@ int main(int argc, char *argv[])
       xel2[0] -= 2 * M_PI;
     /* other values */
     // cartesian coordinates of planet and sun
-    swi_polcart(xp2, x1);
-    swi_polcart(xs2, x2);
+    polcart(xp2, x1);
+    polcart(xs2, x2);
     for (i = 0; i <= 2; i++)
       x[i] = -x2[i] + x1[i];
     /* 'apparent' hel. distance of planet*/
@@ -846,8 +847,8 @@ int main(int argc, char *argv[])
 	      }
 	      iflgret = swe_calc(t3, (int) ipl, iflag, xp, serr);
 	      iflgret = swe_calc(t3, SE_SUN, iflag, xs, serr);
-	      swi_polcart(xp, x1);
-	      swi_polcart(xs, x2);
+	      polcart(xp, x1);
+	      polcart(xs, x2);
 	      for (i = 0; i <= 2; i++)
 		x[i] = -x2[i] + x1[i];
 	      rphel = sqrt(square_sum(x));
@@ -923,8 +924,8 @@ int main(int argc, char *argv[])
 	    }
 	    //iflgret = swe_calc(t3, (int) ipl, iflag, xp, serr);
 	    //iflgret = swe_calc(t3, SE_SUN, iflag, xs, serr);
-	    //swi_polcart(xp, x1);
-	    //swi_polcart(xs, x2);
+	    //polcart(xp, x1);
+	    //polcart(xs, x2);
 	    //for (i = 0; i <= 2; i++)
 	    //  x[i] = -x2[i] + x1[i];
 	    //rphel = sqrt(square_sum(x));
@@ -1011,8 +1012,8 @@ int main(int argc, char *argv[])
 	  if (ipl == SE_MERCURY) {
 	    //double xx1[6], xx2[6], rh;
 	    double ma;
-	    //swi_polcart(x2, xx2);
-	    //swi_polcart(x1, xx1);
+	    //polcart(x2, xx2);
+	    //polcart(x1, xx1);
 	    //for (i = 0; i <= 2; i++)
 	    //  x[i] = -xx1[i] + xx2[i];
 	    /* 'apparent' hel. distance of planet*/
@@ -1052,8 +1053,8 @@ int main(int argc, char *argv[])
 	    }
 	    iflgret = swe_calc(t3, (int) ipl, iflag, xp, serr);
 	    iflgret = swe_calc(t3, SE_SUN, iflag, xs, serr);
-	    swi_polcart(xp, x1);
-	    swi_polcart(xs, x2);
+	    polcart(xp, x1);
+	    polcart(xs, x2);
 	    for (i = 0; i <= 2; i++)
 	      x[i] = -x2[i] + x1[i];
 	    rphel = sqrt(square_sum(x));
@@ -1972,6 +1973,22 @@ static int find_maximum(double y00, double y11, double y2, double dx,
   *dxret = (x - 1) * dx;
   *yret = y;
   return OK;
+}
+
+/* conversion from polar (l[3], radians) to cartesian coordinates (x[3]).
+ * x = l is allowed.
+ * Copy of swi_polcart() in swephlib.c, which the Windows DLL does not export. */
+static void polcart(double *l, double *x)
+{
+  double xx[3];
+  double cosl1;
+  cosl1 = cos(l[1]);
+  xx[0] = l[2] * cosl1 * cos(l[0]);
+  xx[1] = l[2] * cosl1 * sin(l[0]);
+  xx[2] = l[2] * sin(l[1]);
+  x[0] = xx[0];
+  x[1] = xx[1];
+  x[2] = xx[2];
 }
 
 // stuff from old swevents.c
