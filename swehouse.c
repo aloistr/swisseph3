@@ -529,7 +529,7 @@ static void ecl_t0_frame(double tjde, double eps, double *nutlo, double *dvpx, d
   *dvpx = x2[0] * RADTODEG;                      /* 2 */
   /* distance between auxiliary vernal point and
    * vernal point of t0 (a section on the sidereal plane) */
-  *dvpxe = acos(swi_dot_prod_unit(x, xvpx)) * RADTODEG;  /* 5 */
+  *dvpxe = swi_vec_angle(x, xvpx) * RADTODEG;  /* 5 */
   if (tjde < sip->t0)
     *dvpxe = -*dvpxe;
 }
@@ -685,7 +685,7 @@ static void ssypl_frame(double tjde, double eps, double *nutlo, double *dvpx, do
    * the sidereal zero point of 2000 at t
    * (a section on the sidereal plane).
    */ 
-  *dvpxe = acos(swi_dot_prod_unit(x, xvpx)) * RADTODEG;  /* 5 */
+  *dvpxe = swi_vec_angle(x, xvpx) * RADTODEG;  /* 5 */
                 /* (always positive for dates after 5400 bc) */
   *dvpxe -= SSY_PLANE_NODE * RADTODEG;
 }
