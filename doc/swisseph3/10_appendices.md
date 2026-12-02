@@ -89,6 +89,7 @@ The Swiss Ephemeris test program swetest, in its most recent version.
 It can be downloaded from the Swiss Ephemeris 3 repository on GitHub:
 
 -   Linux (x86-64): https://github.com/aloistr/swisseph3/tree/main/bin
+-   Windows: https://github.com/aloistr/swisseph3/tree/main/windows (swetest.exe, which needs swedll64.dll from the same folder)
 
 Alternatively, you could use the online Swiss Ephemeris test page at
 

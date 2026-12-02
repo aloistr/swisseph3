@@ -12,11 +12,11 @@ The library contains a built-in ephemeris for the years 1200 CE to 2400 CE (the 
 
 All functions of the library are described in the programmer's documentation "Swiss Ephemeris 3 - Programming interface" (swephprg).
 
-The test program swetest computes positions and many other results from the command line; its source code [swetest.c]{.file} and the small sample program [swemini.c]{.file} are part of the source code. A Linux (x86-64) version of swetest can be downloaded from <https://github.com/aloistr/swisseph3/tree/main/bin>, and an online version is found at <https://www.astro.com/swisseph/swetest.htm>.
+The test program swetest computes positions and many other results from the command line; its source code [swetest.c]{.file} and the small sample program [swemini.c]{.file} are part of the source code. A Linux (x86-64) version of swetest can be downloaded from <https://github.com/aloistr/swisseph3/tree/main/bin>, a Windows version (swetest.exe, with swedll64.dll) from <https://github.com/aloistr/swisseph3/tree/main/windows>, and an online version is found at <https://www.astro.com/swisseph/swetest.htm>.
 
 ## Windows
 
-Windows DLLs will be provided with release 3.0. Like the DLLs of release 2.10.04, they are built with clang-cl, the clang compiler with the command-line options of Microsoft's compiler, and lld-link, the LLVM linker for Windows programs.
+The folder windows of the repository, <https://github.com/aloistr/swisseph3/tree/main/windows>, contains the DLLs swedll32.dll and swedll64.dll with their import libraries, the programs swetest.exe and swevents.exe (64 bit), the sample program swewin32.exe (32 bit) with its source code, and declarations of the DLL functions for Visual Basic and VBA. The DLLs have the same names and export the same functions as the DLLs of release 2.10.04. Like those, they are built with clang-cl, the clang compiler with the command-line options of Microsoft's compiler, and lld-link, the LLVM linker for Windows programs.
 
 ## Contributions and mailing list
 

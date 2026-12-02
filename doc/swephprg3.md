@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 1-dec-2026 21:56
+Revision 2-dec-2026 09:07
 
 Developed by Dieter Koch and Alois Treindl
 :::
@@ -6550,12 +6550,18 @@ char * swe_cs2degstr(CSEC t, char *a);
 
 # 19 The SWISSEPH DLLs
 
-Windows DLLs for SE 3 will be provided with release 3.0. Like the DLLs
-of release 2.10.04, they are built with clang-cl (the clang compiler
-with the command-line options of Microsoft's compiler) and lld-link (the
-LLVM linker). The DLLs and Windows programs of SE 2.10.04 are in the
-folder windows of the SE 2 repository
-<https://github.com/aloistr/swisseph/tree/master/windows>.
+The folder windows of the SE 3 repository
+<https://github.com/aloistr/swisseph3/tree/main/windows> contains the
+DLLs swedll32.dll (32 bit) and swedll64.dll (64 bit) with their import
+libraries swedll32.lib and swedll64.lib, and in folder vb the
+declarations of the DLL functions for Visual Basic and VBA. The DLLs
+have the same names and export the same functions as the DLLs of SE
+2.10.04. The functions use the calling convention \_\_stdcall; the
+32-bit DLL exports decorated names (e.g. \_swe_calc@24), as required by
+VBA. The ephemeris for 1200 CE to 2400 CE is built into the DLLs. Like
+the DLLs of release 2.10.04, they are built with clang-cl (the clang
+compiler with the command-line options of Microsoft's compiler) and
+lld-link (the LLVM linker); see windows/readme.md.
 
 # 20 Using the DLL with Visual Basic 5.0 (chapter removed)
 
@@ -6645,10 +6651,10 @@ third-party code that uses the Swiss Ephemeris.
 
 **Windows**
 
-Windows DLLs for SE 3 will be provided with release 3.0 (see chapter 19).
-The folder windows of the SE 2 repository
-(<https://github.com/aloistr/swisseph/tree/master/windows>) contains the
-DLLs and Windows programs of SE 2.10.04.
+The folder windows contains the DLLs (see chapter 19), the programs
+swetest.exe and swevents.exe (64 bit), the sample program swewin32.exe
+(32 bit) with its source code, and declarations of the DLL functions for
+Visual Basic and VBA.
 
 **Ephemeris data files**
 
