@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 2-dec-2026 09:07
+Revision 2-dec-2026 09:21
 
 Developed by Dieter Koch and Alois Treindl
 :::
@@ -6645,9 +6645,11 @@ date range, e.g., conjunctions and oppositions with the Sun, retrograde
 and direct stations, sign ingresses, perihelion and aphelion, and node
 crossings.
 
-A Makefile for Unix-like systems is included. The folder doc contains
-this documentation, setest contains test suites, and contrib contains
-third-party code that uses the Swiss Ephemeris.
+A makefile for Unix-like systems is included. The folder doc contains
+this documentation, setest contains test suites, bin contains swetest
+for Linux, and windows contains the files for Windows. Third-party code
+that uses the Swiss Ephemeris is in the folder contrib of the SE 2
+repository (<https://github.com/aloistr/swisseph/tree/master/contrib>).
 
 **Windows**
 
