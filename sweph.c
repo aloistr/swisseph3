@@ -260,10 +260,7 @@ int32 CALL_CONV swe_get_denum(void)
 }
 
 #ifndef NO_SWE_GLP	// -DNO_SWE_GLP to suppress this function
-#ifdef _WIN32
-HANDLE dllhandle = NULL;        // global used in swe_version
-				// if DLL, set by DllMain()
-#else		
+#ifndef _WIN32
 #ifdef __GNUC__
 // The following define is actually forbidden. 
 // It would be better to compile with -D_GNU_SOURCE.
@@ -273,15 +270,21 @@ HANDLE dllhandle = NULL;        // global used in swe_version
 #include <dlfcn.h>		// must be linked with -ldl
 #endif
 #include <stdlib.h>             // realpath(), free()
-#endif // _WIN32
+#endif // !_WIN32
 // Returns the path of the library (of the executable, if statically
 // linked), with symbolic links resolved. s must hold AS_MAXCH bytes.
 char *CALL_CONV swe_get_library_path(char *s)
 {
   *s = '\0';
-#if !defined(__APPLE) 
+#if !defined(__APPLE)
 #ifdef _WIN32
-  DWORD n = GetModuleFileName((HMODULE) dllhandle, (TCHAR*) s, (DWORD) AS_MAXCH);
+  // the module that contains this function: the DLL, or the executable
+  // if the library is linked statically
+  HMODULE hm = NULL;
+  DWORD n = 0;
+  if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                         (LPCSTR) (void *) swe_get_library_path, &hm))
+    n = GetModuleFileNameA(hm, s, (DWORD) AS_MAXCH);
   if (n >= AS_MAXCH) n = AS_MAXCH - 1;  // truncated
   s[n] = '\0';
 #else

@@ -3,9 +3,9 @@
 *.so
 *.so.*
 *.a
-swetest
-swemini
-swevents
+/swetest
+/swemini
+/swevents
 # setest build output and files written by its self-tests
 setest/setest
 setest/setestx
@@ -17,3 +17,5 @@ setest/t/mytest.*
 .*.swp
 *.orig
 CLAUDE.md
+# Windows build output (windows/build.sh)
+windows/build/

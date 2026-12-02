@@ -85,8 +85,10 @@ DllImport int32 CALL_CONV_IMP swe_heliacal_angle(double tjdut, double *dgeo, dou
 DllImport int32 CALL_CONV_IMP swe_topo_arcus_visionis(double tjdut, double *dgeo, double *datm, double *dobs, int32 helflag, double mag, double azi_obj, double alt_obj, double azi_sun, double azi_moon, double alt_moon, double *dret, char *serr);
 
 DllImport double CALL_CONV_IMP swe_degnorm(double deg);
+DllImport double CALL_CONV_IMP swe_radnorm(double x);
 
 DllImport char * CALL_CONV_IMP swe_version(char *);
+DllImport int32 CALL_CONV_IMP swe_get_denum(void);
 DllImport char * CALL_CONV_IMP swe_get_library_path(char *);
 
 DllImport int32 CALL_CONV_IMP swe_calc( 
@@ -116,9 +118,9 @@ DllImport double CALL_CONV_IMP swe_mooncross_node(
 DllImport double CALL_CONV_IMP swe_mooncross_node_ut(
 	double jd_ut, int32 flag, double *xlon, double *xlat, char *serr);
 DllImport int32 CALL_CONV_IMP swe_helio_cross(
-	int ipl, double x2cross, double jd_et, int32 iflag, int32 dir, double *jd_cross, char *serr);
+	int32 ipl, double x2cross, double jd_et, int32 iflag, int32 dir, double *jd_cross, char *serr);
 DllImport int32 CALL_CONV_IMP swe_helio_cross_ut(
-	int ipl, double x2cross, double jd_ut, int32 iflag, int32 dir, double *jd_cross, char *serr);
+	int32 ipl, double x2cross, double jd_ut, int32 iflag, int32 dir, double *jd_cross, char *serr);
 
 DllImport int32 CALL_CONV_IMP swe_fixstar(
         char *star, double tjd, int32 iflag, 
@@ -189,8 +191,8 @@ DllImport int32  CALL_CONV_IMP swe_get_ayanamsa_ex_ut(double tjd_ut, int32 iflag
 DllImport double  CALL_CONV_IMP swe_get_ayanamsa(double tjd_et);
 DllImport double  CALL_CONV_IMP swe_get_ayanamsa_ut(double tjd_ut);
 
-DllImport char * CALL_CONV_IMP swe_get_ayanamsa_name(int32 isidmode);
-DllImport char * CALL_CONV_IMP swe_get_current_file_data(int ifno, double *tfstart, double *tfend, int *denum);
+DllImport const char * CALL_CONV_IMP swe_get_ayanamsa_name(int32 isidmode);
+DllImport const char * CALL_CONV_IMP swe_get_current_file_data(int ifno, double *tfstart, double *tfend, int *denum);
 
 DllImport int  CALL_CONV_IMP swe_date_conversion(
         int y , int m , int d ,         /* year, month, day */
@@ -230,10 +232,10 @@ DllImport void  CALL_CONV_IMP swe_jdut1_to_utc(
 	int32 *iyear, int32 *imonth, int32 *iday, 
 	int32 *ihour, int32 *imin, double *dsec);
 
-DllImport int  CALL_CONV_IMP swe_time_equ(
+DllImport int32  CALL_CONV_IMP swe_time_equ(
         double tjd, double *e, char *serr);
-DllImport int  CALL_CONV_IMP swe_lmt_to_lat(double tjd_lmt, double geolon, double *tjd_lat, char *serr);
-DllImport int  CALL_CONV_IMP swe_lat_to_lmt(double tjd_lat, double geolon, double *tjd_lmt, char *serr);
+DllImport int32  CALL_CONV_IMP swe_lmt_to_lat(double tjd_lmt, double geolon, double *tjd_lat, char *serr);
+DllImport int32  CALL_CONV_IMP swe_lat_to_lmt(double tjd_lat, double geolon, double *tjd_lmt, char *serr);
 
 DllImport double  CALL_CONV_IMP swe_get_tid_acc(void);
 DllImport void  CALL_CONV_IMP swe_set_tid_acc(double tidacc);
@@ -357,8 +359,6 @@ DllImport double  CALL_CONV_IMP swe_difdegn (double p1, double p2);
 
 /* distance in centisecs p1 - p2 normalized to [-180..180[ */
 DllImport centisec  CALL_CONV_IMP swe_difcs2n(centisec p1, centisec p2);
-
-DllImport double  CALL_CONV_IMP swe_difdeg2n(double p1, double p2);
 
 DllImport double  CALL_CONV_IMP swe_difdeg2n(double p1, double p2);
 DllImport double  CALL_CONV_IMP swe_difrad2n(double p1, double p2);

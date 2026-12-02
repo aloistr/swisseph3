@@ -1,7 +1,7 @@
 # swisseph3
 Swiss Ephemeris 3, the new 2026 version
 
-last update 1-dec-2026
+last update 2-dec-2026
 
 Swiss Ephemeris (SE) is a software toolbox for programmers of astrological
 software. It was developed by Dieter Koch and Alois Treindl at Astrodienst AG,
@@ -64,7 +64,23 @@ Other JPL files: see the readme of the Swiss Ephemeris 2 repository.
 
 ## Swiss Ephemeris 3 for Windows
 
-Windows DLLs and programs are not yet available for Swiss Ephemeris 3.
+In folder windows
+https://github.com/aloistr/swisseph3/tree/main/windows
+
+	swedll32.dll, swedll64.dll	DLLs (32 bit and 64 bit) with import libraries
+	swetest.exe, swevents.exe	programs (64 bit)
+	swewin32.exe	small Windows sample program (32 bit), source code in swewin/
+	vb/	declarations of the DLL functions for Visual Basic and VBA (Excel)
+
+The DLLs have the same names and export the same functions as the DLLs of
+Swiss Ephemeris 2.10.04. See windows/readme.md.
+
+## Program swetest for Linux
+
+In folder bin
+https://github.com/aloistr/swisseph3/tree/main/bin
+
+	swetest		for Linux x86-64 (needs glibc 2.34 or newer)
 
 ## How to organize ephemeris files so that Swiss Ephemeris 3 finds them
 

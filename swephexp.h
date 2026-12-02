@@ -595,9 +595,6 @@ extern "C" {
  ************************************************************/
 #ifdef _WIN32
 #  include <windows.h>
-extern HANDLE dllhandle;        // set by swedllst::DllMain, 
-				// defined in sweph.c
-				// used by GetModuleFilename in sweph.c
 #endif
 
 #ifdef USE_DLL
