@@ -1,7 +1,7 @@
 ::: {.cover}
 [Swiss Ephemeris]{.cover-title}
 
-**Version 3.00 (draft)**
+**Version 3.00**
 
 ![](media/image1.png)
 

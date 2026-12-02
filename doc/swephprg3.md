@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 2-dec-2026 15:36
+Revision 2-dec-2026 16:36
 
 Developed by Dieter Koch and Alois Treindl
 :::
@@ -6853,7 +6853,7 @@ SE 3 does not support the tracing functionality any longer.
 | 2.10.02 | 4-aug-2021 | Added new functions swe_solcross etc, see chapter 5 |
 | 2.10.03 | 27-aug-2022 | Improved Moon magnitude, bug fix in swe_lun_eclipse_when |
 | 2.10.04 | 18-oct-2026 | SE 2.10.4, Swiss Ephemeris now fully based on DE441 |
-| 3.00 | 18-oct-2026 | SE 3.00, Swiss Ephemeris now fully based on DE441 |
+| 3.00 | 4-dec-2026 | SE 3.00, Swiss Ephemeris now fully based on DE441 |
 
 ## 29.3 Changes from version 2.10.03 to version 3.00.00
 
@@ -7061,6 +7061,25 @@ set, e.g. when the first call of a program is [swe_calc_ut()]{.fn} or
 [swe_deltat()]{.fn}. Before, the file was then searched only in the
 current directory and ignored for the whole run of the program, unless
 [swe_set_ephe_path()]{.fn} or [swe_calc()]{.fn} had been called first.
+
+**(l)** Windows: the folder windows of the repository contains the DLLs
+swedll32.dll and swedll64.dll with import libraries, the programs
+swetest.exe and swevents.exe (64 bit) and the sample program
+swewin32.exe (32 bit); see chapter 19. The DLLs have the same names
+and export the same functions as the DLLs of SE 2.10.04. In a DLL,
+[swe_get_library_path()]{.fn} now returns the path of the DLL, as
+described in 2.6 (before, it returned the path of the program). The
+prototypes in [swedll.h]{.file} now agree with [swephexp.h]{.file} for
+all exported functions.
+
+**(m)** Sidereal houses with the projection on the ecliptic of t0 or on
+the solar system plane (`SE_SIDBIT_ECL_T0`, `SE_SIDBIT_SSY_PLANE`): an
+angle near 0 is now computed without the loss of precision of acos();
+the cusps change by at most 0.0004 arcsec near the reference date t0.
+
+**(n)** swevents: the option -edirPATH (listed in the help, but not
+handled before) sets the ephemeris path; swevents calls only exported
+functions, so that it can also be linked with the DLL.
 
 ## 29.4 Changes from version 2.10.03 to version 2.10.04 
 

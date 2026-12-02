@@ -51,6 +51,6 @@
 | <span class="nowrap">2.10.03</span> | <span class="nowrap">27-aug-2022</span> | Update Moon magnitude |
 | <span class="nowrap">2.10.03.final</span> | <span class="nowrap">14-apr-2026</span> | Last release of cumulated bug fixes before SE 3 |
 | <span class="nowrap">2.10.04</span> | <span class="nowrap">23-nov-2026</span> | Updated asteroids, new Delta T model, DE441 as default JPL ephemeris, new Windows DLLs |
-| <span class="nowrap">3.00</span> | <span class="nowrap">1-dec-2026</span> | SE 3.0 based on JPL ephemeris DE441 |
+| <span class="nowrap">3.00</span> | <span class="nowrap">4-dec-2026</span> | SE 3.0 based on JPL ephemeris DE441 |
 
 
