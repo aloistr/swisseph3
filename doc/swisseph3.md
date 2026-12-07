@@ -1,7 +1,7 @@
 ::: {.cover}
 [Swiss Ephemeris]{.cover-title}
 
-Revision 2-dec-2026 16:36
+Revision 7-dec-2026 15:00
 
 **Version 3.00**
 
@@ -228,7 +228,17 @@ A few objects without an official number have files with pseudo-numbers from 999
 
 All pseudo-numbered files are computed from data of JPL Horizons.
 
-### 2.3.2 Where the orbits come from
+### 2.3.2 Discovery, numbers and names
+
+A newly discovered asteroid first receives a provisional designation, such as 2026 AP15. When its orbit is sufficiently well known, the Minor Planet Center (MPC) gives it a number. Only then can it be named. The discoverer may propose a name within ten years after numbering; after that, the WGSBN may assign a name itself. The WGSBN (Working Group Small Body Nomenclature of the International Astronomical Union) votes on the proposals. A name becomes official when it is published in the WGSBN Bulletin, together with a short citation explaining it. Names have at most 16 characters, are written in the Latin script and keep their diacritical marks, e.g. 9605 A Coruña. Names of a commercial nature are not permitted, and political or military persons or events only 100 years after the death or the event.
+
+Most numbered asteroids have no name. Of the 895910 asteroids in our name list of 29 November 2026, 26454 had a name; the others have their provisional designation as their name. Two unnamed asteroids discovered before 1925, when the present system of provisional designations was introduced, have designations beginning with A: 20958 (A900 MA) and 23400 (A913 CF).
+
+New names are published regularly; for example, the WGSBN Bulletin of 30 November 2026 named 26 asteroids. An asteroid file contains the name the asteroid had when the file was computed. For a later name, the Swiss Ephemeris looks in the file [seasnam.txt]{.file}, which lists the number and name or designation of every numbered asteroid. The distribution contains a recent version; users can update it themselves from the MPC list of names (see the programmer's documentation).
+
+*Sources: WGSBN, Minor Planet Naming Guidelines, version 1.1 (22 February 2025), <https://www.wgsbn-iau.org/documentation/NamesAndCitations.pdf>; WGSBN, <https://www.wgsbn-iau.org/>.*
+
+### 2.3.3 Where the orbits come from
 
 An ephemeris can only be as good as the orbit it starts from. An orbit is determined from all observations of an asteroid, which usually cover only the last few decades.
 
@@ -250,7 +260,7 @@ An ephemeris can only be as good as the orbit it starts from. An orbit is determ
 
 When an asteroid has been observed again, its orbit improves. We recompute an asteroid when its observation period has grown by more than 5 percent since its file was made, and also when it has received a name, because it then needs a long file.
 
-### 2.3.3 How the positions are computed
+### 2.3.4 How the positions are computed
 
 Our program numint3 computes the motion of each asteroid by numerical integration. It goes back to the numerical integrator of the solar system in Stephen L. Moshier’s program DE118i, which Dieter Koch adapted for the Swiss Ephemeris from 1996 on.
 
@@ -270,7 +280,7 @@ The step size depends on how close the asteroid comes to the Sun: from 8 days fo
 
 Files made before November 2026 were computed with only Ceres, Pallas and Vesta as perturbing asteroids. They are replaced as the asteroids are recomputed.
 
-### 2.3.4 How accurate the positions are
+### 2.3.5 How accurate the positions are
 
 We compared our files with JPL Horizons for 100 randomly chosen asteroids (numbers 100000 to 119999). The table shows, for each period, the largest difference of each asteroid, as seen from the Sun (heliocentric), in arcseconds:
 
@@ -296,7 +306,7 @@ What remains is most likely the difference between the orbit determinations of L
 
 Horizons provides asteroid positions only from 1600 on. For earlier times nobody can check the positions against observations. Every orbit also has an uncertainty of its own, which grows into the past. For Chiron, for example, JPL gives an uncertainty (3 sigma) of 0.015 arcsecond for today and of 3.7 arcseconds for the year 1700.
 
-### 2.3.5 Chaotic orbits and time limits
+### 2.3.6 Chaotic orbits and time limits
 
 Some asteroids come so close to a planet that their further path depends very sensitively on tiny details of their orbit. Before such an encounter (or after it, for the future), their positions cannot be computed reliably any more.
 
@@ -313,7 +323,7 @@ The time ranges of the asteroid ephemerides are:
 | other named asteroids         | 3000 BCE - 3000 CE   |
 | unnamed asteroids             | 1500 CE - 2100 CE    |
 
-### 2.3.6 Ceres, Pallas, Juno, Vesta
+### 2.3.7 Ceres, Pallas, Juno, Vesta
 
 Ceres, Pallas, Juno and Vesta are among the 16 asteroids that JPL computed together with its planetary ephemeris DE441 (ephemeris SB441-N16). Since November 2026 their positions in the planetary files sepl\*.se3 are taken directly from this JPL ephemeris and compressed in the same way as the planets. The compressed positions agree with JPL’s to 0.016 arcsecond or better as seen from the Sun, and to 0.03 arcsecond or better as seen from the Earth.
 
@@ -321,7 +331,7 @@ Their positions are available from 2 January 7801 BCE (astronomical year -7800) 
 
 Before November 2026 these four asteroids were computed with our own program and only three perturbing asteroids. Between 1600 and 2100 the new positions differ from the old ones by up to 6 arcseconds as seen from the Sun and up to 11 arcseconds as seen from the Earth (both for Vesta); between 1920 and 2050 by up to 1.2 arcseconds as seen from the Sun.
 
-### 2.3.7 Chiron
+### 2.3.8 Chiron
 
 Positions of Chiron can be computed for the time between 675 CE and 4650 CE. Close encounters with Saturn in 720 CE and 4606 CE make its orbit chaotic before and after this period.
 
@@ -329,11 +339,11 @@ Chiron and Pholus are contained in the planetary files sepl\*.se3. In November 2
 
 Do not rely on earlier Chiron ephemerides supplying a Chiron for Caesar’s, Jesus’ or Buddha’s birth chart. They are meaningless.
 
-### 2.3.8 Pholus
+### 2.3.9 Pholus
 
 Pholus is a minor planet with an orbit similar to Chiron’s. It was discovered in 1992. Because of close encounters with Saturn, its orbit becomes chaotic before 2959 BCE and after 7309 CE.
 
-### 2.3.9 Asteroid 99942 Apophis
+### 2.3.10 Asteroid 99942 Apophis
 
 99942 Apophis is a near-Earth asteroid which will pass the Earth very closely on 13 April 2029. Its ephemeris is made from JPL Horizons data. For the year 2029 there is the additional file 99999942 with a step of 10 minutes (see above).
 

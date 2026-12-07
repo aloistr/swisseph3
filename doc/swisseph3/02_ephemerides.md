@@ -158,6 +158,16 @@ A few objects without an official number have files with pseudo-numbers from 999
 
 All pseudo-numbered files are computed from data of JPL Horizons.
 
+### Discovery, numbers and names
+
+A newly discovered asteroid first receives a provisional designation, such as 2026 AP15. When its orbit is sufficiently well known, the Minor Planet Center (MPC) gives it a number. Only then can it be named. The discoverer may propose a name within ten years after numbering; after that, the WGSBN may assign a name itself. The WGSBN (Working Group Small Body Nomenclature of the International Astronomical Union) votes on the proposals. A name becomes official when it is published in the WGSBN Bulletin, together with a short citation explaining it. Names have at most 16 characters, are written in the Latin script and keep their diacritical marks, e.g. 9605 A Coruña. Names of a commercial nature are not permitted, and political or military persons or events only 100 years after the death or the event.
+
+Most numbered asteroids have no name. Of the 895910 asteroids in our name list of 29 November 2026, 26454 had a name; the others have their provisional designation as their name. Two unnamed asteroids discovered before 1925, when the present system of provisional designations was introduced, have designations beginning with A: 20958 (A900 MA) and 23400 (A913 CF).
+
+New names are published regularly; for example, the WGSBN Bulletin of 30 November 2026 named 26 asteroids. An asteroid file contains the name the asteroid had when the file was computed. For a later name, the Swiss Ephemeris looks in the file [seasnam.txt]{.file}, which lists the number and name or designation of every numbered asteroid. The distribution contains a recent version; users can update it themselves from the MPC list of names (see the programmer's documentation).
+
+*Sources: WGSBN, Minor Planet Naming Guidelines, version 1.1 (22 February 2025), <https://www.wgsbn-iau.org/documentation/NamesAndCitations.pdf>; WGSBN, <https://www.wgsbn-iau.org/>.*
+
 ### Where the orbits come from
 
 An ephemeris can only be as good as the orbit it starts from. An orbit is determined from all observations of an asteroid, which usually cover only the last few decades.
