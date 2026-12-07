@@ -1,7 +1,7 @@
 # swisseph3
 Swiss Ephemeris 3, the new 2026 version
 
-last update 2-dec-2026
+last update 7-dec-2026
 
 Swiss Ephemeris (SE) is a software toolbox for programmers of astrological
 software. It was developed by Dieter Koch and Alois Treindl at Astrodienst AG,
@@ -47,6 +47,18 @@ simplest from https://ephe.scryr.io/ephe , the web space provided by Phillip McC
 or from Alois' public Dropbox area
 
 https://www.dropbox.com/scl/fo/y3naz62gy6f6qfrhquu7u/h?rlkey=ejltdhb262zglm7eo6yfj2940&dl=0
+
+## Asteroid names, theme lists, discovery and naming notes
+
+In folder asteroids
+https://github.com/aloistr/swisseph3/tree/main/asteroids
+
+asteroid_data.zip contains, for all named asteroids, the alphabetical
+lists, 22 theme lists (mythology, orbits, people, places, nature), who
+computed the ephemeris file and its years, and short notes on the discovery
+and the naming of each asteroid, as used on www.astro.com. File formats and
+licences: asteroids/README.md (the naming texts keep the licences of their
+sources).
 
 ## JPL files
 
