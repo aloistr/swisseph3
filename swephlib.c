@@ -1312,21 +1312,53 @@ static int precess_2(double *R, double J, int32 iflag, int direction, int prec_m
   return(0);
 }
 
+/* Cache of the last precession matrices of precess_3(). The same matrices
+ * are needed again and again: for all bodies of a date, for the observer,
+ * and at t - 1 and t + 1 for the rate in swi_precess_speed() (with a step
+ * of one day, t + 1 is the next date). A matrix depends only on the date,
+ * the method and, for Owen 1990, on SEFLG_JPLHOR / SEFLG_JPLHOR_APPROX, so
+ * the cached matrices give identical results. */
+#define PMAT_NCACHE 8
+static TLS struct {
+  double J;
+  int prec_meth;	/* 0 = empty */
+  int jplhor;
+  double pmat[9];
+} pmat_cache[PMAT_NCACHE];
+static TLS int pmat_cache_next;
+
 static int precess_3(double *R, double J, int direction, int iflag, int prec_meth)
 {
   //double T;
   double x[3], pmat[9];
-  int i, j;
+  int i, j, k, jplhor;
   if( J == J2000 ) 
     return(0);
   /* Each precession angle is specified by a polynomial in
    * T = Julian centuries from J2000.0.  See AA page B18.
    */
   //T = (J - J2000)/36525.0;
-  if (prec_meth == SEMOD_PREC_OWEN_1990)
-    owen_pre_matrix(J, pmat, iflag);
-  else
-    pre_pmat(J, pmat);
+  jplhor = (prec_meth == SEMOD_PREC_OWEN_1990
+    && (iflag & (SEFLG_JPLHOR | SEFLG_JPLHOR_APPROX))) ? 1 : 0;
+  for (k = 0; k < PMAT_NCACHE; k++) {
+    if (pmat_cache[k].prec_meth == prec_meth && pmat_cache[k].J == J
+      && pmat_cache[k].jplhor == jplhor)
+      break;
+  }
+  if (k < PMAT_NCACHE) {
+    memcpy(pmat, pmat_cache[k].pmat, 9 * sizeof(double));
+  } else {
+    if (prec_meth == SEMOD_PREC_OWEN_1990)
+      owen_pre_matrix(J, pmat, iflag);
+    else
+      pre_pmat(J, pmat);
+    k = pmat_cache_next;
+    pmat_cache_next = (pmat_cache_next + 1) % PMAT_NCACHE;
+    pmat_cache[k].J = J;
+    pmat_cache[k].prec_meth = prec_meth;
+    pmat_cache[k].jplhor = jplhor;
+    memcpy(pmat_cache[k].pmat, pmat, 9 * sizeof(double));
+  }
   if (direction == -1) {
     for (i = 0, j = 0; i <= 2; i++, j = i * 3) {
       x[i] = R[0] *  pmat[j + 0] +
