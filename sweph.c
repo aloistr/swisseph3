@@ -2389,8 +2389,11 @@ FILE *swi_fopen(int ifno, char *fname, char *ephepath, char *serr)
   *s = '\0';
   for (i = 0; i < np; i++) {
     strcpy(s, cpos[i]);
-    if (strcmp(s, ".") == 0) { /* current directory */
-      *s = '\0';
+    if (strcmp(s, ".") == 0 || *s == '\0') {
+      /* current directory: "./", because a file name without directory
+       * marks the built-in ephemeris (swe_get_current_file_data()) */
+      strcpy(s, ".");
+      strcat(s, DIR_GLUE);
     } else {
       j = (int) strlen(s);
       if (*s != '\0' && *(s + j - 1) != *DIR_GLUE)
