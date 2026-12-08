@@ -3528,7 +3528,9 @@ static int app_pos_etc_plan_osc(int ipl, int ipli, int32 iflag, char *serr)
       for (j = 0; j <= niter; j++) {
 	for (i = 0; i <= 2; i++) {
 	  dx[i] = xxsp[i];
-	  if (!(iflag & SEFLG_HELCTR) && !(iflag & SEFLG_BARYCTR))
+	  /* heliocentric: xobs[] is the Sun, as in the light-time
+	   * loop for the position below */
+	  if (!(iflag & SEFLG_BARYCTR))
 	    dx[i] -= (xobs[i] - LT_SPEED_INTV * xobs[i+3]);
 	}
 	/* new dt */
