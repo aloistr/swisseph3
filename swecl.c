@@ -1294,7 +1294,10 @@ next_try:
    * minimum distance of the geocentre from the axis of the moon's shadow.
    * (Until 27-nov-2026: minimum geocentric angle between sun and moon
    * edges; the apparent radii change with the distances, which shifted the
-   * maximum by up to 5 s from NASA's "greatest eclipse".)
+   * maximum from NASA's "greatest eclipse". Over 1 - 3500 CE the old
+   * maximum differs by up to 3.8 s in central eclipses and by up to 10.4 s
+   * in very shallow partial ones, e.g. 12 Oct 1624 (gamma 1.5466): old
+   * 8:53:44 TT, new 8:53:55 TT = NASA's TD of greatest eclipse.)
    * After this time has been determined, check
    * whether or not an eclipse is taking place with
    * the functions eclipse_where() and _how().
@@ -3460,11 +3463,15 @@ next_try:
    * selenocentric angle between sun and earth (centres). Until 26-nov-2026
    * the apparent radii of earth and sun were subtracted (angle between the
    * edges); they change with the moon's distance, which shifted the
-   * maximum by up to 6 s from NASA's "greatest eclipse".
+   * maximum from NASA's "greatest eclipse".
    * Since 27-nov-2026 the search uses 1 + cos(angle), which is nearly a
    * parabola in time also when the moon passes very close to the shadow
    * axis, where the angle itself has a sharp maximum that a parabola
    * through 3 points does not fit (2000-07-16: 0.2 s).
+   * Over 1 - 3500 CE the old maximum differs from the new one by up to
+   * 11.0 s, most in total eclipses with the moon very close to the shadow
+   * axis, e.g. 17 Apr 1707 (gamma -0.0018): old 1:39:47 TT, new 1:39:36 TT
+   * = NASA's TD of greatest eclipse.
    * After this time has been determined, check
    * whether or not an eclipse is taking place with
    * the function lun_eclipse_how().
