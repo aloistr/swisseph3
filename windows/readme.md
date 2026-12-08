@@ -14,7 +14,8 @@ contains
 		swedecl.txt for the 32-bit DLL, swedecl64.txt (PtrSafe) for the 64-bit DLL
 	build.sh	the script that built the DLLs and programs
 
-Version 3.00.00, built from the sources of this repository.
+Version 3.00.00 with the fixes of 8 December 2026, built from the sources of
+this repository.
 
 ### Using the DLLs
 
@@ -27,6 +28,15 @@ the 32-bit DLL exports decorated names (e.g. _swe_calc@24), as required by VBA.
 C and C++: include swephexp.h with -DUSE_DLL (it includes swedll.h; both
 headers and sweodef.h are in the main folder of this repository) and link
 with swedll32.lib or swedll64.lib.
+
+### Threads
+
+Since 8 December 2026 the DLLs keep the data of the library per thread
+(thread-local storage), as the library does on Linux and macOS: several
+threads can compute at the same time. Settings such as swe_set_ephe_path(),
+swe_set_topo() or swe_set_sid_mode() apply only to the thread that calls
+them; each thread must make its own settings. Before, all threads shared
+these data, and calculations in parallel threads could crash.
 
 ### Ephemeris files
 
