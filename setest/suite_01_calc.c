@@ -53,7 +53,9 @@ swe_set_ephe_path(NULL);
   swe_calc(jd, ipl, iflag, xx, serr);
   iflag =  iephe;
   int rc = swe_calc(jd, ipl, iflag, xx, serr);
-  CHECK_EQUALS_I(rc,iflag); // we expect rc = iflag = iephe
+  // we expect rc = iflag = iephe; the SE2 value 4 of SEFLG_MOSEPH is
+  // returned as SEFLG_SWIEPH (since 8-dec-2026)
+  CHECK_EQUALS_I(rc, iflag == 4 ? SEFLG_SWIEPH : iflag);
   }
 
 TESTCASE(5,"swe_calc_pctr( ) - planetocentic position") {

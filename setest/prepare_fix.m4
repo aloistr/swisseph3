@@ -70,7 +70,8 @@ define(`SEFLG_JPLEPH',`eval(1)')
 define(`SEFLG_SWIEPH',`eval(2)')
 # SE3: added by hand after generate_prepare_fix_m4.pl, because t.fix uses SEFLG_MOSEPH.
 # SE3 has no Moshier ephemeris; flag 4 is computed with the Swiss Ephemeris
-# (SEFLG_EPHMASK in sweph.c). Add this line again after regenerating this file.
+# and, since 8-dec-2026, returned as SEFLG_SWIEPH (SEFLG_MOSEPH_SE2 in
+# sweph.c). Add this line again after regenerating this file.
 define(`SEFLG_MOSEPH',`eval(4)')
 define(`SEFLG_HELCTR',`eval(8)')
 define(`SEFLG_TRUEPOS',`eval(16)')

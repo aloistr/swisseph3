@@ -86,6 +86,11 @@
 #define NO_SAVE			FALSE
 
 #define SEFLG_EPHMASK	(SEFLG_JPLEPH|SEFLG_SWIEPH)
+/* value of SEFLG_MOSEPH in SE 1 and 2; the Moshier ephemeris was removed in
+ * SE3, where SEFLG_MOSEPH is SEFLG_SWIEPH. Programs and language bindings
+ * that still pass the value 4 get the Swiss Ephemeris, and the bit is not
+ * returned (see swe_calc(), plaus_iflag()). */
+#define SEFLG_MOSEPH_SE2	4
 #define SEFLG_COORDSYS  (SEFLG_EQUATORIAL | SEFLG_XYZ | SEFLG_RADIANS)
 
 // for built-in .se3 files
@@ -353,6 +358,12 @@ int32 CALL_CONV swe_calc(double tjd, int ipl, int32 iflag,
   int32 retc;
   double tjd_calc_sv = tjd_calc;
   AS_BOOL have_tjd_calc_sv = have_tjd_calc;
+  /* the old Moshier flag (value 4 in SE2) means the Swiss Ephemeris */
+  if (iflag & SEFLG_MOSEPH_SE2) {
+    iflag &= ~SEFLG_MOSEPH_SE2;
+    if (!(iflag & SEFLG_EPHMASK))
+      iflag |= SEFLG_SWIEPH;
+  }
   tjd_calc = tjd;
   have_tjd_calc = TRUE;
   retc = swecalc_1(tjd, ipl, iflag, xx, serr);
@@ -6216,6 +6227,8 @@ static int32 plaus_iflag(int32 iflag, int32 ipl, double tjd, char *serr)
   /* if truepos is set, turn off grav. defl. and aberration */
   if (iflag & SEFLG_TRUEPOS)
     iflag |= (SEFLG_NOGDEFL | SEFLG_NOABERR);
+  /* the old Moshier flag (value 4 in SE2): Swiss Ephemeris, bit removed */
+  iflag &= ~SEFLG_MOSEPH_SE2;
   if (iflag & SEFLG_SWIEPH)
     epheflag = SEFLG_SWIEPH;
   if (iflag & SEFLG_JPLEPH)

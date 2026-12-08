@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 2-dec-2026 16:36
+Revision 8-dec-2026 09:11
 
 Developed by Dieter Koch and Alois Treindl
 :::
@@ -1702,7 +1702,7 @@ SEFLG_JPLEPH /* use JPL ephemeris */
 SEFLG_SWIEPH /* use Swiss Ephemeris */
 ```
 
-The Moshier ephemeris (`SEFLG_MOSEPH`, value 4 in SE2 and SE1) has been removed in SE3. The flag is still defined, equal to `SEFLG_SWIEPH`, so that old programs still compile; they get the compressed Swiss Ephemeris.
+The Moshier ephemeris (`SEFLG_MOSEPH`, value 4 in SE2 and SE1) has been removed in SE3. The flag is still defined, equal to `SEFLG_SWIEPH`, so that old programs still compile; they get the compressed Swiss Ephemeris. Programs and language bindings that pass the old value 4 directly also get the Swiss Ephemeris; [swe_calc()]{.fn} then returns `SEFLG_SWIEPH`, not 4.
 
 []{#Hlk477833574}If none of these flags is specified, [swe_calc()]{.fn} tries to compute the
 default ephemeris. The default ephemeris is defined in [swephexp.h]{.file}:
