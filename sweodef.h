@@ -74,10 +74,14 @@
 # undef __GNUC__
 #endif
 
-/* thread-local storage for the static data of the library (gcc, clang:
- * __thread); not used on Windows or if TLSOFF is defined */
+/* thread-local storage for the static data of the library: gcc, clang:
+ * __thread; on Windows with MSVC and clang-cl: __declspec(thread) (since
+ * Dec. 2026; before, the Windows builds had no TLS). Not used with MinGW
+ * (GCC does not honour __declspec(thread)) or if TLSOFF is defined. */
 #if !defined(TLSOFF) && !defined(_WIN32)
 # define TLS	__thread
+#elif !defined(TLSOFF) && defined(_MSC_VER)
+# define TLS	__declspec(thread)
 #else
 # define TLS
 #endif
