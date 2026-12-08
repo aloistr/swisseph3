@@ -101,14 +101,40 @@
 #endif
 
 // for built-in se3 files, we use fmemopen(), if available
-// otherwise tmpfile()
+// otherwise tmpfile(); fmemopen() exists in glibc, and in Apple's libc
+// since macOS 10.13 and iOS 11 (__API_AVAILABLE(macos(10.13), ios(11.0))
+// in its _stdio.h); the minimum OS version of the build is predefined by
+// clang. Windows has no fmemopen().
 #ifndef HAVE_FMEMOPEN
   #if defined(__GLIBC__)
     #define HAVE_FMEMOPEN 1
+  #elif defined(__APPLE__) && defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__)
+    #if __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ >= 101300
+      #define HAVE_FMEMOPEN 1
+    #else
+      #define HAVE_FMEMOPEN 0
+    #endif
+  #elif defined(__APPLE__) && defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__)
+    #if __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__ >= 110000
+      #define HAVE_FMEMOPEN 1
+    #else
+      #define HAVE_FMEMOPEN 0
+    #endif
   #else
     #define HAVE_FMEMOPEN 0
   #endif
 #endif
+
+#if SE3_BUILTIN && !HAVE_FMEMOPEN
+/* Without fmemopen(), my_fmemopen() copies a built-in file into a temporary
+ * file. To copy each one only once, the two temporary files are kept open
+ * until swe_close(): ephe_fclose() does not close them when the library
+ * closes an ephemeris file internally (change of file, swe_set_ephe_path()),
+ * and the next opening rewinds them. */
+static TLS FILE *builtin_fp[2];	/* 0 = sepl_18, 1 = sepl_12 */
+#endif
+static void ephe_fclose(FILE *fp);
+static void builtin_fclose_all(void);
 
 struct meff_ele {double r,m;};
 
@@ -317,10 +343,34 @@ char *CALL_CONV swe_get_library_path(char *s)
 }
 #endif	// NO_SWE_GLP
 	
+/* closes an ephemeris file; a temporary copy of a built-in file stays open
+ * for the next use (see builtin_fp[]) */
+static void ephe_fclose(FILE *fp)
+{
+#if SE3_BUILTIN && !HAVE_FMEMOPEN
+  if (fp == builtin_fp[0] || fp == builtin_fp[1])
+    return;
+#endif
+  fclose(fp);
+}
+
+/* closes the temporary copies of the built-in files (swe_close()) */
+static void builtin_fclose_all(void)
+{
+#if SE3_BUILTIN && !HAVE_FMEMOPEN
+  int i;
+  for (i = 0; i < 2; i++) {
+    if (builtin_fp[i] != NULL)
+      fclose(builtin_fp[i]);
+    builtin_fp[i] = NULL;
+  }
+#endif
+}
+
 void swed_fclose(int ifno) 
 {
   if (swed.fidat[ifno].fptr != NULL) 
-    fclose(swed.fidat[ifno].fptr);
+    ephe_fclose(swed.fidat[ifno].fptr);
   memset((void *) &swed.fidat[ifno], 0, sizeof(struct file_data));
 }
 
@@ -1243,6 +1293,7 @@ void CALL_CONV swe_close(void)
   for (i = 0; i < SEI_NEPHFILES; i ++) {
     swed_fclose(i);
   }
+  builtin_fclose_all();
   free_planets();
   memset((void *) &swed.oec, 0, sizeof(struct epsilon));
   memset((void *) &swed.oec2000, 0, sizeof(struct epsilon));
@@ -2078,7 +2129,7 @@ reselect:
     if (tjd < fdp->tfstart || tjd > fdp->tfend
       || tsel < fdp->tnom0 || tsel >= fdp->tnom1
       || (ipl == SEI_ANYBODY && ipli != pdp->ibdy)) { 	
-      fclose(fdp->fptr);
+      ephe_fclose(fdp->fptr);
       fdp->fptr = NULL;
       if (pdp->refep != NULL) 
 	free((void *) pdp->refep);
@@ -2162,7 +2213,7 @@ again:
       char fname2[AS_MAXCH];
       swi_gen_filename(tsel - 1000, ipli, fname2);
       if (strcmp(fname2, fname) != 0 && ephe_file_exists(fname2)) {
-        fclose(fdp->fptr);
+        ephe_fclose(fdp->fptr);
         fdp->fptr = NULL;
         tnom1_prev = swed.fidat[ifno].tfstart + 1;
         strcpy(fname, fname2);
@@ -2219,7 +2270,7 @@ again:
   if ((tjd < fdp->tfstart || tjd > fdp->tfend) && tsel != tjd) {
     /* the file chosen by the date of the swe_calc() call does not contain
      * tjd: choose the file by tjd itself */
-    fclose(fdp->fptr);
+    ephe_fclose(fdp->fptr);
     fdp->fptr = NULL;
     tsel = tjd;
     tjd_nom = tjd;
@@ -2427,7 +2478,8 @@ extern const unsigned char _binary_sepl_18_se3_start[];
 extern const unsigned char *_binary_sepl_18_se3_end;
 extern const unsigned char _binary_sepl_12_se3_start[];
 extern const unsigned char *_binary_sepl_12_se3_end;
-FILE *my_fmemopen(const void *data, size_t len, char *serr)
+/* opens built-in file ibuiltin (0 = sepl_18, 1 = sepl_12) as a stream */
+FILE *my_fmemopen(const void *data, size_t len, int ibuiltin, char *serr)
 {
     // printf("__glibc__ %d -- have_fmemopen %d\n", __GLIBC__, HAVE_FMEMOPEN);
 #if HAVE_FMEMOPEN
@@ -2436,7 +2488,12 @@ FILE *my_fmemopen(const void *data, size_t len, char *serr)
       strcpy(serr, "fmemopen() failed");
     // printf("using fmemopen()\n");
 #else
-    FILE *fp = tmpfile();
+    FILE *fp = builtin_fp[ibuiltin];
+    if (fp != NULL) {	/* copied before (see builtin_fp[]) */
+      rewind(fp);
+      return fp;
+    }
+    fp = tmpfile();
     if (!fp) {
       if (serr != NULL) 
         strcpy(serr, "tmpfile() failed in my_fmemopen()");
@@ -2447,6 +2504,7 @@ FILE *my_fmemopen(const void *data, size_t len, char *serr)
         strcpy(serr, "tmpfile() failed in my_fmemopen()");
     } else {
       rewind(fp);
+      builtin_fp[ibuiltin] = fp;
     }
     // printf("using tmpfile()\n");
 #endif
@@ -2460,13 +2518,13 @@ FILE *swi_fopen_embedded(int ifno, char *fname, char *ephepath, char *serr)
   size_t len;
   if (strstr(fname, "sepl_18") != NULL) {
     len = (size_t) ( _binary_sepl_18_se3_end - _binary_sepl_18_se3_start);
-    fp = my_fmemopen((void *)_binary_sepl_18_se3_start, len, serr);
+    fp = my_fmemopen((void *)_binary_sepl_18_se3_start, len, 0, serr);
     if (fp != NULL) 
       return fp;
   }
   if (strstr(fname, "sepl_12") != NULL) {
     len = (size_t) (_binary_sepl_12_se3_end - _binary_sepl_12_se3_start);
-    fp = my_fmemopen((void *)_binary_sepl_12_se3_start, len, serr);
+    fp = my_fmemopen((void *)_binary_sepl_12_se3_start, len, 1, serr);
     if (fp != NULL) 
       return fp;
   }
