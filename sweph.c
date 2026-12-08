@@ -1322,8 +1322,9 @@ void swi_choose_ephe_path(const char *path, char *s)
 void CALL_CONV swe_set_ephe_path(const char *path)
 {
   int iflag;
+  int32 denum = 0;
   char s[AS_MAXCH];
-  double xx[6], denum = 0;
+  double xx[6];
   /* close all open files and delete all planetary data */
   swi_close_keep_topo_etc();
   swi_init_swed_if_start();
