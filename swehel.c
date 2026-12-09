@@ -112,6 +112,7 @@
 #define phase   0 /*[deg]*/
 #define MAX_COUNT_SYNPER           5  /* search within 10 synodic periods */
 #define MAX_COUNT_SYNPER_MAX 1000000  /* high, so there is not max count */
+#define HEL_LAT_REFRACTION   0.6  /* [deg] refraction for the latitude limit of swe_heliacal_ut() */
 #define AvgRadiusMoon  (15.541 / 60) /* '[Deg] at 2007 CE or BCE*/
 
 /* WGS84 ellipsoid constants
@@ -3136,8 +3137,10 @@ static int32 heliacal_ut(double JDNDaysUTStart, double *dgeo, double *datm, doub
 int32 CALL_CONV swe_heliacal_ut(double JDNDaysUTStart, double *dgeo, double *datm, double *dobs, char *ObjectNameIn, int32 TypeEvent, int32 helflag, double *dret, char *serr_ret)
 {
   int32 retval, Planet;
+  int32 epheflag = helflag & (SEFLG_JPLEPH|SEFLG_SWIEPH);
   char ObjectName[AS_MAXCH], serr[AS_MAXCH], s[AS_MAXCH];
   double tjd0 = JDNDaysUTStart, tjd, dsynperiod, tjdmax, tadd;
+  double xnut[6], latmax;
   int32 MaxCountSynodicPeriod = MAX_COUNT_SYNPER;
   char *sevent[7] = {"", "morning first", "evening last", "evening first", "morning last", "acronychal rising", "acronychal setting"};
   if (dgeo[2] < SEI_ECL_GEOALT_MIN || dgeo[2] > SEI_ECL_GEOALT_MAX) {
@@ -3152,6 +3155,22 @@ int32 CALL_CONV swe_heliacal_ut(double JDNDaysUTStart, double *dgeo, double *dat
       MaxCountSynodicPeriod = 1; */
   if (serr_ret != NULL)
     *serr_ret = '\0';
+  /* Heliacal events need a sunrise or sunset. Beyond the latitude
+   * 90 - obliquity - refraction the Sun does not set or rise on some days
+   * of the year, and the searches fail (Dieter Koch, Victor Reijs, 9-dec-2026).
+   * With 1013.25 hPa and 15 C the centre of the Sun stops setting 0.04 deg
+   * beyond this limit (refraction 0.56 deg). */
+  if (swe_calc(JDNDaysUTStart + swe_deltat_ex(JDNDaysUTStart, epheflag, serr), SE_ECL_NUT, epheflag, xnut, serr) == ERR) {
+    if (serr_ret != NULL)
+      strcpy(serr_ret, serr);
+    return ERR;
+  }
+  latmax = 90 - xnut[0] - HEL_LAT_REFRACTION;
+  if (fabs(dgeo[1]) >= latmax) {
+    if (serr_ret != NULL)
+      sprintf(serr_ret, "heliacal events are not computed beyond geographic latitude %.2f N/S (90 - obliquity - refraction), where the Sun does not rise or set on some days\n", latmax);
+    return ERR;
+  }
   /* note, the fixed stars functions rewrite the star name. The input string 
      may be too short, so we have to make sure we have enough space */
   strcpy_VBsafe(ObjectName, ObjectNameIn);

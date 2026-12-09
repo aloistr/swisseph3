@@ -812,6 +812,18 @@ TESTSUITE
         ITERATION
 	  object: Moon
 	  evtype: SE_EVENING_FIRST,SE_MORNING_LAST
+        ITERATION
+	  object: Venus
+	  geolat: 65.9
+	  evtype: SE_HELIACAL_RISING
+        ITERATION
+	  object: Venus
+	  geolat: 66
+	  evtype: SE_HELIACAL_RISING
+        ITERATION
+	  object: Venus
+	  geolat: -66
+	  evtype: SE_HELIACAL_RISING
     TESTCASE
       section-id:4
       section-descr: swe_heliacal_pheno_ut( ) 

@@ -2068,3 +2068,19 @@ SE_EPHE_PATH set to a temporary directory holding swe_deltat.txt
 swe_calc_ut(), swe_deltat(), swe_houses() for 1700), Delta T at 2027.0 must
 be 80.0 s. Negative test: setest linked with the library before the fix
 fails in 52.1.3-5 (69.3067 s, the built-in value).
+
+# Suite 9.3.9-11: latitude limit of swe_heliacal_ut() (2026-12-09)
+
+Sciolo's list report of 8-dec-2026: the VR heliacal search (helflag
+SE_HELFLAG_AVKIND_VR) computes with tret = 0 (JD 1.6) above the polar
+circles, where the Sun does not rise or set. Decided by Dieter Koch and
+Victor Reijs (9-dec-2026): heliacal events need a sunrise or sunset, so
+swe_heliacal_ut() returns ERR for |lat| >= 90 - obliquity - 0.6 deg (both
+models; the VR model is an undocumented test feature). For the suite's jd
+2415020.6 (1900) the limit is 65.95. 9.3.9: Venus heliacal rising at
+65.9 N (found); 9.3.10 and 9.3.11: 66 N and 66 S, ERR (xxtret unchanged
+from 9.3.9). Background tests in /log/home/se3_sunlimit_261209: with
+1013.25 hPa and 15 C the centre of the Sun stops setting 0.04 deg beyond
+the limit (2026 N and S, -2500, 3000); in colder air below it (0 C 65.953,
+-20 C 65.865), which affects only the VR model (the default model skips
+days without sunrise or sunset, swehel.c "sun does not rise: try next day").
