@@ -1,8 +1,8 @@
-localtime: 09.12.2026 15:00:52
+localtime: 09.12.2026 16:57:58
 user: alois
-swisseph-version: 3.00.00
+swisseph-version: 3.00.01
 shared-lib-fname: ./setest
-shared-lib-sha1: 65F369E66DA005C059C25DCCDB8B4180924E0F11
+shared-lib-sha1: 12A9E97A0096EC5B353C85C47B72A415861896E5
 # env-planet-file: /home/ephe/sepl_18.se3
 env-planet-file: sepl_18.se3 DE441 SHA1:88C63B238DBDC1E59F951BD7912EC644E4A13E78
 env-moon-file: none
@@ -533243,7 +533243,7 @@ TESTSUITE
     section-descr: swe_version( ), swe_get_denum( ), swe_get_library_path( )
     ITERATION
       section-id: 1  #15.4.1
-      sver: 3.00.00
+      sver: 3.00.01
       denum: 441
       pathlen_ok: 1
   TESTCASE
