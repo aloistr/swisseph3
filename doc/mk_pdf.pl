@@ -168,8 +168,8 @@ while ($body =~ /<h([123])\b([^>]*)>(.*?)<\/h\1>/sg) {
 $toc .= "</nav>\n";
 $body =~ s/<div id="toc-here"><\/div>/$toc/ or $body = $toc . $body;
 my %titles = (
-  swisseph3 => "Swiss Ephemeris 3",
-  swephprg3 => "Swiss Ephemeris 3 - Programming interface",
+  swisseph3 => "Swiss Ephemeris 3.01.00",
+  swephprg3 => "Swiss Ephemeris 3.01.00 - Programming interface",
   swisseph => "Swiss Ephemeris 2.10.04",
   swephprg => "Swiss Ephemeris 2.10.04 - Programming interface",
 );
