@@ -1,8 +1,8 @@
-localtime: 09.12.2026 16:57:58
+localtime: 13.12.2026 11:49:39
 user: alois
-swisseph-version: 3.00.01
+swisseph-version: 3.01.00
 shared-lib-fname: ./setest
-shared-lib-sha1: 12A9E97A0096EC5B353C85C47B72A415861896E5
+shared-lib-sha1: BA2D067DA2A77AE8ACA71EBAAAB268924278796A
 # env-planet-file: /home/ephe/sepl_18.se3
 env-planet-file: sepl_18.se3 DE441 SHA1:88C63B238DBDC1E59F951BD7912EC644E4A13E78
 env-moon-file: none
@@ -533243,7 +533243,7 @@ TESTSUITE
     section-descr: swe_version( ), swe_get_denum( ), swe_get_library_path( )
     ITERATION
       section-id: 1  #15.4.1
-      sver: 3.00.01
+      sver: 3.01.00
       denum: 441
       pathlen_ok: 1
   TESTCASE
@@ -606703,19 +606703,19 @@ TESTSUITE
     ITERATION
       section-id: 11  #28.3.11
       disturb: 11
-      observer_changed: 1
+      observer_changed: 0
     ITERATION
       section-id: 12  #28.3.12
       disturb: 12
-      observer_changed: 1
+      observer_changed: 0
     ITERATION
       section-id: 13  #28.3.13
       disturb: 13
-      observer_changed: 1
+      observer_changed: 0
     ITERATION
       section-id: 14  #28.3.14
       disturb: 14
-      observer_changed: 1
+      observer_changed: 0
     ITERATION
       section-id: 15  #28.3.15
       disturb: 15
@@ -606723,10 +606723,50 @@ TESTSUITE
     ITERATION
       section-id: 16  #28.3.16
       disturb: 16
-      observer_changed: 1
+      observer_changed: 0
     ITERATION
       section-id: 17  #28.3.17
       disturb: 17
+      observer_changed: 0
+    ITERATION
+      section-id: 18  #28.3.18
+      disturb: 18
+      observer_changed: 0
+    ITERATION
+      section-id: 19  #28.3.19
+      disturb: 19
+      observer_changed: 0
+    ITERATION
+      section-id: 20  #28.3.20
+      disturb: 20
+      observer_changed: 0
+    ITERATION
+      section-id: 21  #28.3.21
+      disturb: 21
+      observer_changed: 0
+    ITERATION
+      section-id: 22  #28.3.22
+      disturb: 22
+      observer_changed: 0
+    ITERATION
+      section-id: 23  #28.3.23
+      disturb: 23
+      observer_changed: 0
+    ITERATION
+      section-id: 24  #28.3.24
+      disturb: 24
+      observer_changed: 0
+    ITERATION
+      section-id: 25  #28.3.25
+      disturb: 25
+      observer_changed: 0
+    ITERATION
+      section-id: 26  #28.3.26
+      disturb: 26
+      observer_changed: 0
+    ITERATION
+      section-id: 27  #28.3.27
+      disturb: 27
       observer_changed: 0
   TESTCASE
     section-id: 4
@@ -606755,6 +606795,1242 @@ TESTSUITE
     ITERATION
       section-id: 4  #28.5.4
       version: 3
+  TESTCASE
+    section-id: 6
+    section-descr: heliocentric fixed stars: the same after a fixed star at another date and other calls
+    ITERATION
+      section-id: 1  #28.6.1
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 1
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 2  #28.6.2
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 1
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 3  #28.6.3
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 2
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 4  #28.6.4
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 2
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 5  #28.6.5
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 3
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 6  #28.6.6
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 3
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 7  #28.6.7
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 4
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 8  #28.6.8
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 4
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 9  #28.6.9
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 5
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 10  #28.6.10
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 5
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 11  #28.6.11
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 6
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 12  #28.6.12
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 6
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 13  #28.6.13
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 7
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 14  #28.6.14
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 7
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 15  #28.6.15
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 8
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 16  #28.6.16
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 8
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 17  #28.6.17
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 9
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 18  #28.6.18
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 9
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 19  #28.6.19
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 10
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 20  #28.6.20
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 10
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 21  #28.6.21
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 11
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 22  #28.6.22
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 11
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 23  #28.6.23
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 12
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 24  #28.6.24
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 12
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 25  #28.6.25
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 13
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 26  #28.6.26
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 13
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 27  #28.6.27
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 14
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 28  #28.6.28
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 14
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 29  #28.6.29
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 15
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 30  #28.6.30
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 15
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 31  #28.6.31
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 16
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 32  #28.6.32
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 16
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 33  #28.6.33
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 17
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 34  #28.6.34
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 17
+      fn: 0
+      star: 0
+    ITERATION
+      section-id: 35  #28.6.35
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 1
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 36  #28.6.36
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 1
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 37  #28.6.37
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 2
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 38  #28.6.38
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 2
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 39  #28.6.39
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 3
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 40  #28.6.40
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 3
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 41  #28.6.41
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 4
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 42  #28.6.42
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 4
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 43  #28.6.43
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 5
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 44  #28.6.44
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 5
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 45  #28.6.45
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 6
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 46  #28.6.46
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 6
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 47  #28.6.47
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 7
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 48  #28.6.48
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 7
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 49  #28.6.49
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 8
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 50  #28.6.50
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 8
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 51  #28.6.51
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 9
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 52  #28.6.52
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 9
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 53  #28.6.53
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 10
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 54  #28.6.54
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 10
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 55  #28.6.55
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 11
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 56  #28.6.56
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 11
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 57  #28.6.57
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 12
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 58  #28.6.58
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 12
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 59  #28.6.59
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 13
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 60  #28.6.60
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 13
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 61  #28.6.61
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 14
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 62  #28.6.62
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 14
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 63  #28.6.63
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 15
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 64  #28.6.64
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 15
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 65  #28.6.65
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 16
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 66  #28.6.66
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 16
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 67  #28.6.67
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 17
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 68  #28.6.68
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 17
+      fn: 1
+      star: 0
+    ITERATION
+      section-id: 69  #28.6.69
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 1
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 70  #28.6.70
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 1
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 71  #28.6.71
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 2
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 72  #28.6.72
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 2
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 73  #28.6.73
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 3
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 74  #28.6.74
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 3
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 75  #28.6.75
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 4
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 76  #28.6.76
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 4
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 77  #28.6.77
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 5
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 78  #28.6.78
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 5
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 79  #28.6.79
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 6
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 80  #28.6.80
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 6
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 81  #28.6.81
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 7
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 82  #28.6.82
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 7
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 83  #28.6.83
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 8
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 84  #28.6.84
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 8
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 85  #28.6.85
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 9
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 86  #28.6.86
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 9
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 87  #28.6.87
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 10
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 88  #28.6.88
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 10
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 89  #28.6.89
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 11
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 90  #28.6.90
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 11
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 91  #28.6.91
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 12
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 92  #28.6.92
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 12
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 93  #28.6.93
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 13
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 94  #28.6.94
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 13
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 95  #28.6.95
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 14
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 96  #28.6.96
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 14
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 97  #28.6.97
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 15
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 98  #28.6.98
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 15
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 99  #28.6.99
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 16
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 100  #28.6.100
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 16
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 101  #28.6.101
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 17
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 102  #28.6.102
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 17
+      fn: 0
+      star: 1
+    ITERATION
+      section-id: 103  #28.6.103
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 1
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 104  #28.6.104
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 1
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 105  #28.6.105
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 2
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 106  #28.6.106
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 2
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 107  #28.6.107
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 3
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 108  #28.6.108
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 3
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 109  #28.6.109
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 4
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 110  #28.6.110
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 4
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 111  #28.6.111
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 5
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 112  #28.6.112
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 5
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 113  #28.6.113
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 6
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 114  #28.6.114
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 6
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 115  #28.6.115
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 7
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 116  #28.6.116
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 7
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 117  #28.6.117
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 8
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 118  #28.6.118
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 8
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 119  #28.6.119
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 9
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 120  #28.6.120
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 9
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 121  #28.6.121
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 10
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 122  #28.6.122
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 10
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 123  #28.6.123
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 11
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 124  #28.6.124
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 11
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 125  #28.6.125
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 12
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 126  #28.6.126
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 12
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 127  #28.6.127
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 13
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 128  #28.6.128
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 13
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 129  #28.6.129
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 14
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 130  #28.6.130
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 14
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 131  #28.6.131
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 15
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 132  #28.6.132
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 15
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 133  #28.6.133
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 16
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 134  #28.6.134
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 16
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 135  #28.6.135
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 17
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 136  #28.6.136
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 17
+      fn: 1
+      star: 1
+    ITERATION
+      section-id: 137  #28.6.137
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 1
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 138  #28.6.138
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 1
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 139  #28.6.139
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 2
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 140  #28.6.140
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 2
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 141  #28.6.141
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 3
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 142  #28.6.142
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 3
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 143  #28.6.143
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 4
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 144  #28.6.144
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 4
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 145  #28.6.145
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 5
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 146  #28.6.146
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 5
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 147  #28.6.147
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 6
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 148  #28.6.148
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 6
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 149  #28.6.149
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 7
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 150  #28.6.150
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 7
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 151  #28.6.151
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 8
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 152  #28.6.152
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 8
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 153  #28.6.153
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 9
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 154  #28.6.154
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 9
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 155  #28.6.155
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 10
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 156  #28.6.156
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 10
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 157  #28.6.157
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 11
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 158  #28.6.158
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 11
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 159  #28.6.159
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 12
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 160  #28.6.160
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 12
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 161  #28.6.161
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 13
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 162  #28.6.162
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 13
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 163  #28.6.163
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 14
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 164  #28.6.164
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 14
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 165  #28.6.165
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 15
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 166  #28.6.166
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 15
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 167  #28.6.167
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 16
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 168  #28.6.168
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 16
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 169  #28.6.169
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 17
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 170  #28.6.170
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 17
+      fn: 0
+      star: 2
+    ITERATION
+      section-id: 171  #28.6.171
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 1
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 172  #28.6.172
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 1
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 173  #28.6.173
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 2
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 174  #28.6.174
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 2
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 175  #28.6.175
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 3
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 176  #28.6.176
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 3
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 177  #28.6.177
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 4
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 178  #28.6.178
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 4
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 179  #28.6.179
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 5
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 180  #28.6.180
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 5
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 181  #28.6.181
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 6
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 182  #28.6.182
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 6
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 183  #28.6.183
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 7
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 184  #28.6.184
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 7
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 185  #28.6.185
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 8
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 186  #28.6.186
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 8
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 187  #28.6.187
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 9
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 188  #28.6.188
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 9
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 189  #28.6.189
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 10
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 190  #28.6.190
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 10
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 191  #28.6.191
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 11
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 192  #28.6.192
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 11
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 193  #28.6.193
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 12
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 194  #28.6.194
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 12
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 195  #28.6.195
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 13
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 196  #28.6.196
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 13
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 197  #28.6.197
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 14
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 198  #28.6.198
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 14
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 199  #28.6.199
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 15
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 200  #28.6.200
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 15
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 201  #28.6.201
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 16
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 202  #28.6.202
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 16
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 203  #28.6.203
+      jd: 2378500.50000000000000000000 # 5.1.1800 00:00:00
+      disturb: 17
+      fn: 1
+      star: 2
+    ITERATION
+      section-id: 204  #28.6.204
+      jd: 2460000.50000000000000000000 # 25.2.2023 00:00:00
+      disturb: 17
+      fn: 1
+      star: 2
+  TESTCASE
+    section-id: 7
+    section-descr: a tidal acceleration set by the application stays after swe_set_ephe_path( ), swe_set_jpl_file( )
+    ITERATION
+      section-id: 1  #28.7.1
+      idx: 0
+    ITERATION
+      section-id: 2  #28.7.2
+      idx: 1
 TESTSUITE
   section-id: 29
   section-descr: Speeds of topocentric, sidereal and planetocentric positions
@@ -633458,6 +634734,33 @@ TESTSUITE
       section-id: 3  #50.2.3
       idx: 2
       nval: 3600
+  TESTCASE
+    section-id: 3
+    section-descr: a setting made by the first call of a new thread is kept
+    ITERATION
+      section-id: 1  #50.3.1
+      idx: 0
+    ITERATION
+      section-id: 2  #50.3.2
+      idx: 1
+    ITERATION
+      section-id: 3  #50.3.3
+      idx: 2
+  TESTCASE
+    section-id: 4
+    section-descr: a fixed-star function as the first call of a new thread finds the star file
+    ITERATION
+      section-id: 1  #50.4.1
+      idx: 0
+    ITERATION
+      section-id: 2  #50.4.2
+      idx: 1
+    ITERATION
+      section-id: 3  #50.4.3
+      idx: 2
+    ITERATION
+      section-id: 4  #50.4.4
+      idx: 3
 TESTSUITE
   section-id: 51
   section-descr: Missing files and invalid star names
@@ -633540,3 +634843,698 @@ TESTSUITE
       section-id: 5  #52.1.5
       idx: 4
       deltat_s: 80.00000000000000000000
+TESTSUITE
+  section-id: 53
+  section-descr: State outside swe_calc( ): threads and independence from earlier calls
+  TESTCASE
+    section-id: 1
+    section-descr: the same work in 4 or 16 parallel threads equals one thread
+    ITERATION
+      section-id: 1  #53.1.1
+      idx: 0
+      nval: 112 # 'p'
+    ITERATION
+      section-id: 2  #53.1.2
+      idx: 1
+      nval: 112 # 'p'
+  TESTCASE
+    section-id: 2
+    section-descr: own dates, places and lapse rate per thread: no leak between threads
+    ITERATION
+      section-id: 1  #53.2.1
+      idx: 0
+      nval: 112 # 'p'
+    ITERATION
+      section-id: 2  #53.2.2
+      idx: 1
+      nval: 112 # 'p'
+  TESTCASE
+    section-id: 3
+    section-descr: which results depend on an earlier call
+    ITERATION
+      section-id: 1  #53.3.1
+      target: 0
+      disturb: 0
+      depends_on_earlier_call: 0
+      n0: 28
+      out0[0]: 258.00000000000000000000
+      out0[1]: 125.04068517530861015530
+      out0[2]: 0.00000000000000000000
+      out0[3]: 0.00256955528979999027
+      out0[4]: -0.05295180782545526321
+      out0[5]: 0.00000000000000000000
+      out0[6]: 0.00000000000000000000
+      out0[7]: 258.00000000000000000000
+      out0[8]: 263.46425047907285943438
+      out0[9]: 3.41972316103690499034
+      out0[10]: 0.00271062513172254599
+      out0[11]: 0.11132772932877589567
+      out0[12]: -0.01102700555132916233
+      out0[13]: 0.00000000000000000000
+      out0[14]: 258.00000000000000000000
+      out0[15]: 259.16394859982119669439
+      out0[16]: 3.68507006655376434523
+      out0[17]: 0.00271708965891591858
+      out0[18]: -0.01590687758930081283
+      out0[19]: 0.00315862639755338463
+      out0[20]: -0.00000010817809581976
+      out0[21]: 258.00000000000000000000
+      out0[22]: 91.89340131348356521812
+      out0[23]: -2.77754547646359961632
+      out0[24]: 0.00238805895061703927
+      out0[25]: 0.55907198766556209790
+      out0[26]: 0.04262940153332230725
+      out0[27]: 0.00000053229951151297
+    ITERATION
+      section-id: 2  #53.3.2
+      target: 1
+      disturb: 0
+      depends_on_earlier_call: 0
+      n0: 14
+      out0[0]: 257.00000000000000000000
+      out0[1]: 327.96272947924870777570
+      out0[2]: -1.06779458458346176997
+      out0[3]: 1.84968383440221417757
+      out0[4]: 0.77567360557034981117
+      out0[5]: 0.01247244678493447667
+      out0[6]: 0.00542262090513215191
+      out0[7]: 257.00000000000000000000
+      out0[8]: 223.31487025564297255187
+      out0[9]: 5.17087190954853781477
+      out0[10]: 0.00268997545282376226
+      out0[11]: 12.02143394925027131137
+      out0[12]: -0.17787495316821214097
+      out0[13]: 0.00001858134322292659
+    ITERATION
+      section-id: 3  #53.3.3
+      target: 2
+      disturb: 0
+      depends_on_earlier_call: 0
+      n0: 4
+      out0[0]: 0.00000000000000000000
+      out0[1]: 2452002.69433738663792610168
+      out0[2]: 0.00000000000000000000
+      out0[3]: 0.00000000000000000000
+    ITERATION
+      section-id: 4  #53.3.4
+      target: 3
+      disturb: 0
+      depends_on_earlier_call: 0
+      n0: 6
+      out0[0]: 2.00000000000000000000
+      out0[1]: 30.89579317487918430629
+      out0[2]: 0.92905130456204942924
+      out0[3]: 44.62801018131909103204
+      out0[4]: 0.00000589520713769307
+      out0[5]: 13.71084671912685237771
+    ITERATION
+      section-id: 5  #53.3.5
+      target: 4
+      disturb: 0
+      depends_on_earlier_call: 0
+      n0: 6
+      out0[0]: 2.00000000000000000000
+      out0[1]: 58.92390307113814174045
+      out0[2]: 0.75808803009003500328
+      out0[3]: 38.84942708177057113517
+      out0[4]: 0.00407502365824189642
+      out0[5]: -4.06612662919536127504
+    ITERATION
+      section-id: 6  #53.3.6
+      target: 5
+      disturb: 0
+      depends_on_earlier_call: 0
+      n0: 25
+      out0[0]: 0.00000000000000000000
+      out0[1]: 36.80822449604150392588
+      out0[2]: 621.59347353665452828864
+      out0[3]: 76.47038440299532169320
+      out0[4]: 374.62252029228892524770
+      out0[5]: 93.94257753721981885064
+      out0[6]: 326.13921652770210357630
+      out0[7]: 107.53887794453635251557
+      out0[8]: 336.85466706631888200718
+      out0[9]: 123.76809057784738854480
+      out0[10]: 401.91817693110613163299
+      out0[11]: 153.69034713895808863526
+      out0[12]: 595.47718462420641571953
+      out0[13]: 216.80822449604150392588
+      out0[14]: 621.59347353665452828864
+      out0[15]: 247.22581993620923412891
+      out0[16]: 423.53178648798865424396
+      out0[17]: 268.62403969520653390646
+      out0[18]: 333.81763233332310392143
+      out0[19]: 287.53887794453635251557
+      out0[20]: 336.85466706631888200718
+      out0[21]: 311.79672970961706823800
+      out0[22]: 449.60456928244548180373
+      out0[23]: 351.92461449162863118545
+      out0[24]: 688.11230439760220178869
+    ITERATION
+      section-id: 7  #53.3.7
+      target: 6
+      disturb: 0
+      depends_on_earlier_call: 0
+      n0: 2
+      out0[0]: 0.00000000000000000000
+      out0[1]: 0.96999999999999997335
+    ITERATION
+      section-id: 8  #53.3.8
+      target: 7
+      disturb: 0
+      depends_on_earlier_call: 0
+      n0: 2
+      out0[0]: 0.00000000000000000000
+      out0[1]: 2451545.79742026468738913536
+    ITERATION
+      section-id: 9  #53.3.9
+      target: 8
+      disturb: 0
+      depends_on_earlier_call: 0
+      n0: 22
+      out0[0]: 16260.00000000000000000000
+      out0[1]: 2451564.69688264792785048485
+      out0[2]: 0.00000000000000000000
+      out0[3]: 2451564.62624615663662552834
+      out0[4]: 2451564.76750047644600272179
+      out0[5]: 2451564.67012713616713881493
+      out0[6]: 2451564.72362526366487145424
+      out0[7]: 2451564.58637979673221707344
+      out0[8]: 0.00000000000000000000
+      out0[9]: 0.00000000000000000000
+      out0[10]: 2451564.79776723915711045265
+      out0[11]: 1.32487299463793739562
+      out0[12]: 2.30582598297758689654
+      out0[13]: 0.00000000000000000000
+      out0[14]: 0.00000000000000000000
+      out0[15]: 94.34808788110797195259
+      out0[16]: 22.35360322988764636420
+      out0[17]: 22.39099145628850351386
+      out0[18]: 0.29952768854630562601
+      out0[19]: 1.32487299463793739562
+      out0[20]: 124.00000000000000000000
+      out0[21]: 48.00000000000000000000
+    ITERATION
+      section-id: 10  #53.3.10
+      target: 9
+      disturb: 0
+      depends_on_earlier_call: 0
+      n0: 3
+      out0[0]: 72.18937031670407122874
+      out0[1]: -0.56832139088328348375
+      out0[2]: -0.00696022039624888400
+    ITERATION
+      section-id: 11  #53.3.11
+      target: 0
+      disturb: 1
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 12  #53.3.12
+      target: 1
+      disturb: 1
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 13  #53.3.13
+      target: 2
+      disturb: 1
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 14  #53.3.14
+      target: 3
+      disturb: 1
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 15  #53.3.15
+      target: 4
+      disturb: 1
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 16  #53.3.16
+      target: 5
+      disturb: 1
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 17  #53.3.17
+      target: 6
+      disturb: 1
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 18  #53.3.18
+      target: 7
+      disturb: 1
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 19  #53.3.19
+      target: 8
+      disturb: 1
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 20  #53.3.20
+      target: 9
+      disturb: 1
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 21  #53.3.21
+      target: 0
+      disturb: 2
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 22  #53.3.22
+      target: 1
+      disturb: 2
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 23  #53.3.23
+      target: 2
+      disturb: 2
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 24  #53.3.24
+      target: 3
+      disturb: 2
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 25  #53.3.25
+      target: 4
+      disturb: 2
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 26  #53.3.26
+      target: 5
+      disturb: 2
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 27  #53.3.27
+      target: 6
+      disturb: 2
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 28  #53.3.28
+      target: 7
+      disturb: 2
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 29  #53.3.29
+      target: 8
+      disturb: 2
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 30  #53.3.30
+      target: 9
+      disturb: 2
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 31  #53.3.31
+      target: 0
+      disturb: 3
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 32  #53.3.32
+      target: 1
+      disturb: 3
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 33  #53.3.33
+      target: 2
+      disturb: 3
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 34  #53.3.34
+      target: 3
+      disturb: 3
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 35  #53.3.35
+      target: 4
+      disturb: 3
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 36  #53.3.36
+      target: 5
+      disturb: 3
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 37  #53.3.37
+      target: 6
+      disturb: 3
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 38  #53.3.38
+      target: 7
+      disturb: 3
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 39  #53.3.39
+      target: 8
+      disturb: 3
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 40  #53.3.40
+      target: 9
+      disturb: 3
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 41  #53.3.41
+      target: 0
+      disturb: 4
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 42  #53.3.42
+      target: 1
+      disturb: 4
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 43  #53.3.43
+      target: 2
+      disturb: 4
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 44  #53.3.44
+      target: 3
+      disturb: 4
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 45  #53.3.45
+      target: 4
+      disturb: 4
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 46  #53.3.46
+      target: 5
+      disturb: 4
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 47  #53.3.47
+      target: 6
+      disturb: 4
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 48  #53.3.48
+      target: 7
+      disturb: 4
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 49  #53.3.49
+      target: 8
+      disturb: 4
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 50  #53.3.50
+      target: 9
+      disturb: 4
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 51  #53.3.51
+      target: 0
+      disturb: 5
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 52  #53.3.52
+      target: 1
+      disturb: 5
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 53  #53.3.53
+      target: 2
+      disturb: 5
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 54  #53.3.54
+      target: 3
+      disturb: 5
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 55  #53.3.55
+      target: 4
+      disturb: 5
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 56  #53.3.56
+      target: 5
+      disturb: 5
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 57  #53.3.57
+      target: 6
+      disturb: 5
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 58  #53.3.58
+      target: 7
+      disturb: 5
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 59  #53.3.59
+      target: 8
+      disturb: 5
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 60  #53.3.60
+      target: 9
+      disturb: 5
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 61  #53.3.61
+      target: 0
+      disturb: 6
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 62  #53.3.62
+      target: 1
+      disturb: 6
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 63  #53.3.63
+      target: 2
+      disturb: 6
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 64  #53.3.64
+      target: 3
+      disturb: 6
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 65  #53.3.65
+      target: 4
+      disturb: 6
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 66  #53.3.66
+      target: 5
+      disturb: 6
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 67  #53.3.67
+      target: 6
+      disturb: 6
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 68  #53.3.68
+      target: 7
+      disturb: 6
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 69  #53.3.69
+      target: 8
+      disturb: 6
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 70  #53.3.70
+      target: 9
+      disturb: 6
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 71  #53.3.71
+      target: 0
+      disturb: 7
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 72  #53.3.72
+      target: 1
+      disturb: 7
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 73  #53.3.73
+      target: 2
+      disturb: 7
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 74  #53.3.74
+      target: 3
+      disturb: 7
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 75  #53.3.75
+      target: 4
+      disturb: 7
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 76  #53.3.76
+      target: 5
+      disturb: 7
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 77  #53.3.77
+      target: 6
+      disturb: 7
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 78  #53.3.78
+      target: 7
+      disturb: 7
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 79  #53.3.79
+      target: 8
+      disturb: 7
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 80  #53.3.80
+      target: 9
+      disturb: 7
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 81  #53.3.81
+      target: 0
+      disturb: 8
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 82  #53.3.82
+      target: 1
+      disturb: 8
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 83  #53.3.83
+      target: 2
+      disturb: 8
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 84  #53.3.84
+      target: 3
+      disturb: 8
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 85  #53.3.85
+      target: 4
+      disturb: 8
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 86  #53.3.86
+      target: 5
+      disturb: 8
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 87  #53.3.87
+      target: 6
+      disturb: 8
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 88  #53.3.88
+      target: 7
+      disturb: 8
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 89  #53.3.89
+      target: 8
+      disturb: 8
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 90  #53.3.90
+      target: 9
+      disturb: 8
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 91  #53.3.91
+      target: 0
+      disturb: 9
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 92  #53.3.92
+      target: 1
+      disturb: 9
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 93  #53.3.93
+      target: 2
+      disturb: 9
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 94  #53.3.94
+      target: 3
+      disturb: 9
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 95  #53.3.95
+      target: 4
+      disturb: 9
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 96  #53.3.96
+      target: 5
+      disturb: 9
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 97  #53.3.97
+      target: 6
+      disturb: 9
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 98  #53.3.98
+      target: 7
+      disturb: 9
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 99  #53.3.99
+      target: 8
+      disturb: 9
+      depends_on_earlier_call: 0
+    ITERATION
+      section-id: 100  #53.3.100
+      target: 9
+      disturb: 9
+      depends_on_earlier_call: 0
+TESTSUITE
+  section-id: 54
+  section-descr: Context API: all functions swe_ctx_X( ), independent contexts
+  TESTCASE
+    section-id: 1
+    section-descr: a new context with settings k equals the default state of a new thread with settings k, also after swe_ctx_close( )
+    ITERATION
+      section-id: 1  #54.1.1
+      settings: 0
+      nval: 3187
+      nerr: 4
+    ITERATION
+      section-id: 2  #54.1.2
+      settings: 1
+      nval: 3187
+      nerr: 3
+    ITERATION
+      section-id: 3  #54.1.3
+      settings: 2
+      nval: 3187
+      nerr: 2
+    ITERATION
+      section-id: 4  #54.1.4
+      settings: 3
+      nval: 3187
+      nerr: 2
+  TESTCASE
+    section-id: 2
+    section-descr: one thread uses its default state and 4 contexts in turn, call by call
+    ITERATION
+      section-id: 1  #54.2.1
+  TESTCASE
+    section-id: 3
+    section-descr: 4 or 16 parallel threads with a context each equal one thread
+    ITERATION
+      section-id: 1  #54.3.1
+      idx: 0
+    ITERATION
+      section-id: 2  #54.3.2
+      idx: 1
+  TESTCASE
+    section-id: 4
+    section-descr: swe_ctx_free( ) frees all memory of a context, swe_ctx_free(NULL) does nothing
+    ITERATION
+      section-id: 1  #54.4.1

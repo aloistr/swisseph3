@@ -2134,6 +2134,8 @@ TESTSUITE
     # 7 user Delta T, 8 JPL file, 9 nodes/apsides, 10 orbital elements, 11 global eclipse search,
     # 12 rising at another place, 13 local eclipse at another place, 14 lunar eclipse how at another place,
     # 15 swe_azalt at another place, 16 Gauquelin sector (rising) at another place, 17 topocentric at another place
+    # 18 - 27 (only 28.3, 13-dec-2026): sol_eclipse_how, sol_eclipse_where, lun_occult_where, lun_occult_when_loc,
+    # lun_eclipse_when_loc, lun_eclipse_when, rise_trans_true_hor, vis_limit_mag, heliacal_pheno_ut, heliacal_ut
     TESTCASE
       section-id:1
       section-descr: geocentric, sidereal, heliocentric
@@ -2153,7 +2155,7 @@ TESTSUITE
       section-id:3
       section-descr: observer changed by
       ITERATION
-        disturb: 1-17
+        disturb: 1-27
     TESTCASE
       section-id:4
       section-descr: SE_SIDBIT_PREC_ORIG afterwards
@@ -2164,6 +2166,19 @@ TESTSUITE
       section-descr: swe_set_astro_models() of SE1.80, SE1.70, SE2.00, SE2.06 and back
       ITERATION
         version: 0-3
+    TESTCASE
+      section-id:6
+      section-descr: heliocentric fixed stars (Rigil Kentaurus, Sirius, Spica; swe_fixstar2, swe_fixstar)
+      ITERATION
+        jd: 2378500.5,2460000.5
+        star: 0-2
+        fn: 0-1
+        disturb: 1-17
+    TESTCASE
+      section-id:7
+      section-descr: tidal acceleration of the application kept by swe_set_ephe_path(), swe_set_jpl_file()
+      ITERATION
+        idx: 0-1
 
   TESTSUITE
     section-id:29
@@ -2817,6 +2832,16 @@ TESTSUITE
       section-descr: own settings per thread (sidereal mode, observer), no leak between threads
       ITERATION
         idx: 0-2
+    TESTCASE
+      section-id:3
+      section-descr: a setting made by the first call of a new thread is kept (tid_acc, delta_t_userdef, interpolate_nut)
+      ITERATION
+        idx: 0-2
+    TESTCASE
+      section-id:4
+      section-descr: a fixed-star function as the first call of a new thread finds the star file (fixstar2, fixstar, fixstar2_mag, fixstar_mag)
+      ITERATION
+        idx: 0-3
   TESTSUITE
     section-id:51
     section-descr: Missing files and invalid star names (added 2026-11-28)
@@ -2848,3 +2873,53 @@ TESTSUITE
       section-descr: file read whatever the first call is (path set, swe_calc, swe_calc_ut, swe_deltat, swe_houses 1700)
       ITERATION
         idx: 0-4
+  TESTSUITE
+    section-id:53
+    section-descr: State outside swe_calc, threads and independence from earlier calls (added 2026-12-11)
+    TESTCASE
+      section-id:1
+      section-descr: the same work in 4 or 16 parallel threads equals one thread
+      ITERATION
+        idx: 0-1
+    TESTCASE
+      section-id:2
+      section-descr: own dates, places and lapse rate per thread, no leak between threads
+      ITERATION
+        idx: 0-1
+    TESTCASE
+      section-id:3
+      section-descr: which results depend on an earlier call (1 = depends)
+      # targets: 0 mean node, mean apogee, interpolated apogee and perigee (swemmoon.c), 1 JPL Mars/Moon, 2 heliacal Venus,
+      # 3 pheno Eros, 4 pheno Venus, 5 Sunshine houses, 6 star magnitude,
+      # 7 sunrise with dip (horhgt -100, lapse rate), 8 local lunar eclipse, 9 swe_azalt at the horizon;
+      # disturbances: 0 none, 1 mean apogee and interpolated perigee in 1858, 2 JPL Mars, 3 heliacal Mercury elsewhere,
+      # 4 Eros other date + Chiron, 5 local solar eclipse elsewhere, 6 Sunshine houses elsewhere,
+      # 7 Aldebaran magnitude, 8 lapse rate set and reset, 9 moonrise elsewhere
+      ITERATION
+        target: 0-9
+        disturb: 0-9
+  TESTSUITE
+    section-id:54
+    section-descr: Context API, all functions swe_ctx_X, independent contexts (added 2026-12-11)
+    TESTCASE
+      section-id:1
+      section-descr: a new context with settings k equals the default state of a new thread with settings k, also after swe_ctx_close
+      # settings: 0 none, 1 observer + Lahiri + lapse rate, 2 JPL file + tidal acceleration + Delta T by the user,
+      # 3 ephemeris path + user ayanamsa + interpolated nutation + true positions + models of SE 2.06
+      ITERATION
+        settings: 0-3
+    TESTCASE
+      section-id:2
+      section-descr: one thread uses its default state and 4 contexts in turn, call by call, each equals its settings alone
+      ITERATION
+        idx: 0
+    TESTCASE
+      section-id:3
+      section-descr: 4 or 16 parallel threads with a context each equal one thread
+      ITERATION
+        idx: 0-1
+    TESTCASE
+      section-id:4
+      section-descr: swe_ctx_free frees all memory of a context, swe_ctx_free of NULL does nothing
+      ITERATION
+        idx: 0

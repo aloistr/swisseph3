@@ -14,7 +14,7 @@ contains
 		swedecl.txt for the 32-bit DLL, swedecl64.txt (PtrSafe) for the 64-bit DLL
 	build.sh	the script that built the DLLs and programs
 
-Version 3.00.01, built from the sources of this repository.
+Version 3.01.00, built from the sources of this repository.
 
 ### Using the DLLs
 

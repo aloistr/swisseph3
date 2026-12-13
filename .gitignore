@@ -6,6 +6,7 @@
 /swetest
 /swemini
 /swevents
+/swectx
 # setest build output and files written by its self-tests
 setest/setest
 setest/setestx

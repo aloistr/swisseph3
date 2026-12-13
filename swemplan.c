@@ -74,7 +74,7 @@
 
 static int check_t_terms(double t, char *sinp, double *doutp);
 
-static int read_elements_file(int32 ipl, double tjd, 
+static int read_elements_file(struct swe_data *swed, int32 ipl, double tjd, 
   double *tjd0, double *tequ, 
   double *mano, double *sema, double *ecce, 
   double *parg, double *node, double *incl,
@@ -99,9 +99,9 @@ static const char *plan_fict_nam[SE_NFICT_ELEM] =
    "Leverrier", "Adams",
    "Lowell", "Pickering",};
 
-char *swi_get_fict_name(int32 ipl, char *snam) 
+char *swi_get_fict_name(struct swe_data *swed, int32 ipl, char *snam) 
 {
-  if (read_elements_file(ipl, 0, NULL, NULL, 
+  if (read_elements_file(swed, ipl, 0, NULL, NULL, 
        NULL, NULL, NULL, NULL, NULL, NULL, 
        snam, NULL, NULL) == ERR)
     strcpy(snam, "name not found");
@@ -158,7 +158,7 @@ static const double plan_oscu_elem[SE_NFICT_ELEM][8] = {
  * ipli 	body number in planetary data structure
  * iflag	flags
  */
-int swi_osc_el_plan(double tjd, double *xp, int ipl, int ipli, double *xearth, double *xsun, char *serr)
+int swi_osc_el_plan(struct swe_data *swed, double tjd, double *xp, int ipl, int ipli, double *xearth, double *xsun, char *serr)
 {
   double pqr[9], x[6];
   double eps, K, fac, rho, cose, sine;
@@ -166,14 +166,14 @@ int swi_osc_el_plan(double tjd, double *xp, int ipl, int ipli, double *xearth, d
   double tjd0, tequ, mano, sema, ecce, parg, node, incl, dmot;
   double cosnode, sinnode, cosincl, sinincl, cosparg, sinparg;
   double M, E;
-  struct plan_data *pedp = &swed.pldat[SEI_EARTH];
-  struct plan_data *pdp = &swed.pldat[ipli];
+  struct plan_data *pedp = &swed->pldat[SEI_EARTH];
+  struct plan_data *pdp = &swed->pldat[ipli];
   int32 fict_ifl = 0;
   int i;
   /* orbital elements, either from file or, if file not found,
    * from above built-in set  
    */
-  if (read_elements_file(ipl, tjd, &tjd0, &tequ, 
+  if (read_elements_file(swed, ipl, tjd, &tjd0, &tequ, 
        &mano, &sema, &ecce, &parg, &node, &incl, 
        NULL, &fict_ifl, serr) == ERR)
     return ERR;
@@ -246,13 +246,13 @@ int swi_osc_el_plan(double tjd, double *xp, int ipl, int ipli, double *xearth, d
   xp[4] = pqr[3] * x[3] + pqr[4] * x[4];
   xp[5] = pqr[6] * x[3] + pqr[7] * x[4];
   /* transformation to equator */
-  eps = swi_epsiln(tequ, 0);
+  eps = swi_epsiln(swed, tequ, 0);
   swi_coortrf(xp, xp, -eps);
   swi_coortrf(xp+3, xp+3, -eps);
   /* precess to J2000 */
   if (tequ != J2000) {
-    swi_precess(xp, tequ, 0, J_TO_J2000);
-    swi_precess(xp+3, tequ, 0, J_TO_J2000);
+    swi_precess(swed, xp, tequ, 0, J_TO_J2000);
+    swi_precess(swed, xp+3, tequ, 0, J_TO_J2000);
   }
   /* to solar system barycentre */
   if (fict_ifl & FICT_GEO) {
@@ -272,7 +272,7 @@ int swi_osc_el_plan(double tjd, double *xp, int ipl, int ipli, double *xearth, d
 }
 
 /* note: input parameter tjd is required for T terms in elements */
-static int read_elements_file(int32 ipl, double tjd, 
+static int read_elements_file(struct swe_data *swed, int32 ipl, double tjd, 
   double *tjd0, double *tequ, 
   double *mano, double *sema, double *ecce, 
   double *parg, double *node, double *incl,
@@ -285,7 +285,7 @@ static int read_elements_file(int32 ipl, double tjd,
   AS_BOOL elem_found = FALSE;
   double tt = 0;
   /* -1, because file information is not saved, file is always closed */
-  if ((fp = swi_fopen(-1, SE_FICTFILE, swed.ephepath, serr)) == NULL) {
+  if ((fp = swi_fopen(swed, -1, SE_FICTFILE, swed->ephepath, serr)) == NULL) {
     /* file does not exist, use built-in bodies */
     if (ipl >= SE_NFICT_ELEM) {
       if (serr != NULL)

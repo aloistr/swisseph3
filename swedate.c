@@ -270,7 +270,7 @@ void CALL_CONV swe_utc_time_zone(
 /* Leap seconds were inserted at the end of the following days:*/
 #define NLEAP_SECONDS 27 // ignoring end mark '0'
 #define NLEAP_SECONDS_SPACE 100
-static TLS int leap_seconds[NLEAP_SECONDS_SPACE] = {
+static const int leap_seconds[NLEAP_SECONDS_SPACE] = {
 19720630,
 19721231,
 19731231,
@@ -321,7 +321,7 @@ static TLS int leap_seconds[NLEAP_SECONDS_SPACE] = {
  *   taken as complete, no more leap seconds are expected (decided
  *   27-nov-2026; until then swe_jdet_to_utc() switched to UT1 there).
 */
-int32 CALL_CONV swe_utc_to_jd(int32 iyear, int32 imonth, int32 iday, int32 ihour, int32 imin, double dsec, int32 gregflag, double *dret, char *serr)
+int32 CALL_CONV swe_ctx_utc_to_jd(struct swe_data *swed, int32 iyear, int32 imonth, int32 iday, int32 ihour, int32 imin, double dsec, int32 gregflag, double *dret, char *serr)
 {
   double tjd_ut1, tjd_et, tjd_et_1972, dhour, d;
   int iyear2, imonth2, iday2;
@@ -350,7 +350,7 @@ int32 CALL_CONV swe_utc_to_jd(int32 iyear, int32 imonth, int32 iday, int32 ihour
    */
   if (tjd_ut1 < J1972) {
     dret[1] = swe_julday(iyear, imonth, iday, dhour, gregflag);
-    dret[0] = dret[1] + swe_deltat_ex(dret[1], -1, NULL);
+    dret[0] = dret[1] + swe_ctx_deltat_ex(swed, dret[1], -1, NULL);
     return OK;
   }
   /* 
@@ -398,13 +398,19 @@ int32 CALL_CONV swe_utc_to_jd(int32 iyear, int32 imonth, int32 iday, int32 ihour
   /* ET (TT) */
   tjd_et_1972 = J1972 + (32.184 + NLEAP_INIT) / 86400.0;
   tjd_et = tjd_et_1972 + d + ((double) (nleap - NLEAP_INIT)) / 86400.0;
-  d = swe_deltat_ex(tjd_et, -1, NULL);
-  tjd_ut1 = tjd_et - swe_deltat_ex(tjd_et - d, -1, NULL);
-  tjd_ut1 = tjd_et - swe_deltat_ex(tjd_ut1, -1, NULL);
+  d = swe_ctx_deltat_ex(swed, tjd_et, -1, NULL);
+  tjd_ut1 = tjd_et - swe_ctx_deltat_ex(swed, tjd_et - d, -1, NULL);
+  tjd_ut1 = tjd_et - swe_ctx_deltat_ex(swed, tjd_ut1, -1, NULL);
   dret[0] = tjd_et;
   dret[1] = tjd_ut1;
   return OK;
 }
+
+int32 CALL_CONV swe_utc_to_jd(int32 iyear, int32 imonth, int32 iday, int32 ihour, int32 imin, double dsec, int32 gregflag, double *dret, char *serr)
+{
+  return swe_ctx_utc_to_jd(&swed, iyear, imonth, iday, ihour, imin, dsec, gregflag, dret, serr);
+}
+
 
 /*
  * Input:  tjd_et   Julian day number, terrestrial time (ephemeris time).
@@ -419,7 +425,7 @@ int32 CALL_CONV swe_utc_to_jd(int32 iyear, int32 imonth, int32 iday, int32 ihour
  *   swe_utc_to_jd() (until 27-nov-2026 the output was UT1 there if
  *   delta_t - nleap - 32.184 >= 1 s, and the round trip failed).
  */
-void CALL_CONV swe_jdet_to_utc(double tjd_et, int32 gregflag, int32 *iyear, int32 *imonth, int32 *iday, int32 *ihour, int32 *imin, double *dsec) 
+void CALL_CONV swe_ctx_jdet_to_utc(struct swe_data *swed, double tjd_et, int32 gregflag, int32 *iyear, int32 *imonth, int32 *iday, int32 *ihour, int32 *imin, double *dsec) 
 {
   int i;
   int second_60 = 0;
@@ -429,9 +435,9 @@ void CALL_CONV swe_jdet_to_utc(double tjd_et, int32 gregflag, int32 *iyear, int3
    * if tjd_et is before 1 jan 1972 UTC, return UT1
    */
   tjd_et_1972 = J1972 + (32.184 + NLEAP_INIT) / 86400.0; 
-  d = swe_deltat_ex(tjd_et, -1, NULL);
-  tjd_ut = tjd_et - swe_deltat_ex(tjd_et - d, -1, NULL);
-  tjd_ut = tjd_et - swe_deltat_ex(tjd_ut, -1, NULL);
+  d = swe_ctx_deltat_ex(swed, tjd_et, -1, NULL);
+  tjd_ut = tjd_et - swe_ctx_deltat_ex(swed, tjd_et - d, -1, NULL);
+  tjd_ut = tjd_et - swe_ctx_deltat_ex(swed, tjd_ut, -1, NULL);
   if (tjd_et < tjd_et_1972) {
     swe_revjul(tjd_ut, gregflag, iyear, imonth, iday, &d);
     *ihour = (int32) d;
@@ -462,7 +468,7 @@ void CALL_CONV swe_jdet_to_utc(double tjd_et, int32 gregflag, int32 *iyear, int3
     iday2 = i % 100;
     tjd = swe_julday(iyear2, imonth2, iday2, 0, SE_GREG_CAL);
     swe_revjul(tjd+1, SE_GREG_CAL, &iyear2, &imonth2, &iday2, &d);
-    swe_utc_to_jd(iyear2,imonth2,iday2, 0, 0, 0, SE_GREG_CAL, dret, NULL);
+    swe_ctx_utc_to_jd(swed, iyear2,imonth2,iday2, 0, 0, 0, SE_GREG_CAL, dret, NULL);
     d = tjd_et - dret[0];
     if (d >= 0) {
       nleap++;
@@ -486,6 +492,12 @@ void CALL_CONV swe_jdet_to_utc(double tjd_et, int32 gregflag, int32 *iyear, int3
   }
 }
 
+void CALL_CONV swe_jdet_to_utc(double tjd_et, int32 gregflag, int32 *iyear, int32 *imonth, int32 *iday, int32 *ihour, int32 *imin, double *dsec)
+{
+  swe_ctx_jdet_to_utc(&swed, tjd_et, gregflag, iyear, imonth, iday, ihour, imin, dsec);
+}
+
+
 /*
  * Input:  tjd_ut   Julian day number, universal time (UT1).
  *         gregfalg Calendar flag
@@ -498,9 +510,15 @@ void CALL_CONV swe_jdet_to_utc(double tjd_et, int32 gregflag, int32 *iyear, int3
  * - After the last leap second of the table, UTC = TAI - 37 s, as in
  *   swe_utc_to_jd() and swe_jdet_to_utc().
  */
-void CALL_CONV swe_jdut1_to_utc(double tjd_ut, int32 gregflag, int32 *iyear, int32 *imonth, int32 *iday, int32 *ihour, int32 *imin, double *dsec) 
+void CALL_CONV swe_ctx_jdut1_to_utc(struct swe_data *swed, double tjd_ut, int32 gregflag, int32 *iyear, int32 *imonth, int32 *iday, int32 *ihour, int32 *imin, double *dsec) 
 {
-  double tjd_et = tjd_ut + swe_deltat_ex(tjd_ut, -1, NULL);
-  swe_jdet_to_utc(tjd_et, gregflag, iyear, imonth, iday, ihour, imin, dsec);
+  double tjd_et = tjd_ut + swe_ctx_deltat_ex(swed, tjd_ut, -1, NULL);
+  swe_ctx_jdet_to_utc(swed, tjd_et, gregflag, iyear, imonth, iday, ihour, imin, dsec);
 }
+
+void CALL_CONV swe_jdut1_to_utc(double tjd_ut, int32 gregflag, int32 *iyear, int32 *imonth, int32 *iday, int32 *ihour, int32 *imin, double *dsec)
+{
+  swe_ctx_jdut1_to_utc(&swed, tjd_ut, gregflag, iyear, imonth, iday, ihour, imin, dsec);
+}
+
 

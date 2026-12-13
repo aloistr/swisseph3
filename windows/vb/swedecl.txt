@@ -4,11 +4,13 @@
 '
 ' type Long of original version changed to Int32 on 2-jul-17
 ' new functions for release 2.09.02 added 17-aug-2020
+' 13-dec-2026: declarations checked against swephexp.h and corrected, missing ones
+' added; context functions swe_ctx_X for release 3.01.00 added at the end
 '
 ' The DLL file must exist in the same directory as the VB executable, or in a system
 ' directory where it can be found at runtime
 
-Public Declare Function swe_azalt Lib "swedll32.dll" _
+Public Declare Sub swe_azalt Lib "swedll32.dll" _
         Alias "_swe_azalt@40" ( _
           ByVal tjd_ut As Double, _
           ByVal calc_flag As Int32, _
@@ -17,18 +19,18 @@ Public Declare Function swe_azalt Lib "swedll32.dll" _
           ByVal attemp As Double, _
           ByRef xin As Double, _
           ByRef xaz As Double _
-        ) As Int32  'geopos must be the first of three array elements
+        )  'geopos must be the first of three array elements
                    'xin must be the first of two array elements
                    'xaz must be the first of three array elements
 
-Public Declare Function swe_azalt_rev Lib "swedll32.dll" _
+Public Declare Sub swe_azalt_rev Lib "swedll32.dll" _
         Alias "_swe_azalt_rev@24" ( _
           ByVal tjd_ut As Double, _
           ByVal calc_flag As Int32, _
           ByRef geopos As Double, _
           ByRef xin As Double, _
           ByRef xout As Double _
-        ) As Int32  'geopos must be the first of three array elements
+        )  'geopos must be the first of three array elements
                    'xin must be the first of two array elements
                    'xout must be the first of three array elements
 
@@ -135,9 +137,9 @@ Public Declare Function swe_helio_cross_ut Lib "swedll32.dll" _
           ByVal serr As String _
         ) As Int32 ' serr must be able to hold 256 bytes
 
-Public Declare Function swe_close Lib "swedll32.dll" _
+Public Declare Sub swe_close Lib "swedll32.dll" _
         Alias "_swe_close@0" ( _
-        ) As Int32
+        )
 
 Public Declare Sub swe_cotrans Lib "swedll32.dll" _
         Alias "_swe_cotrans@16" ( _
@@ -175,7 +177,7 @@ Public Declare Sub swe_cs2timestr Lib "swedll32.dll" _
           ByVal s As String _
         )
 
-Public Declare Function swe_split_deg Lib "swedll32.dll" _
+Public Declare Sub swe_split_deg Lib "swedll32.dll" _
         Alias "_swe_split_deg@32" ( _
           ByVal ddeg As Double, _
           ByVal roundflag As Int32, _
@@ -198,6 +200,7 @@ Public Declare Function swe_csroundsec Lib "swedll32.dll" _
 
 Public Declare Function swe_d2l Lib "swedll32.dll" _
         Alias "_swe_d2l@8" ( _
+          ByVal x As Double _
         ) As Int32
 
 Public Declare Function swe_date_conversion Lib "swedll32.dll" _
@@ -254,7 +257,7 @@ Public Declare Function swe_difdegn Lib "swedll32.dll" _
         Alias "_swe_difdegn@16" ( _
           ByVal p1 As Double, _
           ByVal p2 As Double _
-        ) As Int32
+        ) As Double
 
 Public Declare Function swe_fixstar Lib "swedll32.dll" _
         Alias "_swe_fixstar@24" ( _
@@ -265,7 +268,7 @@ Public Declare Function swe_fixstar Lib "swedll32.dll" _
           ByVal serr As String _
         ) As Int32      ' x must be first of six array elements
                         ' serr must be able to hold 256 bytes
-                        ' star must be able to hold 40 bytes
+                        ' star must be able to hold 81 bytes
 
 Public Declare Function swe_fixstar_ut Lib "swedll32.dll" _
         Alias "_swe_fixstar_ut@24" ( _
@@ -276,7 +279,7 @@ Public Declare Function swe_fixstar_ut Lib "swedll32.dll" _
           ByVal serr As String _
         ) As Int32      ' x must be first of six array elements
                         ' serr must be able to hold 256 bytes
-                        ' star must be able to hold 40 bytes
+                        ' star must be able to hold 81 bytes
 
 Public Declare Function swe_fixstar_mag Lib "swedll32.dll" _
         Alias "_swe_fixstar_mag@12" ( _
@@ -284,7 +287,7 @@ Public Declare Function swe_fixstar_mag Lib "swedll32.dll" _
           ByRef mag As Double, _
           ByVal serr As String _
         ) As Int32      ' serr must be able to hold 256 bytes
-                        ' star must be able to hold 40 bytes
+                        ' star must be able to hold 81 bytes
 
 Public Declare Function swe_fixstar2 Lib "swedll32.dll" _
         Alias "_swe_fixstar2@24" ( _
@@ -295,7 +298,7 @@ Public Declare Function swe_fixstar2 Lib "swedll32.dll" _
           ByVal serr As String _
         ) As Int32      ' x must be first of six array elements
                         ' serr must be able to hold 256 bytes
-                        ' star must be able to hold 40 bytes
+                        ' star must be able to hold 81 bytes
 
 Public Declare Function swe_fixstar2_ut Lib "swedll32.dll" _
         Alias "_swe_fixstar2_ut@24" ( _
@@ -306,7 +309,7 @@ Public Declare Function swe_fixstar2_ut Lib "swedll32.dll" _
           ByVal serr As String _
         ) As Int32      ' x must be first of six array elements
                         ' serr must be able to hold 256 bytes
-                        ' star must be able to hold 40 bytes
+                        ' star must be able to hold 81 bytes
 
 Public Declare Function swe_fixstar2_mag Lib "swedll32.dll" _
         Alias "_swe_fixstar2_mag@12" ( _
@@ -314,7 +317,7 @@ Public Declare Function swe_fixstar2_mag Lib "swedll32.dll" _
           ByRef mag As Double, _
           ByVal serr As String _
         ) As Int32      ' serr must be able to hold 256 bytes
-                        ' star must be able to hold 40 bytes
+                        ' star must be able to hold 81 bytes
 
 Public Declare Function swe_gauquelin_sector Lib "swedll32.dll" _
         Alias "_swe_gauquelin_sector@52" ( _
@@ -346,7 +349,7 @@ Public Declare Function swe_get_ayanamsa_ex Lib "swedll32.dll" _
           ByVal iflag as Int32, _
           ByRef ayan As Double, _
           ByVal serr as String _
-        ) As Double 
+        ) As Int32 
 
 Public Declare Function swe_get_ayanamsa_ex_ut Lib "swedll32.dll" _
         Alias "_swe_get_ayanamsa_ex_ut@20" ( _
@@ -354,7 +357,7 @@ Public Declare Function swe_get_ayanamsa_ex_ut Lib "swedll32.dll" _
           ByVal iflag as Int32, _
           ByRef ayan As Double, _
           ByVal serr as String _
-        ) As Double 
+        ) As Int32 
 
 Public Declare Function swe_get_planet_name Lib "swedll32.dll" _
         Alias "_swe_get_planet_name@8" ( _
@@ -624,12 +627,12 @@ Public Declare Sub swe_set_jpl_file Lib "swedll32.dll" _
           ByVal file As String _
         )
 
-Public Declare Function swe_set_sid_mode Lib "swedll32.dll" _
+Public Declare Sub swe_set_sid_mode Lib "swedll32.dll" _
         Alias "_swe_set_sid_mode@20" ( _
           ByVal sid_mode As Int32, _
           ByVal t0 As Double, _
           ByVal ayan_t0 As Double _
-        ) As Int32
+        )
 
 Public Declare Sub swe_set_topo Lib "swedll32.dll" _
         Alias "_swe_set_topo@24" ( _
@@ -640,11 +643,6 @@ Public Declare Sub swe_set_topo Lib "swedll32.dll" _
 
 Public Declare Sub swe_set_lapse_rate Lib "swedll32.dll" _
         Alias "_swe_set_lapse_rate@8" ( _
-          ByVal x As Double _
-        )
-
-Public Declare Sub swe_set_delta_t_userdef Lib "swedll32.dll" _
-        Alias "_swe_set_delta_t_userdef@8" ( _
           ByVal x As Double _
         )
 
@@ -708,6 +706,7 @@ Public Declare Function swe_sol_eclipse_when_loc Lib "swedll32.dll" _
         Alias "_swe_sol_eclipse_when_loc@32" ( _  
           ByVal tjd_start as Double, _
           ByVal ifl as Int32, _
+          ByRef geopos As Double, _
           ByRef tret as Double, _
           ByRef attr as Double, _
           ByVal backward as Int32, _
@@ -721,6 +720,7 @@ Public Declare Function swe_lun_occult_when_loc Lib "swedll32.dll" _
           ByVal ipl as Int32, _
           ByVal star As String, _
           ByVal ifl as Int32, _
+          ByRef geopos As Double, _
           ByRef tret as Double, _
           ByRef attr as Double, _
           ByVal backward as Int32, _
@@ -823,7 +823,7 @@ Public Declare Function swe_utc_to_jd Lib "swedll32.dll" _
    ) As Int32   ' dret must be first of 10 array elements
                ' serr must be able to hold 256 bytes
 
-Public Declare Function swe_jdet_to_utc Lib "swedll32.dll" _
+Public Declare Sub swe_jdet_to_utc Lib "swedll32.dll" _
    Alias "_swe_jdet_to_utc@36" ( _
      ByVal tjd_et As Double, _
      ByVal gregflag As Int32, _
@@ -833,9 +833,9 @@ Public Declare Function swe_jdet_to_utc Lib "swedll32.dll" _
      ByRef ihour As Int32, _
      ByRef imin As Int32, _
      ByRef dsec As Double _
-   ) As Int32
+   )
 
-Public Declare Function swe_jdut1_to_utc Lib "swedll32.dll" _
+Public Declare Sub swe_jdut1_to_utc Lib "swedll32.dll" _
    Alias "_swe_jdut1_to_utc@36" ( _
      ByVal tjd_ut As Double, _
      ByVal gregflag As Int32, _
@@ -845,9 +845,9 @@ Public Declare Function swe_jdut1_to_utc Lib "swedll32.dll" _
      ByRef ihour As Int32, _
      ByRef imin As Int32, _
      ByRef dsec As Double _
-   ) As Int32
+   )
 
-Public Declare Function swe_utc_time_zone Lib "swedll32.dll" _
+Public Declare Sub swe_utc_time_zone Lib "swedll32.dll" _
    Alias "_swe_utc_time_zone@60" ( _
      ByVal iyear As Int32, _
      ByVal imonth As Int32, _
@@ -862,7 +862,7 @@ Public Declare Function swe_utc_time_zone Lib "swedll32.dll" _
      ByRef ihour_out As Int32, _
      ByRef imin_out As Int32, _
      ByRef dsec_out As Double _
-   ) As Int32 
+   ) 
 
 Public Declare Function swe_get_library_path Lib "swedll32.dll" _
         Alias "_swe_get_library_path@4" ( _
@@ -892,6 +892,956 @@ Public Declare Function swe_orbit_max_min_true_distance Lib "swedll32.dll" _
           ByVal serr As String _
         ) As Int32 
                         ' serr must be able to hold 256 bytes
+
+' declarations added 13-dec-2026 (functions of the DLL that were missing here)
+
+Public Declare Function swe_get_denum Lib "swedll32.dll" _
+        Alias "_swe_get_denum@0" ( _
+        ) As Int32
+
+Public Declare Sub swe_set_interpolate_nut Lib "swedll32.dll" _
+        Alias "_swe_set_interpolate_nut@4" ( _
+          ByVal do_interpolate As Int32 _
+        )
+
+Public Declare Sub swe_set_astro_models Lib "swedll32.dll" _
+        Alias "_swe_set_astro_models@8" ( _
+          ByVal samod As String, _
+          ByVal iflag As Int32 _
+        )
+
+Public Declare Sub swe_get_astro_models Lib "swedll32.dll" _
+        Alias "_swe_get_astro_models@12" ( _
+          ByVal samod As String, _
+          ByVal sdet As String, _
+          ByVal iflag As Int32 _
+        )   ' samod must be able to hold 256 bytes
+                  ' sdet must be able to hold 4096 bytes (2031 with samod = "+")
+
+Public Declare Function swe_heliacal_pheno_ut Lib "swedll32.dll" _
+        Alias "_swe_heliacal_pheno_ut@40" ( _
+          ByVal tjd_ut As Double, _
+          ByRef geopos As Double, _
+          ByRef datm As Double, _
+          ByRef dobs As Double, _
+          ByVal ObjectName As String, _
+          ByVal TypeEvent As Int32, _
+          ByVal helflag As Int32, _
+          ByRef darr As Double, _
+          ByVal serr As String _
+        ) As Int32   ' darr must be first of 50 array elements
+                  ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_heliacal_angle Lib "swedll32.dll" _
+        Alias "_swe_heliacal_angle@72" ( _
+          ByVal tjdut As Double, _
+          ByRef dgeo As Double, _
+          ByRef datm As Double, _
+          ByRef dobs As Double, _
+          ByVal helflag As Int32, _
+          ByVal mag As Double, _
+          ByVal azi_obj As Double, _
+          ByVal azi_sun As Double, _
+          ByVal azi_moon As Double, _
+          ByVal alt_moon As Double, _
+          ByRef dret As Double, _
+          ByVal serr As String _
+        ) As Int32   ' dret must be first of 3 array elements
+                  ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_topo_arcus_visionis Lib "swedll32.dll" _
+        Alias "_swe_topo_arcus_visionis@80" ( _
+          ByVal tjdut As Double, _
+          ByRef dgeo As Double, _
+          ByRef datm As Double, _
+          ByRef dobs As Double, _
+          ByVal helflag As Int32, _
+          ByVal mag As Double, _
+          ByVal azi_obj As Double, _
+          ByVal alt_obj As Double, _
+          ByVal azi_sun As Double, _
+          ByVal azi_moon As Double, _
+          ByVal alt_moon As Double, _
+          ByRef dret As Double, _
+          ByVal serr As String _
+        ) As Int32   ' dret returns the arcus visionis (one Double)
+                  ' serr must be able to hold 256 bytes
+
+' Context API (since 3.01.00): swe_ctx_X(ctx, ...) does the same as swe_X(...),
+' with the context ctx instead of the default state of the calling thread;
+' see chapter 20 of the programmer's manual. Programs without contexts need
+' no change. Only functions that use the state have a context version.
+
+Public Declare Function swe_ctx_new Lib "swedll32.dll" _
+        Alias "_swe_ctx_new@0" ( _
+        ) As IntPtr  'IntPtr.Zero if there is not enough memory
+
+Public Declare Sub swe_ctx_free Lib "swedll32.dll" _
+        Alias "_swe_ctx_free@4" ( _
+          ByVal ctx As IntPtr _
+        )
+
+Public Declare Sub swe_ctx_azalt Lib "swedll32.dll" _
+        Alias "_swe_ctx_azalt@44" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal calc_flag As Int32, _
+          ByRef geopos As Double, _
+          ByVal atpress As Double, _
+          ByVal attemp As Double, _
+          ByRef xin As Double, _
+          ByRef xaz As Double _
+        )  'geopos must be the first of three array elements
+                   'xin must be the first of two array elements
+                   'xaz must be the first of three array elements
+
+Public Declare Sub swe_ctx_azalt_rev Lib "swedll32.dll" _
+        Alias "_swe_ctx_azalt_rev@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal calc_flag As Int32, _
+          ByRef geopos As Double, _
+          ByRef xin As Double, _
+          ByRef xout As Double _
+        )  'geopos must be the first of three array elements
+                   'xin must be the first of two array elements
+                   'xout must be the first of three array elements
+
+Public Declare Function swe_ctx_calc Lib "swedll32.dll" _
+        Alias "_swe_ctx_calc@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd As Double, _
+          ByVal ipl As Int32, _
+          ByVal iflag As Int32, _
+          ByRef x As Double, _
+          ByVal serr As String _
+        ) As Int32   ' x must be first of six array elements
+                    ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_calc_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_calc_ut@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal ipl As Int32, _
+          ByVal iflag As Int32, _
+          ByRef x As Double, _
+          ByVal serr As String _
+        ) As Int32   ' x must be first of six array elements
+                    ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_calc_pctr Lib "swedll32.dll" _
+        Alias "_swe_ctx_calc_pctr@32" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal ipl As Int32, _
+          ByVal iplctr As Int32, _
+          ByVal iflag As Int32, _
+          ByRef x As Double, _
+          ByVal serr As String _
+        ) As Int32   ' x must be first of six array elements
+                    ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_solcross Lib "swedll32.dll" _
+        Alias "_swe_ctx_solcross@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal x2cross As Double, _
+          ByVal jd_et As Double, _
+          ByVal iflag As Int32, _
+          ByVal serr As String _
+        ) As Double ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_solcross_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_solcross_ut@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal x2cross As Double, _
+          ByVal jd_ut As Double, _
+          ByVal iflag As Int32, _
+          ByVal serr As String _
+        ) As Double ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_mooncross Lib "swedll32.dll" _
+        Alias "_swe_ctx_mooncross@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal x2cross As Double, _
+          ByVal jd_et As Double, _
+          ByVal iflag As Int32, _
+          ByVal serr As String _
+        ) As Double ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_mooncross_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_mooncross_ut@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal x2cross As Double, _
+          ByVal jd_ut As Double, _
+          ByVal iflag As Int32, _
+          ByVal serr As String _
+        ) As Double ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_mooncross_node Lib "swedll32.dll" _
+        Alias "_swe_ctx_mooncross_node@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal jd_et As Double, _
+          ByVal iflag As Int32, _
+          ByRef xlon As Double, _
+          ByRef xlat As Double, _
+          ByVal serr As String _
+        ) As Double ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_mooncross_node_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_mooncross_node_ut@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal jd_ut As Double, _
+          ByVal iflag As Int32, _
+          ByRef xlon As Double, _
+          ByRef xlat As Double, _
+          ByVal serr As String _
+        ) As Double ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_helio_cross Lib "swedll32.dll" _
+        Alias "_swe_ctx_helio_cross@40" ( _
+          ByVal ctx As IntPtr, _
+          ByVal ipl As Int32, _
+          ByVal x2cross As Double, _
+          ByVal jd_et As Double, _
+          ByVal iflag As Int32, _
+          ByVal dir As Int32, _
+          ByRef jx As Double, _
+          ByVal serr As String _
+        ) As Int32 ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_helio_cross_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_helio_cross_ut@40" ( _
+          ByVal ctx As IntPtr, _
+          ByVal ipl As Int32, _
+          ByVal x2cross As Double, _
+          ByVal jd_ut As Double, _
+          ByVal iflag As Int32, _
+          ByVal dir As Int32, _
+          ByRef jx As Double, _
+          ByVal serr As String _
+        ) As Int32 ' serr must be able to hold 256 bytes
+
+Public Declare Sub swe_ctx_close Lib "swedll32.dll" _
+        Alias "_swe_ctx_close@4" ( _
+          ByVal ctx As IntPtr _
+        )
+
+Public Declare Sub swe_ctx_split_deg Lib "swedll32.dll" _
+        Alias "_swe_ctx_split_deg@36" ( _
+          ByVal ctx As IntPtr, _
+          ByVal ddeg As Double, _
+          ByVal roundflag As Int32, _
+          ByRef ideg As Int32, _
+          ByRef imin As Int32, _
+          ByRef isec As Int32, _
+          ByRef dsecfr As Double, _
+          ByRef isgn As Int32 _
+        ) 
+
+Public Declare Function swe_ctx_deltat Lib "swedll32.dll" _
+        Alias "_swe_ctx_deltat@12" ( _
+          ByVal ctx As IntPtr, _
+          ByVal jd As Double _
+        ) As Double
+
+Public Declare Function swe_ctx_deltat_ex Lib "swedll32.dll" _
+        Alias "_swe_ctx_deltat_ex@20" ( _
+          ByVal ctx As IntPtr, _
+          ByVal jd As Double, _
+          ByVal iflag As Int32, _
+          ByVal serr As String _
+        ) As Double
+
+Public Declare Function swe_ctx_fixstar Lib "swedll32.dll" _
+        Alias "_swe_ctx_fixstar@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal star As String, _
+          ByVal tjd As Double, _
+          ByVal iflag As Int32, _
+          ByRef x As Double, _
+          ByVal serr As String _
+        ) As Int32      ' x must be first of six array elements
+                        ' serr must be able to hold 256 bytes
+                        ' star must be able to hold 81 bytes
+
+Public Declare Function swe_ctx_fixstar_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_fixstar_ut@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal star As String, _
+          ByVal tjd_ut As Double, _
+          ByVal iflag As Int32, _
+          ByRef x As Double, _
+          ByVal serr As String _
+        ) As Int32      ' x must be first of six array elements
+                        ' serr must be able to hold 256 bytes
+                        ' star must be able to hold 81 bytes
+
+Public Declare Function swe_ctx_fixstar_mag Lib "swedll32.dll" _
+        Alias "_swe_ctx_fixstar_mag@16" ( _
+          ByVal ctx As IntPtr, _
+          ByVal star As String, _
+          ByRef mag As Double, _
+          ByVal serr As String _
+        ) As Int32      ' serr must be able to hold 256 bytes
+                        ' star must be able to hold 81 bytes
+
+Public Declare Function swe_ctx_fixstar2 Lib "swedll32.dll" _
+        Alias "_swe_ctx_fixstar2@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal star As String, _
+          ByVal tjd As Double, _
+          ByVal iflag As Int32, _
+          ByRef x As Double, _
+          ByVal serr As String _
+        ) As Int32      ' x must be first of six array elements
+                        ' serr must be able to hold 256 bytes
+                        ' star must be able to hold 81 bytes
+
+Public Declare Function swe_ctx_fixstar2_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_fixstar2_ut@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal star As String, _
+          ByVal tjd_ut As Double, _
+          ByVal iflag As Int32, _
+          ByRef x As Double, _
+          ByVal serr As String _
+        ) As Int32      ' x must be first of six array elements
+                        ' serr must be able to hold 256 bytes
+                        ' star must be able to hold 81 bytes
+
+Public Declare Function swe_ctx_fixstar2_mag Lib "swedll32.dll" _
+        Alias "_swe_ctx_fixstar2_mag@16" ( _
+          ByVal ctx As IntPtr, _
+          ByVal star As String, _
+          ByRef mag As Double, _
+          ByVal serr As String _
+        ) As Int32      ' serr must be able to hold 256 bytes
+                        ' star must be able to hold 81 bytes
+
+Public Declare Function swe_ctx_gauquelin_sector Lib "swedll32.dll" _
+        Alias "_swe_ctx_gauquelin_sector@56" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut as Double, _
+          ByVal ipl as Int32, _
+          ByVal starname as String, _
+          ByVal iflag as Int32, _
+          ByVal imeth as Int32, _
+          ByRef geopos as Double, _
+          ByVal atpress as Double, _
+          ByVal attemp as Double, _
+          ByRef dgsect as Double, _
+          ByVal serr as String _
+        ) As Int32
+
+Public Declare Function swe_ctx_get_ayanamsa Lib "swedll32.dll" _
+        Alias "_swe_ctx_get_ayanamsa@12" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_et As Double _
+        ) As Double 
+
+Public Declare Function swe_ctx_get_ayanamsa_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_get_ayanamsa_ut@12" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double _
+        ) As Double 
+
+Public Declare Function swe_ctx_get_ayanamsa_ex Lib "swedll32.dll" _
+        Alias "_swe_ctx_get_ayanamsa_ex@24" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_et As Double, _
+          ByVal iflag as Int32, _
+          ByRef ayan As Double, _
+          ByVal serr as String _
+        ) As Int32 
+
+Public Declare Function swe_ctx_get_ayanamsa_ex_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_get_ayanamsa_ex_ut@24" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal iflag as Int32, _
+          ByRef ayan As Double, _
+          ByVal serr as String _
+        ) As Int32 
+
+Public Declare Function swe_ctx_get_planet_name Lib "swedll32.dll" _
+        Alias "_swe_ctx_get_planet_name@12" ( _
+          ByVal ctx As IntPtr, _
+          ByVal ipl As Int32, _
+          ByVal pname As String _
+        ) As String
+
+Public Declare Function swe_ctx_get_current_file_data Lib "swedll32.dll" _
+        Alias "_swe_ctx_get_current_file_data@20" ( _
+          ByVal ctx As IntPtr, _
+          ByVal ifno As Int32, _
+          ByRef tfstart As Double, _
+          ByRef tfend As Double, _
+          ByRef denum As Int32 _
+        ) As String
+
+Public Declare Function swe_ctx_get_tid_acc Lib "swedll32.dll" _
+        Alias "_swe_ctx_get_tid_acc@4" ( _
+          ByVal ctx As IntPtr _
+        ) As Double
+
+Public Declare Function swe_ctx_houses Lib "swedll32.dll" _
+        Alias "_swe_ctx_houses@40" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal geolat As Double, _
+          ByVal geolon As Double, _
+          ByVal ihsy As Int32, _
+          ByRef hcusps As Double, _
+          ByRef ascmc As Double _
+        ) As Int32      ' hcusps must be first of 13 array elements
+                        ' ascmc must be first of 10 array elements
+
+Public Declare Function swe_ctx_houses_ex Lib "swedll32.dll" _
+        Alias "_swe_ctx_houses_ex@44" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal iflag As Int32, _
+          ByVal geolat As Double, _
+          ByVal geolon As Double, _
+          ByVal ihsy As Int32, _
+          ByRef hcusps As Double, _
+          ByRef ascmc As Double _
+        ) As Int32      ' hcusps must be first of 13 array elements
+                        ' ascmc must be first of 10 array elements
+
+Public Declare Function swe_ctx_houses_ex2 Lib "swedll32.dll" _
+        Alias "_swe_ctx_houses_ex2@56" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal iflag As Int32, _
+          ByVal geolat As Double, _
+          ByVal geolon As Double, _
+          ByVal ihsy As Int32, _
+          ByRef hcusps As Double, _
+          ByRef ascmc As Double, _
+          ByRef cusp_speed As Double, _
+          ByRef ascmc_speed As Double, _
+          ByVal serr as String _
+        ) As Int32      ' hcusps must be first of 13 array elements
+                        ' ascmc must be first of 10 array elements
+                        ' cusp_speed must be first of 13 array elements
+                        ' ascmc_speed must be first of 10 array elements
+
+Public Declare Function swe_ctx_houses_armc Lib "swedll32.dll" _
+        Alias "_swe_ctx_houses_armc@40" ( _
+          ByVal ctx As IntPtr, _
+          ByVal armc As Double, _
+          ByVal geolat As Double, _
+          ByVal eps As Double, _
+          ByVal ihsy As Int32, _
+          ByRef hcusps As Double, _
+          ByRef ascmc As Double _
+        ) As Int32      ' hcusps must be first of 13 array elements
+                        ' ascmc must be first of 10 array elements
+
+Public Declare Function swe_ctx_houses_armc_ex2 Lib "swedll32.dll" _
+        Alias "_swe_ctx_houses_armc_ex2@52" ( _
+          ByVal ctx As IntPtr, _
+          ByVal armc As Double, _
+          ByVal geolat As Double, _
+          ByVal eps As Double, _
+          ByVal ihsy As Int32, _
+          ByRef hcusps As Double, _
+          ByRef ascmc As Double, _
+          ByRef cusp_speed As Double, _
+          ByRef ascmc_speed As Double, _
+          ByVal serr as String _
+        ) As Int32      ' hcusps must be first of 13 array elements
+                        ' ascmc must be first of 10 array elements
+                        ' cusp_speed must be first of 13 array elements
+                        ' ascmc_speed must be first of 10 array elements
+
+Public Declare Function swe_ctx_house_pos Lib "swedll32.dll" _
+        Alias "_swe_ctx_house_pos@40" ( _
+          ByVal ctx As IntPtr, _
+          ByVal armc As Double, _
+          ByVal geolat As Double, _
+          ByVal eps As Double, _
+          ByVal ihsy As Int32, _
+          ByRef xpin As Double, _
+          ByVal serr As String _
+        ) As Double     
+                        ' xpin must be first of 2 array elements
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_lun_eclipse_how Lib "swedll32.dll" _
+        Alias "_swe_ctx_lun_eclipse_how@28" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut as Double, _
+          ByVal ifl as Int32, _
+          ByRef geopos as Double, _
+          ByRef attr as Double, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_lun_eclipse_when_loc Lib "swedll32.dll" _
+        Alias "_swe_ctx_lun_eclipse_when_loc@36" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd_start as Double, _
+          ByVal ifl as Int32, _
+          ByRef geopos as Double, _
+          ByRef tret as Double, _
+          ByRef attr as Double, _
+          ByVal backward as Int32, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_lun_eclipse_when Lib "swedll32.dll" _
+        Alias "_swe_ctx_lun_eclipse_when@32" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd_start as Double, _
+          ByVal ifl as Int32, _
+          ByVal ifltype as Int32, _
+          ByRef tret as Double, _
+          ByVal backward as Int32, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_nod_aps Lib "swedll32.dll" _
+        Alias "_swe_ctx_nod_aps@44" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_et As Double, _
+          ByVal ipl As Int32, _
+          ByVal iflag As Int32, _
+          ByVal method As Int32, _
+          ByRef xnasc as Double, _
+          ByRef xndsc as Double, _
+          ByRef xperi as Double, _
+          ByRef xaphe as Double, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_nod_aps_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_nod_aps_ut@44" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal ipl As Int32, _
+          ByVal iflag As Int32, _
+          ByVal method As Int32, _
+          ByRef xnasc as Double, _
+          ByRef xndsc as Double, _
+          ByRef xperi as Double, _
+          ByRef xaphe as Double, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_pheno Lib "swedll32.dll" _
+        Alias "_swe_ctx_pheno@28" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd as Double, _
+          ByVal ipl as Int32, _
+          ByVal iflag as Int32, _
+          ByRef attr as Double, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_pheno_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_pheno_ut@28" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd as Double, _
+          ByVal ipl as Int32, _
+          ByVal iflag as Int32, _
+          ByRef attr as Double, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_rise_trans_true_hor Lib "swedll32.dll" _
+        Alias "_swe_ctx_rise_trans_true_hor@64" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal ipl As Int32, _
+          ByVal starname As String, _
+          ByVal epheflag As Int32, _
+          ByVal rsmi As Int32, _
+          ByRef geopos As Double, _
+          ByVal atpress As Double, _
+          ByVal attemp As Double, _
+          ByVal horhgt As Double, _
+          ByRef tret As Double, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_rise_trans Lib "swedll32.dll" _
+        Alias "_swe_ctx_rise_trans@56" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal ipl As Int32, _
+          ByVal starname As String, _
+          ByVal epheflag As Int32, _
+          ByVal rsmi As Int32, _
+          ByRef geopos As Double, _
+          ByVal atpress As Double, _
+          ByVal attemp As Double, _
+          ByRef tret As Double, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Sub swe_ctx_set_ephe_path Lib "swedll32.dll" _
+        Alias "_swe_ctx_set_ephe_path@8" ( _
+          ByVal ctx As IntPtr, _
+          ByVal path As String _
+        )
+
+Public Declare Sub swe_ctx_set_jpl_file Lib "swedll32.dll" _
+        Alias "_swe_ctx_set_jpl_file@8" ( _
+          ByVal ctx As IntPtr, _
+          ByVal file As String _
+        )
+
+Public Declare Sub swe_ctx_set_sid_mode Lib "swedll32.dll" _
+        Alias "_swe_ctx_set_sid_mode@24" ( _
+          ByVal ctx As IntPtr, _
+          ByVal sid_mode As Int32, _
+          ByVal t0 As Double, _
+          ByVal ayan_t0 As Double _
+        )
+
+Public Declare Sub swe_ctx_set_topo Lib "swedll32.dll" _
+        Alias "_swe_ctx_set_topo@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal geolon As Double, _
+          ByVal geolat As Double, _
+          ByVal altitude As Double _
+        ) 
+
+Public Declare Sub swe_ctx_set_lapse_rate Lib "swedll32.dll" _
+        Alias "_swe_ctx_set_lapse_rate@12" ( _
+          ByVal ctx As IntPtr, _
+          ByVal x As Double _
+        )
+
+Public Declare Sub swe_ctx_set_delta_t_userdef Lib "swedll32.dll" _
+        Alias "_swe_ctx_set_delta_t_userdef@12" ( _
+          ByVal ctx As IntPtr, _
+          ByVal x As Double _
+        )
+
+Public Declare Sub swe_ctx_set_tid_acc Lib "swedll32.dll" _
+        Alias "_swe_ctx_set_tid_acc@12" ( _
+          ByVal ctx As IntPtr, _
+          ByVal x As Double _
+        )
+
+Public Declare Function swe_ctx_sidtime0 Lib "swedll32.dll" _
+        Alias "_swe_ctx_sidtime0@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal ecl As Double, _
+          ByVal nut As Double _
+        ) As Double
+
+Public Declare Function swe_ctx_sidtime Lib "swedll32.dll" _
+        Alias "_swe_ctx_sidtime@12" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double _
+        ) As Double
+
+Public Declare Function swe_ctx_sol_eclipse_how Lib "swedll32.dll" _
+        Alias "_swe_ctx_sol_eclipse_how@28" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut as Double, _
+          ByVal ifl as Int32, _
+          ByRef geopos as Double, _
+          ByRef attr as Double, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_sol_eclipse_when_glob Lib "swedll32.dll" _
+        Alias "_swe_ctx_sol_eclipse_when_glob@32" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd_start as Double, _
+          ByVal ifl as Int32, _
+          ByVal ifltype as Int32, _
+          ByRef tret as Double, _
+          ByVal backward as Int32, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_lun_occult_when_glob Lib "swedll32.dll" _
+        Alias "_swe_ctx_lun_occult_when_glob@40" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd_start as Double, _
+          ByVal ipl as Int32, _
+          ByVal star As String, _
+          ByVal ifl as Int32, _
+          ByVal ifltype as Int32, _
+          ByRef tret as Double, _
+          ByVal backward as Int32, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_sol_eclipse_when_loc Lib "swedll32.dll" _
+        Alias "_swe_ctx_sol_eclipse_when_loc@36" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd_start as Double, _
+          ByVal ifl as Int32, _
+          ByRef geopos As Double, _
+          ByRef tret as Double, _
+          ByRef attr as Double, _
+          ByVal backward as Int32, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_lun_occult_when_loc Lib "swedll32.dll" _
+        Alias "_swe_ctx_lun_occult_when_loc@44" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd_start as Double, _
+          ByVal ipl as Int32, _
+          ByVal star As String, _
+          ByVal ifl as Int32, _
+          ByRef geopos As Double, _
+          ByRef tret as Double, _
+          ByRef attr as Double, _
+          ByVal backward as Int32, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_sol_eclipse_where Lib "swedll32.dll" _
+        Alias "_swe_ctx_sol_eclipse_where@28" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut as Double, _
+          ByVal ifl as Int32, _
+          ByRef geopos as Double, _
+          ByRef attr as Double, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_lun_occult_where Lib "swedll32.dll" _
+        Alias "_swe_ctx_lun_occult_where@36" ( _  
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut as Double, _
+          ByVal ipl as Int32, _
+          ByVal star As String, _
+          ByVal ifl as Int32, _
+          ByRef geopos as Double, _
+          ByRef attr as Double, _
+          ByVal serr as String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_time_equ Lib "swedll32.dll" _
+        Alias "_swe_ctx_time_equ@20" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByRef e As double, _
+          ByVal serr As String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_lmt_to_lat Lib "swedll32.dll" _
+        Alias "_swe_ctx_lmt_to_lat@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_lmt As Double, _
+          ByVal geolon As Double, _
+          ByRef tjd_lat As double, _
+          ByVal serr As String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_lat_to_lmt Lib "swedll32.dll" _
+        Alias "_swe_ctx_lat_to_lmt@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_lat As Double, _
+          ByVal geolon As Double, _
+          ByRef tjd_lmt As double, _
+          ByVal serr As String _
+        ) As Int32
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_heliacal_ut Lib "swedll32.dll" _
+     Alias "_swe_ctx_heliacal_ut@44" ( _
+       ByVal ctx As IntPtr, _
+       ByVal tjd_start As Double, _
+       ByRef dgeo As Double, _
+       ByRef datm As Double, _
+       ByRef dobs As Double, _
+       ByVal ObjectName As String, _
+       ByVal TypeEvent As Int32, _
+       ByVal helflag As Int32, _
+       ByRef dret As Double, _
+       ByVal serr As String _
+     ) As Int32   ' dret must be first of 50 array elements
+                 ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_vis_limit_mag Lib "swedll32.dll" _
+   Alias "_swe_ctx_vis_limit_mag@40" ( _
+     ByVal ctx As IntPtr, _
+     ByVal tjd_ut As Double, _
+     ByRef dgeo As Double, _
+     ByRef datm As Double, _
+     ByRef dobs As Double, _
+     ByVal ObjectName As String, _
+     ByVal helflag As Int32, _
+     ByRef dret As Double, _
+     ByVal serr As String _
+   ) As Int32   ' dret must be first of 50 array elements
+               ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_utc_to_jd Lib "swedll32.dll" _
+   Alias "_swe_ctx_utc_to_jd@44" ( _
+     ByVal ctx As IntPtr, _
+     ByVal iyear As Int32, _
+     ByVal imonth As Int32, _
+     ByVal iday As Int32, _
+     ByVal ihour As Int32, _
+     ByVal imin As Int32, _
+     ByVal dsec As Double, _
+     ByVal gregflag As Int32, _
+     ByRef dret As Double, _
+     ByVal serr As String _
+   ) As Int32   ' dret must be first of 10 array elements
+               ' serr must be able to hold 256 bytes
+
+Public Declare Sub swe_ctx_jdet_to_utc Lib "swedll32.dll" _
+   Alias "_swe_ctx_jdet_to_utc@40" ( _
+     ByVal ctx As IntPtr, _
+     ByVal tjd_et As Double, _
+     ByVal gregflag As Int32, _
+     ByRef iyear As Int32, _
+     ByRef imonth As Int32, _
+     ByRef iday As Int32, _
+     ByRef ihour As Int32, _
+     ByRef imin As Int32, _
+     ByRef dsec As Double _
+   )
+
+Public Declare Sub swe_ctx_jdut1_to_utc Lib "swedll32.dll" _
+   Alias "_swe_ctx_jdut1_to_utc@40" ( _
+     ByVal ctx As IntPtr, _
+     ByVal tjd_ut As Double, _
+     ByVal gregflag As Int32, _
+     ByRef iyear As Int32, _
+     ByRef imonth As Int32, _
+     ByRef iday As Int32, _
+     ByRef ihour As Int32, _
+     ByRef imin As Int32, _
+     ByRef dsec As Double _
+   )
+
+Public Declare Function swe_ctx_get_orbital_elements Lib "swedll32.dll" _
+        Alias "_swe_ctx_get_orbital_elements@28" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd As Double, _
+          ByVal ipl As Int32, _
+          ByVal iflag As Int32, _
+          ByRef dret As Double, _
+          ByVal serr As String _
+        ) As Int32 
+	      ' serr must be able to hold 256 bytes
+	      ' dret should be the first item of an array of 50 double
+
+Public Declare Function swe_ctx_orbit_max_min_true_distance Lib "swedll32.dll" _
+        Alias "_swe_ctx_orbit_max_min_true_distance@36" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd As Double, _
+          ByVal ipl As Int32, _
+          ByVal iflag As Int32, _
+          ByRef dmax As Double, _
+          ByRef dmin As Double, _
+          ByRef dtrue As Double, _
+          ByVal serr As String _
+        ) As Int32 
+                        ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_get_denum Lib "swedll32.dll" _
+        Alias "_swe_ctx_get_denum@4" ( _
+          ByVal ctx As IntPtr _
+        ) As Int32
+
+Public Declare Sub swe_ctx_set_interpolate_nut Lib "swedll32.dll" _
+        Alias "_swe_ctx_set_interpolate_nut@8" ( _
+          ByVal ctx As IntPtr, _
+          ByVal do_interpolate As Int32 _
+        )
+
+Public Declare Sub swe_ctx_set_astro_models Lib "swedll32.dll" _
+        Alias "_swe_ctx_set_astro_models@12" ( _
+          ByVal ctx As IntPtr, _
+          ByVal samod As String, _
+          ByVal iflag As Int32 _
+        )
+
+Public Declare Sub swe_ctx_get_astro_models Lib "swedll32.dll" _
+        Alias "_swe_ctx_get_astro_models@16" ( _
+          ByVal ctx As IntPtr, _
+          ByVal samod As String, _
+          ByVal sdet As String, _
+          ByVal iflag As Int32 _
+        )   ' samod must be able to hold 256 bytes
+                  ' sdet must be able to hold 4096 bytes (2031 with samod = "+")
+
+Public Declare Function swe_ctx_heliacal_pheno_ut Lib "swedll32.dll" _
+        Alias "_swe_ctx_heliacal_pheno_ut@44" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjd_ut As Double, _
+          ByRef geopos As Double, _
+          ByRef datm As Double, _
+          ByRef dobs As Double, _
+          ByVal ObjectName As String, _
+          ByVal TypeEvent As Int32, _
+          ByVal helflag As Int32, _
+          ByRef darr As Double, _
+          ByVal serr As String _
+        ) As Int32   ' darr must be first of 50 array elements
+                  ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_heliacal_angle Lib "swedll32.dll" _
+        Alias "_swe_ctx_heliacal_angle@76" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjdut As Double, _
+          ByRef dgeo As Double, _
+          ByRef datm As Double, _
+          ByRef dobs As Double, _
+          ByVal helflag As Int32, _
+          ByVal mag As Double, _
+          ByVal azi_obj As Double, _
+          ByVal azi_sun As Double, _
+          ByVal azi_moon As Double, _
+          ByVal alt_moon As Double, _
+          ByRef dret As Double, _
+          ByVal serr As String _
+        ) As Int32   ' dret must be first of 3 array elements
+                  ' serr must be able to hold 256 bytes
+
+Public Declare Function swe_ctx_topo_arcus_visionis Lib "swedll32.dll" _
+        Alias "_swe_ctx_topo_arcus_visionis@84" ( _
+          ByVal ctx As IntPtr, _
+          ByVal tjdut As Double, _
+          ByRef dgeo As Double, _
+          ByRef datm As Double, _
+          ByRef dobs As Double, _
+          ByVal helflag As Int32, _
+          ByVal mag As Double, _
+          ByVal azi_obj As Double, _
+          ByVal alt_obj As Double, _
+          ByVal azi_sun As Double, _
+          ByVal azi_moon As Double, _
+          ByVal alt_moon As Double, _
+          ByRef dret As Double, _
+          ByVal serr As String _
+        ) As Int32   ' dret returns the arcus visionis (one Double)
+                  ' serr must be able to hold 256 bytes
+
 
 ' values for gregflag in swe_julday() and swe_revjul()
  Const SE_JUL_CAL As Integer = 0

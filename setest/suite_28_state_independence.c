@@ -6,11 +6,16 @@ TESTSUITE(28,"Independence from earlier calls (state)")
 // after other calls ("disturbances"): other dates, flags, bodies, settings
 // that are reset afterwards, searches. 28.1 geocentric (also sidereal,
 // heliocentric), 28.2 topocentric after setting the observer again; 28.3
-// records which functions change the topocentric observer (swe_set_topo()
-// internally, setest.md).
+// records which functions change the topocentric observer: until 3.00.0x
+// the eclipse, rise/set and Gauquelin functions (11, 12, 13, 14, 16; they
+// call swe_set_topo() internally), since 3.01.00 none (swi_topo_save()).
+// 28.1 and 28.2 are unchanged by this.
 // 28.4: SE_SIDBIT_PREC_ORIG changed the models for all later calls (fixed
 // e2af43c). 28.5: swe_set_astro_models() of an old version left its tidal
-// acceleration (fixed 87e4ca0).
+// acceleration (fixed 87e4ca0). 28.6: heliocentric fixed stars used the
+// Sun of an earlier call for the parallax (fixed 11 dec 2026). 28.7:
+// swe_set_ephe_path() and swe_set_jpl_file() set a tidal acceleration of
+// the application back to automatic (fixed 11 dec 2026).
 
 static char serr[255];
 static const double obs[3] = { 8.55, 47.38, 400 };
@@ -41,6 +46,7 @@ static void fresh(void) {
 static void disturb(int k) {
   double x[6], c[13], a[10], d, tret[10], attr[20], dret[50];
   double geo2[3] = { -70.65, -33.45, 570 };
+  double datm[4] = { 1013.25, 15, 40, 0 }, dobs[6] = { 36, 1, 0, 0, 0, 0 };
   char st[AS_MAXCH];
   switch (k) {
     case 1: swe_calc(2600000.5, SE_MARS, SEFLG_SPEED, x, serr); break;
@@ -60,6 +66,17 @@ static void disturb(int k) {
     case 15: swe_azalt(2451545.0, SE_ECL2HOR, geo2, 0, 0, x, attr); break;
     case 16: swe_gauquelin_sector(2451545.0, SE_MARS, NULL, SEFLG_SWIEPH, 2, geo2, 0, 0, &d, serr); break;
     case 17: swe_set_topo(geo2[0], geo2[1], geo2[2]); swe_calc(2451545.0, SE_MOON, SEFLG_TOPOCTR, x, serr); swe_set_topo(obs[0], obs[1], obs[2]); break;
+    // 18 - 27 (13-dec-2026): the other functions with a place of their own
+    case 18: swe_sol_eclipse_how(2451767.0, SEFLG_SWIEPH, geo2, attr, serr); break;
+    case 19: swe_sol_eclipse_where(2451767.0, SEFLG_SWIEPH, dret, attr, serr); break;
+    case 20: strcpy(st, "Regulus"); swe_lun_occult_where(2451545.0, 0, st, SEFLG_SWIEPH, dret, attr, serr); break;
+    case 21: strcpy(st, "Regulus"); swe_lun_occult_when_loc(2451545.0, 0, st, SEFLG_SWIEPH, geo2, tret, attr, 0, serr); break;
+    case 22: swe_lun_eclipse_when_loc(2451545.0, SEFLG_SWIEPH, geo2, tret, attr, 0, serr); break;
+    case 23: swe_lun_eclipse_when(2451545.0, SEFLG_SWIEPH, 0, tret, 0, serr); break;
+    case 24: swe_rise_trans_true_hor(2451545.0, SE_SUN, NULL, SEFLG_SWIEPH, SE_CALC_RISE, geo2, 0, 0, 1.0, tret, serr); break;
+    case 25: strcpy(st, "Venus"); swe_vis_limit_mag(2451545.0, geo2, datm, dobs, st, 0, dret, serr); break;
+    case 26: strcpy(st, "Venus"); swe_heliacal_pheno_ut(2451545.0, geo2, datm, dobs, st, SE_HELIACAL_RISING, 0, dret, serr); break;
+    case 27: strcpy(st, "Venus"); swe_heliacal_ut(2451545.0, geo2, datm, dobs, st, SE_HELIACAL_RISING, SE_HELFLAG_NO_DETAILS, dret, serr); break;
   }
 }
 
@@ -131,6 +148,64 @@ TESTCASE(5,"swe_set_astro_models( ) for an old version and back: tidal accelerat
   CHECK_EQUALS_D(tidacc_after_models, 0.0);
   CHECK_EQUALS_D(deltat_after_models_s, 0.0);
   swe_set_tid_acc(SE_TIDAL_AUTOMATIC);
+  }
+
+// a fixed star with swe_fixstar2() (fn 0) or swe_fixstar() (fn 1)
+static void star_fn(int fn, const char *star0, double jd, int32 iflag, double *x) {
+  char st[AS_MAXCH];
+  strcpy(st, star0);
+  if (fn == 0)
+    swe_fixstar2(st, jd, iflag, x, serr);
+  else
+    swe_fixstar(st, jd, iflag, x, serr);
+}
+
+// a heliocentric fixed star; before it, k == 0: the same star geocentric
+// at the same date (with it, also the code before the fix had the right
+// Sun); k > 0: Aldebaran geocentric 10 years later, then disturbance k
+static void star_after(int k, int fn, const char *star0, double jd, double *x) {
+  double xg[6];
+  int32 iflag = SEFLG_SWIEPH | SEFLG_SPEED;
+  fresh();
+  if (k == 0)
+    star_fn(fn, star0, jd, iflag, xg);
+  else
+    star_fn(fn, "Aldebaran", jd + 3652.5, iflag, xg);
+  disturb(k);
+  star_fn(fn, star0, jd, iflag | SEFLG_HELCTR, x);
+}
+
+TESTCASE(6,"heliocentric fixed stars: the same after a fixed star at another date and other calls") {
+  static const char *stars[3] = { "Rigil Kentaurus", "Sirius", "Spica" };
+  double jd = GET_D(jd), x0[6], x1[6];
+  int k = GET_I(disturb), fn = GET_I(fn);
+  const char *star = stars[GET_I(star)];
+  star_after(0, fn, star, jd, x0);
+  star_after(k, fn, star, jd, x1);
+  CHECK_EQUALS_DD(x1, 6, x0);
+  }
+
+// idx 0: swe_set_ephe_path(NULL), 1: swe_set_jpl_file("de441.eph"), after
+// swe_set_tid_acc(-20) (manual 10.3: it stays until SE_TIDAL_AUTOMATIC);
+// with SE_TIDAL_AUTOMATIC, the value of the DE441 files
+TESTCASE(7,"a tidal acceleration set by the application stays after swe_set_ephe_path( ), swe_set_jpl_file( )") {
+  int idx = GET_I(idx);
+  double tid_acc_kept, tid_acc_automatic;
+  fresh();
+  swe_set_tid_acc(-20.0);
+  if (idx == 0)
+    swe_set_ephe_path(NULL);
+  else
+    swe_set_jpl_file("de441.eph");
+  tid_acc_kept = swe_get_tid_acc();
+  swe_set_tid_acc(SE_TIDAL_AUTOMATIC);
+  if (idx == 0)
+    swe_set_ephe_path(NULL);
+  else
+    swe_set_jpl_file("de441.eph");
+  tid_acc_automatic = swe_get_tid_acc();
+  CHECK_EQUALS_D(tid_acc_kept, -20.0);
+  CHECK_EQUALS_D(tid_acc_automatic, SE_TIDAL_DE441);
   }
 
 END_TESTSUITE

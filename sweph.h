@@ -58,11 +58,13 @@
   for promoting such software, products or services.
 */
 
+struct swe_data;	/* the library state (below in sweph.h), first parameter of swi_ functions */
+
 /*
  * move over from swephexp.h
  */
 
-#define SE_VERSION      "3.00.01" 
+#define SE_VERSION      "3.01.00" 
 
 #define J2000           2451545.0  	/* 2000 January 1.5 */
 #define B1950           2433282.42345905  	/* 1950 January 0.923 */
@@ -648,8 +650,8 @@ struct plan_data {
 #define STR             4.8481368110953599359e-6 /* radians per arc second */
 
 /* moon, s. moshmoon.c */
-extern int swi_mean_node(double jd, int32 iflag, double *x, char *serr);
-extern int swi_mean_apog(double jd, int32 iflag, double *x, char *serr);
+extern int swi_mean_node(struct swe_data *swed, double jd, int32 iflag, double *x, char *serr);
+extern int swi_mean_apog(struct swe_data *swed, double jd, int32 iflag, double *x, char *serr);
 extern int swi_moshmoon(double tjd, AS_BOOL do_save, double *xpm, char *serr) ;
 extern int swi_moshmoon2(double jd, double *x);
 extern int swi_intp_apsides(double J, double *pol, int ipli);
@@ -657,21 +659,21 @@ extern int swi_intp_apsides(double J, double *pol, int ipli);
 /* planets, s. moshplan.c */
 extern int swi_moshplan(double tjd, int ipli, AS_BOOL do_save, double *xpret, double *xeret, char *serr);
 extern int swi_moshplan2(double J, int iplm, double *pobj);
-extern int swi_osc_el_plan(double tjd, double *xp, int ipl, int ipli, double *xearth, double *xsun, char *serr);
-extern FILE *swi_fopen(int ifno, char *fname, char *ephepath, char *serr);
-extern FILE *swi_fopen_embedded(int ifno, char *fname, char *ephepath, char *serr);
+extern int swi_osc_el_plan(struct swe_data *swed, double tjd, double *xp, int ipl, int ipli, double *xearth, double *xsun, char *serr);
+extern FILE *swi_fopen(struct swe_data *swed, int ifno, char *fname, char *ephepath, char *serr);
+extern FILE *swi_fopen_embedded(struct swe_data *swed, int ifno, char *fname, char *ephepath, char *serr);
 extern void swi_choose_ephe_path(const char *path, char *s);
-extern int32 swi_init_swed_if_start(void);
-extern int32 swi_set_tid_acc(double tjd_ut, int32 iflag, int32 denum, char *serr);
-extern int32 swi_get_tid_acc(double tjd_ut, int32 iflag, int32 denum, int32 *denumret, double *tid_acc, char *serr);
+extern int32 swi_init_swed_if_start(struct swe_data *swed);
+extern int32 swi_set_tid_acc(struct swe_data *swed, double tjd_ut, int32 iflag, int32 denum, char *serr);
+extern int32 swi_get_tid_acc(struct swe_data *swed, double tjd_ut, int32 iflag, int32 denum, int32 *denumret, double *tid_acc, char *serr);
 
-extern int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr);
+extern int32 swi_get_ayanamsa_ex(struct swe_data *swed, double tjd_et, int32 iflag, double *daya, char *serr);
 extern int32 swi_get_ayanamsa_ex_ut(double tjd_ut, int32 iflag, double *daya, char *serr);
-extern int32 swi_get_ayanamsa_with_speed(double tjd_et, int32 iflag, double *daya, char *serr);
+extern int32 swi_get_ayanamsa_with_speed(struct swe_data *swed, double tjd_et, int32 iflag, double *daya, char *serr);
 
 extern double swi_armc_to_mc(double armc, double eps);
 
-extern int32 swi_get_denum(int32 ipli, int32 iflag);
+extern int32 swi_get_denum(struct swe_data *swed, int32 ipli, int32 iflag);
 
 
 /* nutation */
@@ -739,6 +741,14 @@ struct topo_data {
   double xobs[6];
 };
 
+/* the geographic position of the caller, kept by the functions that compute
+ * for a place of their own (eclipses, occultations, rise and set, Gauquelin
+ * sectors, heliacal events; since 3.01.00), see swi_topo_save() */
+struct topo_save {
+  double geolon, geolat, geoalt;
+  AS_BOOL is_set;
+};
+
 struct sid_data {
   int32 sid_mode;
   double ayan_t0;
@@ -766,6 +776,54 @@ struct interpol {
 };
 
 /* if this is changed, then also update initialisation in sweph.c */
+/* the open JPL file and its data, defined in swejpl.c */
+struct jpl_save;
+
+/* space for the Delta T table of swephlib.c (TABSIZ_SPACE there, checked
+ * at compile time) with the values of swe_deltat.txt */
+#define SWI_DT_TABSPACE 1000
+
+/* cache of sidt_lterm_offset() (swephlib.c), [0] 1 Jan 1850, [1] 1 Jan 2050:
+ * the offset ofs is valid for Delta T dt and the precession models */
+struct sidt_offset_cache {
+  AS_BOOL valid[2];
+  double dt[2], ofs[2];
+  int prec[2], prec_short[2];
+};
+
+/* cache of the last precession matrices of precess_3() (swephlib.c) */
+#define PMAT_NCACHE 8
+struct pmat_cache_entry {
+  double J;
+  int prec_meth;	/* 0 = empty */
+  int jplhor;
+  double pmat[9];
+};
+
+/* the star of the last call of each fixed-star function (sweph.c):
+ * name and data of swe_fixstar2(), swe_fixstar2_mag(); name and record of
+ * swe_fixstar(), swe_fixstar_mag() */
+struct fixstar_cache {
+  char fs2_name[AS_MAXCH];
+  struct fixed_star fs2_data;
+  char fs2mag_name[AS_MAXCH];
+  struct fixed_star fs2mag_data;
+  char fs_name[AS_MAXCH];
+  char fs_record[AS_MAXCH + 20];
+  char fsmag_name[AS_MAXCH];
+  char fsmag_record[AS_MAXCH + 20];
+};
+
+/* caches of swehel.c; each is keyed only on the arguments named here */
+struct heliacal_cache {
+  char fixstar_mag_star[AS_MAXCH];  // call_swe_fixstar_mag(): star name
+  double fixstar_mag;               //   and its magnitude
+  double sunra_tjd, sunra;          // SunRA(): date and RA of the Sun
+  double koz_alts, koz_sunra, koz;  // kOZ(): AltS, sunra and result
+  double ka_alts, ka_sunra, ka;     // ka(): AltS, sunra and result
+  double deltam_alts, deltam_alto, deltam_sunra, deltam;  // Deltam(): AltS, AltO, sunra and result
+};
+
 struct swe_data {
   AS_BOOL ephe_path_is_set;
   AS_BOOL jpl_file_is_open;
@@ -818,6 +876,28 @@ struct swe_data {
   AS_BOOL n_fixstars_named;  // number of fixed stars with tradtional name
   AS_BOOL n_fixstars_records;// number of fixed stars records in fixed_stars
   struct fixed_star *fixed_stars;
+  double lapse_rate;   // lapse rate for refraction, swe_set_lapse_rate() (swecl.c)
+  double saved_sundec; // Sun declination of the last Sunshine houses call, swe_houses_armc_ex2() (swehouse.c)
+  struct heliacal_cache helc;  // caches of swehel.c
+  double tjd_calc;            // date of the current swe_calc() call, for the file choice in sweph() (sweph.c)
+  AS_BOOL have_tjd_calc;      //   TRUE during a swe_calc() call
+  FILE *builtin_fp[2];        // without fmemopen(): temporary copies of the built-in files, 0 = sepl_18, 1 = sepl_12 (sweph.c)
+  AS_BOOL prec_orig_active;   // SE_SIDBIT_PREC_ORIG has replaced the precession and nutation models, swe_set_sid_mode() (sweph.c)
+  int32 prec_orig_saved[3];   //   the replaced models
+  int32 ecl_hor_save;        // SEFLG_JPLHOR(_APPROX) of the last obliquity, -1 = none, swi_check_ecliptic() (sweph.c)
+  int32 nut_hor_save;        // SEFLG_JPLHOR(_APPROX) of the last nutation, -1 = none, swi_check_nutation() (sweph.c)
+  int32 nutflag;             // iflag of the last nutation, swi_check_nutation() (sweph.c)
+  AS_BOOL tid_acc_by_astro_models; // tid_acc set by swe_set_astro_models() for a version before 2.00 (swephlib.c)
+  struct sidt_offset_cache sidtofs; // offsets of the long-term sidereal time, sidt_lterm_offset() (swephlib.c)
+  struct pmat_cache_entry pmat_cache[PMAT_NCACHE]; // precession matrices, precess_3() (swephlib.c)
+  int pmat_cache_next;        //   next entry to be replaced
+  struct jpl_save *js;        // the open JPL file and its data (swejpl.c)
+  struct fixstar_cache fsc;   // the star of the last call of each fixed-star function (sweph.c)
+  double dt[SWI_DT_TABSPACE]; // Delta T table from 1620 with the values of swe_deltat.txt, init_dt() (swephlib.c)
 };
+
+/* The public functions that use the state have a context version
+ * swe_ctx_X(ctx, ...) with the state as first parameter, exported in
+ * swephexp.h (since 3.01.00); swe_X(...) calls swe_ctx_X(&swed, ...). */
 
 extern TLS struct swe_data swed;

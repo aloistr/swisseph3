@@ -4168,7 +4168,7 @@ int swe_get_named_ast_list(int amax, int *iarr, char*serr)
   if (fp == NULL && serr != NULL)
     sprintf(serr, "file %s not found in path %.200s", SE_ASTNAMFILE, ephepath_dll);
 #else
-  FILE *fp = swi_fopen(-1, SE_ASTNAMFILE, swed.ephepath, serr);
+  FILE *fp = swi_fopen(&swed, -1, SE_ASTNAMFILE, swed.ephepath, serr);
 #endif
   int nast = 0;
   if (fp == NULL) return ERR;

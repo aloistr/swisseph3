@@ -1,9 +1,9 @@
-# makefile for Swiss Ephemeris 3: library libswe.so, programs swetest, swemini and swevents
+# makefile for Swiss Ephemeris 3: library libswe.so, programs swetest, swemini, swevents and swectx
 #note, -DTLSOFF defines TLS as ''. This makes static data such as swed visible in gdb.
 CFLAGS = -g -Wall -fPIC -Wunused-but-set-variable # -DHAVE_FMEMOPEN=0
 
 OP=$(CFLAGS)
-SWEVERSION=3.00.01
+SWEVERSION=3.01.00
 
 # directory with the binary ephemeris files sepl_18.se3 and sepl_12.se3,
 # needed only by target 'sepl'
@@ -22,6 +22,9 @@ swemini: swemini.o $(SWEOBJ)
 
 swevents: swevents.o $(SWEOBJ)
 	cc $(OP) -o swevents swevents.o $(SWEOBJ) -lm -ldl
+
+swectx: swectx.o $(SWEOBJ)
+	cc $(OP) -o swectx swectx.o $(SWEOBJ) -lm -ldl
 
 # make a local library libswe.so
 libswe: $(SWEOBJ)
@@ -58,6 +61,7 @@ swehel.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h
 swehouse.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h swehouse.h
 swejpl.o: swephexp.h sweodef.h swedll.h sweph.h swejpl.h
 swemini.o: swephexp.h sweodef.h swedll.h
+swectx.o: swephexp.h sweodef.h swedll.h
 swemmoon.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h
 swemplan.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h
 sweph.o: swejpl.h sweodef.h swephexp.h swedll.h sweph.h swephlib.h

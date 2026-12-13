@@ -166,7 +166,7 @@ SE2 (/home/swehome) unchanged.
 | topocentric observer placed with mean sidereal time on the mean equator: direction up to 9 arcsec off, topocentric Moon up to 0.16 arcsec (Horizons: 163 mas, with the fix 10 mas) | 25.1 | fixed (aacc132, 27-nov-2026) |
 | five error messages end with a newline; typo "occulation" | 26.3 | open (cosmetic) |
 | invalid input without error: unknown house letter = Placidus, invalid sidereal mode = Fagan/Bradley, calendar letter 'x' = Julian | 27 | open (document?) |
-| eclipse, rising and heliacal functions change the topocentric observer (swe_set_topo() internally, not restored, not documented) | 28.3 | documented (28-nov-2026, Alois: swephprg3.md section 11 "Functions that change the geographic position"; no code change) |
+| eclipse, rising and heliacal functions change the topocentric observer (swe_set_topo() internally, not restored, not documented) | 28.3 | documented (28-nov-2026, Alois: swephprg3.md section 11 "Functions that change the geographic position"; no code change); fixed in 3.01.00 (v31, 13-dec-2026): the functions keep the position of the caller (swi_topo_save()) |
 | topocentric (and SEFLG_SPEED3) speeds: calc_speed() returns the derivative at t + dt instead of t; topocentric Moon up to 1.3e-3 deg/day (4.7 arcsec/day) | 29.1 | fixed (146df62, 27-nov-2026) |
 | Delta T, default model: jumps of 1 ms at 18 of the 38 spline knots from -100 to 1959 (coefficients with 3 decimals: the end of a segment and the start of the next differ by 0.001 s; the Moon moves 0.5 mas in 1 ms) | 33.2 | open (data; published table not checked, HMNAO page HTTP 503) |
 | Delta T, model 1 (SE 1.00 - 1.63): jump of 62.4 s at 1620 and 11.9 s at 948; comment "Borkowski, before 948 and between 1600 and 1620", but the code uses Stephenson/Morrison 1984 up to 1620 (swephlib.c:2696, 2702) | 33.1 | open (old model, kept for compatibility) |
@@ -1083,6 +1083,28 @@ tidal acceleration +0.110 / +0.198, Delta T in -3000 -246 / -444 s (1700:
 -0.65 s), the Moon at a UT in -3000 136 arcsec off; "SE2.00" and "SE2.06"
 change nothing (with DE441 files). The test case sets the tidal acceleration
 back itself. Fixed in 87e4ca0, now checked (exactly 0).
+
+28.6 (2026-12-11): heliocentric fixed stars (Rigil Kentaurus, Sirius,
+Spica; swe_fixstar2() and swe_fixstar(); 1800 and 2023) after Aldebaran
+geocentric 10 years later and each disturbance 1 - 17 must equal the
+result right after the same star geocentric at the same date: exact.
+FINDING (3.00.01 and before): with
+SEFLG_HELCTR, fixstar_calc_from_struct() and
+swi_fixstar_calc_from_record() (sweph.c) did not compute the barycentric
+Sun, but used the one of an earlier call (static variables) for the
+parallax, or 0 (the barycentre) in a new program or thread: Rigil
+Kentaurus heliocentric in 2023 alone 7.6 mas, after a geocentric Spica in
+1968 11.7 mas off in longitude. The library of 11 dec 2026 before the fix
+fails all 204 iterations. Fixed 11 dec 2026.
+
+28.7 (2026-12-11): swe_set_tid_acc(-20), then swe_set_ephe_path(NULL)
+(idx 0) or swe_set_jpl_file("de441.eph") (idx 1): the tidal acceleration
+must stay -20 (manual 10.3: a value set with swe_set_tid_acc() stays until
+swe_set_tid_acc(SE_TIDAL_AUTOMATIC)); after SE_TIDAL_AUTOMATIC and the
+same call it must be SE_TIDAL_DE441. FINDING (3.00.01 and before):
+swi_close_keep_topo_etc() (sweph.c), called by both functions, set it
+back to automatic (-25.936 with DE441). The library before the fix fails
+both iterations. Fixed 11 dec 2026.
 
 
 # Suite 29: speeds of topocentric, sidereal and planetocentric positions (2026-11-27)
@@ -2036,6 +2058,33 @@ same work done in one thread: 0 differences. Negative test: the library
 built with -DTLSOFF (one shared state) crashes in 50 (core dump), so the
 suite detects shared state. Runtime about 38 s.
 
+50.3 (2026-12-11): a setting made by the very first call of a new thread
+(fresh library state, like a new program) must be kept: swe_set_tid_acc(-20),
+swe_set_delta_t_userdef(0.001 day), swe_set_interpolate_nut(1). Each is
+followed by swe_set_topo(0, 0, 0), which initialises the library state, and
+the result (Delta T in 1000 BCE and the tidal acceleration; Delta T after
+swe_calc(); Moon speed with interpolated nutation) must be bit-identical to
+the same setting made after swe_set_topo(0, 0, 0), and differ from the
+result without the setting. Until 11 dec 2026 these three setters did not
+initialise the library state, and its first initialisation
+(swi_init_swed_if_start(), sweph.c) erased the setting: the library of
+10 dec 2026 fails all 3 iterations. Not with swe_set_ephe_path() as the
+initialising call: it resets the tidal acceleration to automatic
+(swi_close_keep_topo_etc(), sweph.c).
+
+50.4 (2026-12-11): swe_fixstar2(), swe_fixstar(), swe_fixstar2_mag() and
+swe_fixstar_mag() for Zaurak (not built in, read from sefstars.txt) as the
+very first call of a new thread must find the star and give the same
+result as after swe_set_ephe_path(NULL). Until 11 dec 2026 these
+functions read the star file before the library state was initialised,
+with an empty path, so only the current directory was searched (setest
+runs in setest/, without sefstars.txt: star not found, also in all later
+calls of a program that calls only fixed-star functions); with the file
+in the current directory, the first initialisation, later in the same
+call, lost the stars read (swe_fixstar2(): 397 KB, valgrind "definitely
+lost") and left the file open. The library before the fix fails all 4
+iterations.
+
 # Suite 51: missing files and invalid star names (2026-11-28)
 
 Suggested by the tests of pyswisseph and php-sweph (/home/projects/pyclone,
@@ -2084,3 +2133,73 @@ from 9.3.9). Background tests in /log/home/se3_sunlimit_261209: with
 the limit (2026 N and S, -2500, 3000); in colder air below it (0 C 65.953,
 -20 C 65.865), which affects only the VR model (the default model skips
 days without sunrise or sunset, swehel.c "sun does not rise: try next day").
+
+# Suite 53: state outside swe_calc(), threads and earlier calls (2026-12-11)
+
+Baseline for the state-free library (branch v31). Suite 50 covers
+swe_calc() with the Swiss Ephemeris, fixed stars and houses; suite 53 covers
+the other state: mean node, mean apogee, interpolated apogee and perigee
+(swemmoon.c; SE3 has no Moshier Moon, SEFLG_MOSEPH = SEFLG_SWIEPH), JPL file
+(swejpl.c), heliacal caches (swehel.c), the asteroid diameter used by
+swe_pheno_ut() (swed.ast_diam), Sunshine houses (saved Sun declination),
+star magnitudes, sunrise with the dip of the horizon (horhgt -100, depends
+on the lapse rate), a local lunar eclipse and swe_azalt() at the horizon;
+10 targets, 112 values. 53.1: 4 and 16 threads do the same work at the same
+time; 53.2: every thread has its own dates, places and lapse rate; both
+must be bit-identical to the same work done in one thread. 53.3: each
+target computed right after swe_close() and after one of 9 other calls
+(settings reset as an application would do); depends_on_earlier_call = 1
+if the result differs. Result for 3.00.01: 0 in all 100 combinations; the
+values of the targets are in the .exp file. Negative test: the library
+built with const_lapse_rate without TLS (swecl.c:75) fails in 53.2 (3 of 4
+and 15 of 16 threads differ). Runtime about 1 s.
+
+# Suite 54: context API, all functions swe_ctx_X() (2026-12-11)
+
+Branch v31 (version 3.01.00), Phase 4. A context (swe_ctx, swephexp.h) is one
+state of the library (struct swe_data, 34464 bytes, the only thread-local
+variable of the library); swe_ctx_new() creates one with the settings of
+the default state of a new thread after its first call, swe_ctx_free()
+closes its files and frees it. The suite calls all 81 functions of the
+context API (swephexp.h: swe_ctx_new(), swe_ctx_free() and the 79 context
+versions swe_ctx_X(ctx, ...) of the functions swe_X() that use the state);
+&swed (sweph.h) is the default state of the calling thread. The work: 6
+dates x 14 calls (planets, Moon, nodes and apsides, Chiron, Eros, Moon seen
+from Mars, fixed stars, houses Placidus, Sunshine, Koch, Regiomontanus,
+Campanus, Sunshine from the ARMC with the declination of the Sun saved in
+the state (ascmc[9] = 99), house position, ayanamsa, Delta T, sidereal
+time, nakshatra, UTC, equation of time, local mean and apparent time,
+phenomena, refraction, horizon coordinates both ways, rise and set, lunar
+eclipses, solar eclipse (when, where, how, local), occultations of Venus
+and Regulus, heliacal rising, heliacal phenomena, limiting magnitude,
+arcus visionis, heliacal angle, crossings of Sun, Moon, Moon node and
+heliocentric Mars, Gauquelin sector, planet name, file data, astronomical
+models), 3187 values; slow searches on 1-3 dates only; settings k = 0
+none, 1 observer + Lahiri + lapse rate, 2 JPL file (with the EOP nutation
+corrections) + tidal acceleration + Delta T by the user, 3 ephemeris path
++ user ayanamsa + interpolated nutation + true positions + astronomical
+models of SE 2.06.
+54.1: a new context with settings k is bit-identical to the default state of
+a new thread with settings k, and so is the same context after
+swe_ctx_close() with the settings again (nerr = calls with return code
+< 0: 2-4, all swe_vis_limit_mag() -2, Venus below the horizon). 54.2: one
+thread uses its default state (settings 1) and 4 contexts (settings 0-3) in
+turn, call by call; each state is bit-identical to its settings alone in a
+new thread; the main thread creates and frees the contexts. 54.3: 4 and 16
+parallel threads with a context each. 54.4: after 2 cycles of 4 contexts
+with the work, the heap has the same bytes in use (glibc mallinfo2(),
+uordblks + hblkhd) and the process the same open files (/proc/self/fd);
+the cycles run in a new thread, because blocks in glibc's thread cache
+(tcache) count as in use: in the main thread the bytes in use after a cycle
+changed by up to 16 KB, depending on the earlier calls.
+Negative tests (changed libraries, 11-dec-2026). First version of the suite
+(12 calls per date, 1920 values): one shared state for all contexts fails
+54.1 (2 of 4), 54.2 (4 of 5 states differ) and crashes in 54.3;
+swe_ctx_free() without swe_ctx_close() leaves 4578336 bytes and 24 files,
+swe_ctx_close() without closing the JPL file 47616 bytes and 2 files.
+This version: swe_houses_armc_ex2() reading the saved declination of the
+Sun from the default state of the thread instead of the context fails 54.1
+(4 of 4, also after swe_ctx_close()), 54.2 (2 of 5 states differ) and 54.3
+(4 of 4 and 16 of 16 threads). valgrind memcheck of 54.4 (first version)
+and of 54.1 (this version, all 81 functions): no lost bytes, no errors.
+Runtime about 6 s (first version 2 s).

@@ -177,16 +177,17 @@
 #include "sweph.h"
 #include "swephlib.h"
 
-static void mean_elements(void);
-static void mean_elements_pl(void);
+struct moon_work;	/* work variables of the lunar theory, see below */
+static void mean_elements(struct moon_work *w);
+static void mean_elements_pl(struct moon_work *w);
 static double mods3600(double x);
-static void chewm(const short *pt, int nlines, int nangles, 
+static void chewm(struct moon_work *w, const short *pt, int nlines, int nangles, 
   				     int typflg, double *ans );
-static void sscc(int k, double arg, int n );
-static void moon1(void);
-static void moon2(void);
-static void moon3(void);
-static void moon4(void);
+static void sscc(struct moon_work *w, int k, double arg, int n );
+static void moon1(struct moon_work *w);
+static void moon2(struct moon_work *w);
+static void moon3(struct moon_work *w);
+static void moon4(struct moon_work *w);
 
 /* The following coefficients were calculated by a simultaneous least
  * squares fit between the analytical theory and DE404 on the finite
@@ -743,43 +744,26 @@ static const double mean_apsis_corr_de431[] = {
 11.43932472, 11.84697428, 12.25462384,
 };
 
-/* The following times are set up by update() and refer
- * to the same instant.  The distinction between them
- * is required by altaz().
- */
-static TLS double ss[5][8]; 
-static TLS double cc[5][8];
-
-static TLS double l;		/* Moon's ecliptic longitude */
-static TLS double B;		/* Ecliptic latitude */
-
-static TLS double moonpol[3];
-
-/* Orbit calculation begins.
- */
-static TLS double SWELP;
-static TLS double M;
-static TLS double MP;
-static TLS double D;
-static TLS double NF;
-static TLS double T;
-static TLS double T2;
-
-static TLS double T3;
-static TLS double T4;
-static TLS double f;
-static TLS double g;
-static TLS double Ve;
-static TLS double Ea;
-static TLS double Ma;
-static TLS double Ju;
-static TLS double Sa;
-static TLS double cg;
-static TLS double sg;
-static TLS double l1;
-static TLS double l2;
-static TLS double l3;
-static TLS double l4;
+/* Work variables of the lunar theory. Each entry function (swi_mean_node(),
+ * swi_mean_apog(), swi_mean_lunar_elements(), swi_intp_apsides()) has its
+ * own, zeroed, and passes it by pointer to the functions it calls. Until
+ * Dec. 2026 they were static (thread-local) variables of this file; every
+ * entry function sets those it reads, so they carried nothing from one call
+ * to the next. */
+struct moon_work {
+  double ss[5][8];
+  double cc[5][8];
+  double l;		/* Moon's ecliptic longitude */
+  double B;		/* Ecliptic latitude */
+  double moonpol[3];
+  /* mean elements, time */
+  double SWELP, M, MP, D, NF;
+  double T, T2, T3, T4;
+  double f, g, cg, sg;
+  /* planets */
+  double Ve, Ea, Ma, Ju, Sa;
+  double l1, l2, l3, l4;
+};
 
 /* Moshier's moon
  * tjd		julian day
@@ -787,7 +771,7 @@ static TLS double l4;
  * serr		pointer to error string
  */
 
-static void moon1(void)
+static void moon1(struct moon_work *w)
 {
 double a;
 /* This code added by Bhanu Pinnamaneni, 17-aug-2009 */
@@ -801,273 +785,273 @@ double a;
 int i, j;
 for (i = 0; i < 5; i++) {
   for (j = 0; j < 8; j++) {
-    ss[i][j] = 0;
-    cc[i][j] = 0;
+    w->ss[i][j] = 0;
+    w->cc[i][j] = 0;
   }
 }
 /* End of code addition */
-sscc( 0, STR*D, 6 );
-sscc( 1, STR*M,  4 );
-sscc( 2, STR*MP, 4 );
-sscc( 3, STR*NF, 4 );
-moonpol[0] = 0.0;
-moonpol[1] = 0.0;
-moonpol[2] = 0.0;
+sscc(w,  0, STR*w->D, 6 );
+sscc(w,  1, STR*w->M,  4 );
+sscc(w,  2, STR*w->MP, 4 );
+sscc(w,  3, STR*w->NF, 4 );
+w->moonpol[0] = 0.0;
+w->moonpol[1] = 0.0;
+w->moonpol[2] = 0.0;
 /* terms in T^2, scale 1.0 = 10^-5" */
-chewm( LRT2, NLRT2, 4, 2, moonpol );
-chewm( BT2, NBT2, 4, 4, moonpol );
-f = 18 * Ve - 16 * Ea;
-g = STR*(f - MP );  /* 18V - 16E - l */
-cg = cos(g);
-sg = sin(g);
-l = 6.367278 * cg + 12.747036 * sg;  /* t^0 */
-l1 = 23123.70 * cg - 10570.02 * sg;  /* t^1 */
-l2 = z[12] * cg + z[13] * sg;        /* t^2 */
-moonpol[2] += 5.01 * cg + 2.72 * sg;
-g = STR * (10.*Ve - 3.*Ea - MP);
-cg = cos(g);
-sg = sin(g);
-l += -0.253102 * cg + 0.503359 * sg;
-l1 += 1258.46 * cg + 707.29 * sg;
-l2 += z[14] * cg + z[15] * sg;
-g = STR*(8.*Ve - 13.*Ea);
-cg = cos(g);
-sg = sin(g);
-l += -0.187231 * cg - 0.127481 * sg;
-l1 += -319.87 * cg - 18.34 * sg;
-l2 += z[16] * cg + z[17] * sg;
-a = 4.0*Ea - 8.0*Ma + 3.0*Ju;
-g = STR * a;
-cg = cos(g);
-sg = sin(g);
-l += -0.866287 * cg + 0.248192 * sg;
-l1 += 41.87 * cg + 1053.97 * sg;
-l2 += z[18] * cg + z[19] * sg;
-g = STR*(a - MP);
-cg = cos(g);
-sg = sin(g);
-l += -0.165009 * cg + 0.044176 * sg;
-l1 += 4.67 * cg + 201.55 * sg;
-g = STR*f;  /* 18V - 16E */
-cg = cos(g);
-sg = sin(g);
-l += 0.330401 * cg + 0.661362 * sg;
-l1 += 1202.67 * cg - 555.59 * sg;
-l2 += z[20] * cg + z[21] * sg;
-g = STR*(f - 2.0*MP );  /* 18V - 16E - 2l */
-cg = cos(g);
-sg = sin(g);
-l += 0.352185 * cg + 0.705041 * sg;
-l1 += 1283.59 * cg - 586.43 * sg;
-g = STR * (2.0*Ju - 5.0*Sa);
-cg = cos(g);
-sg = sin(g);
-l += -0.034700 * cg + 0.160041 * sg;
-l2 += z[22] * cg + z[23] * sg;
-g = STR * (SWELP - NF);
-cg = cos(g);
-sg = sin(g);
-l += 0.000116 * cg + 7.063040 * sg;
-l1 +=  298.8 * sg;
+chewm(w,  LRT2, NLRT2, 4, 2, w->moonpol );
+chewm(w,  BT2, NBT2, 4, 4, w->moonpol );
+w->f = 18 * w->Ve - 16 * w->Ea;
+w->g = STR*(w->f - w->MP );  /* 18V - 16E - l */
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l = 6.367278 * w->cg + 12.747036 * w->sg;  /* t^0 */
+w->l1 = 23123.70 * w->cg - 10570.02 * w->sg;  /* t^1 */
+w->l2 = z[12] * w->cg + z[13] * w->sg;        /* t^2 */
+w->moonpol[2] += 5.01 * w->cg + 2.72 * w->sg;
+w->g = STR * (10.*w->Ve - 3.*w->Ea - w->MP);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += -0.253102 * w->cg + 0.503359 * w->sg;
+w->l1 += 1258.46 * w->cg + 707.29 * w->sg;
+w->l2 += z[14] * w->cg + z[15] * w->sg;
+w->g = STR*(8.*w->Ve - 13.*w->Ea);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += -0.187231 * w->cg - 0.127481 * w->sg;
+w->l1 += -319.87 * w->cg - 18.34 * w->sg;
+w->l2 += z[16] * w->cg + z[17] * w->sg;
+a = 4.0*w->Ea - 8.0*w->Ma + 3.0*w->Ju;
+w->g = STR * a;
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += -0.866287 * w->cg + 0.248192 * w->sg;
+w->l1 += 41.87 * w->cg + 1053.97 * w->sg;
+w->l2 += z[18] * w->cg + z[19] * w->sg;
+w->g = STR*(a - w->MP);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += -0.165009 * w->cg + 0.044176 * w->sg;
+w->l1 += 4.67 * w->cg + 201.55 * w->sg;
+w->g = STR*w->f;  /* 18V - 16E */
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += 0.330401 * w->cg + 0.661362 * w->sg;
+w->l1 += 1202.67 * w->cg - 555.59 * w->sg;
+w->l2 += z[20] * w->cg + z[21] * w->sg;
+w->g = STR*(w->f - 2.0*w->MP );  /* 18V - 16E - 2l */
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += 0.352185 * w->cg + 0.705041 * w->sg;
+w->l1 += 1283.59 * w->cg - 586.43 * w->sg;
+w->g = STR * (2.0*w->Ju - 5.0*w->Sa);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += -0.034700 * w->cg + 0.160041 * w->sg;
+w->l2 += z[22] * w->cg + z[23] * w->sg;
+w->g = STR * (w->SWELP - w->NF);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += 0.000116 * w->cg + 7.063040 * w->sg;
+w->l1 +=  298.8 * w->sg;
 /* T^3 terms */
-sg = sin( STR * M );
+w->sg = sin( STR * w->M );
 /* l3 +=  z[24] * sg;			moshier! l3 not initialized! */
-l3 =  z[24] * sg;			
-l4 = 0;					
-g = STR * (2.0*D - M);
-sg = sin(g);
-cg = cos(g);
-moonpol[2] +=  -0.2655 * cg * T;
-g = STR * (M - MP);
-moonpol[2] +=  -0.1568 * cos( g ) * T;
-g = STR * (M + MP);
-moonpol[2] +=  0.1309 * cos( g ) * T;
-g = STR * (2.0*(D + M) - MP);
-sg = sin(g);
-cg = cos(g);
-moonpol[2] +=   0.5568 * cg * T;
-l2 += moonpol[0];
-g = STR*(2.0*D - M - MP);
-moonpol[2] +=  -0.1910 * cos( g ) * T;
-moonpol[1] *= T;
-moonpol[2] *= T;
+w->l3 =  z[24] * w->sg;			
+w->l4 = 0;					
+w->g = STR * (2.0*w->D - w->M);
+w->sg = sin(w->g);
+w->cg = cos(w->g);
+w->moonpol[2] +=  -0.2655 * w->cg * w->T;
+w->g = STR * (w->M - w->MP);
+w->moonpol[2] +=  -0.1568 * cos( w->g ) * w->T;
+w->g = STR * (w->M + w->MP);
+w->moonpol[2] +=  0.1309 * cos( w->g ) * w->T;
+w->g = STR * (2.0*(w->D + w->M) - w->MP);
+w->sg = sin(w->g);
+w->cg = cos(w->g);
+w->moonpol[2] +=   0.5568 * w->cg * w->T;
+w->l2 += w->moonpol[0];
+w->g = STR*(2.0*w->D - w->M - w->MP);
+w->moonpol[2] +=  -0.1910 * cos( w->g ) * w->T;
+w->moonpol[1] *= w->T;
+w->moonpol[2] *= w->T;
 /* terms in T */
-moonpol[0] = 0.0;
-chewm( BT, NBT, 4, 4, moonpol );
-chewm( LRT, NLRT, 4, 1, moonpol );
-g = STR*(f - MP - NF - 2355767.6); /* 18V - 16E - l - F */
-moonpol[1] +=  -1127. * sin(g);
-g = STR*(f - MP + NF - 235353.6); /* 18V - 16E - l + F */
-moonpol[1] +=  -1123. * sin(g);
-g = STR*(Ea + D + 51987.6);
-moonpol[1] +=  1303. * sin(g);
-g = STR*SWELP;
-moonpol[1] +=  342. * sin(g);
-g = STR*(2.*Ve - 3.*Ea);
-cg = cos(g);
-sg = sin(g);
-l +=  -0.343550 * cg - 0.000276 * sg;
-l1 +=  105.90 * cg + 336.53 * sg;
-g = STR*(f - 2.*D); /* 18V - 16E - 2D */
-cg = cos(g);
-sg = sin(g);
-l += 0.074668 * cg + 0.149501 * sg;
-l1 += 271.77 * cg - 124.20 * sg;
-g = STR*(f - 2.*D - MP);
-cg = cos(g);
-sg = sin(g);
-l += 0.073444 * cg + 0.147094 * sg;
-l1 += 265.24 * cg - 121.16 * sg;
-g = STR*(f + 2.*D - MP);
-cg = cos(g);
-sg = sin(g);
-l += 0.072844 * cg + 0.145829 * sg;
-l1 += 265.18 * cg - 121.29 * sg;
-g = STR*(f + 2.*(D - MP));
-cg = cos(g);
-sg = sin(g);
-l += 0.070201 * cg + 0.140542 * sg;
-l1 += 255.36 * cg - 116.79 * sg;
-g = STR*(Ea + D - NF);
-cg = cos(g);
-sg = sin(g);
-l += 0.288209 * cg - 0.025901 * sg;
-l1 += -63.51 * cg - 240.14 * sg;
-g = STR*(2.*Ea - 3.*Ju + 2.*D - MP);
-cg = cos(g);
-sg = sin(g);
-l += 0.077865 * cg + 0.438460 * sg;
-l1 += 210.57 * cg + 124.84 * sg;
-g = STR*(Ea - 2.*Ma);
-cg = cos(g);
-sg = sin(g);
-l += -0.216579 * cg + 0.241702 * sg;
-l1 += 197.67 * cg + 125.23 * sg;
-g = STR*(a + MP);
-cg = cos(g);
-sg = sin(g);
-l += -0.165009 * cg + 0.044176 * sg;
-l1 += 4.67 * cg + 201.55 * sg;
-g = STR*(a + 2.*D - MP);
-cg = cos(g);
-sg = sin(g);
-l += -0.133533 * cg + 0.041116 * sg;
-l1 +=  6.95 * cg + 187.07 * sg;
-g = STR*(a - 2.*D + MP);
-cg = cos(g);
-sg = sin(g);
-l += -0.133430 * cg + 0.041079 * sg;
-l1 +=  6.28 * cg + 169.08 * sg;
-g = STR*(3.*Ve - 4.*Ea);
-cg = cos(g);
-sg = sin(g);
-l += -0.175074 * cg + 0.003035 * sg;
-l1 +=  49.17 * cg + 150.57 * sg;
-g = STR*(2.*(Ea + D - MP) - 3.*Ju + 213534.);
-l1 +=  158.4 * sin(g);
-l1 += moonpol[0];
-a = 0.1 * T; /* set amplitude scale of 1.0 = 10^-4 arcsec */
-moonpol[1] *= a;
-moonpol[2] *= a;
+w->moonpol[0] = 0.0;
+chewm(w,  BT, NBT, 4, 4, w->moonpol );
+chewm(w,  LRT, NLRT, 4, 1, w->moonpol );
+w->g = STR*(w->f - w->MP - w->NF - 2355767.6); /* 18V - 16E - l - F */
+w->moonpol[1] +=  -1127. * sin(w->g);
+w->g = STR*(w->f - w->MP + w->NF - 235353.6); /* 18V - 16E - l + F */
+w->moonpol[1] +=  -1123. * sin(w->g);
+w->g = STR*(w->Ea + w->D + 51987.6);
+w->moonpol[1] +=  1303. * sin(w->g);
+w->g = STR*w->SWELP;
+w->moonpol[1] +=  342. * sin(w->g);
+w->g = STR*(2.*w->Ve - 3.*w->Ea);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l +=  -0.343550 * w->cg - 0.000276 * w->sg;
+w->l1 +=  105.90 * w->cg + 336.53 * w->sg;
+w->g = STR*(w->f - 2.*w->D); /* 18V - 16E - 2D */
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += 0.074668 * w->cg + 0.149501 * w->sg;
+w->l1 += 271.77 * w->cg - 124.20 * w->sg;
+w->g = STR*(w->f - 2.*w->D - w->MP);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += 0.073444 * w->cg + 0.147094 * w->sg;
+w->l1 += 265.24 * w->cg - 121.16 * w->sg;
+w->g = STR*(w->f + 2.*w->D - w->MP);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += 0.072844 * w->cg + 0.145829 * w->sg;
+w->l1 += 265.18 * w->cg - 121.29 * w->sg;
+w->g = STR*(w->f + 2.*(w->D - w->MP));
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += 0.070201 * w->cg + 0.140542 * w->sg;
+w->l1 += 255.36 * w->cg - 116.79 * w->sg;
+w->g = STR*(w->Ea + w->D - w->NF);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += 0.288209 * w->cg - 0.025901 * w->sg;
+w->l1 += -63.51 * w->cg - 240.14 * w->sg;
+w->g = STR*(2.*w->Ea - 3.*w->Ju + 2.*w->D - w->MP);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += 0.077865 * w->cg + 0.438460 * w->sg;
+w->l1 += 210.57 * w->cg + 124.84 * w->sg;
+w->g = STR*(w->Ea - 2.*w->Ma);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += -0.216579 * w->cg + 0.241702 * w->sg;
+w->l1 += 197.67 * w->cg + 125.23 * w->sg;
+w->g = STR*(a + w->MP);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += -0.165009 * w->cg + 0.044176 * w->sg;
+w->l1 += 4.67 * w->cg + 201.55 * w->sg;
+w->g = STR*(a + 2.*w->D - w->MP);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += -0.133533 * w->cg + 0.041116 * w->sg;
+w->l1 +=  6.95 * w->cg + 187.07 * w->sg;
+w->g = STR*(a - 2.*w->D + w->MP);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += -0.133430 * w->cg + 0.041079 * w->sg;
+w->l1 +=  6.28 * w->cg + 169.08 * w->sg;
+w->g = STR*(3.*w->Ve - 4.*w->Ea);
+w->cg = cos(w->g);
+w->sg = sin(w->g);
+w->l += -0.175074 * w->cg + 0.003035 * w->sg;
+w->l1 +=  49.17 * w->cg + 150.57 * w->sg;
+w->g = STR*(2.*(w->Ea + w->D - w->MP) - 3.*w->Ju + 213534.);
+w->l1 +=  158.4 * sin(w->g);
+w->l1 += w->moonpol[0];
+a = 0.1 * w->T; /* set amplitude scale of 1.0 = 10^-4 arcsec */
+w->moonpol[1] *= a;
+w->moonpol[2] *= a;
 }
 
-static void moon2(void)
+static void moon2(struct moon_work *w)
 {
 /* terms in T^0 */
-g = STR*(2*(Ea-Ju+D)-MP+648431.172);
-l += 1.14307 * sin(g);
-g = STR*(Ve-Ea+648035.568);
-l += 0.82155 * sin(g);
-g = STR*(3*(Ve-Ea)+2*D-MP+647933.184);
-l += 0.64371 * sin(g);
-g = STR*(Ea-Ju+4424.04);
-l += 0.63880 * sin(g);
-g = STR*(SWELP + MP - NF + 4.68);
-l += 0.49331 * sin(g);
-g = STR*(SWELP - MP - NF + 4.68);
-l += 0.4914 * sin(g);
-g = STR*(SWELP+NF+2.52);
-l += 0.36061 * sin(g);
-g = STR*(2.*Ve - 2.*Ea + 736.2);
-l += 0.30154 * sin(g);
-g = STR*(2.*Ea - 3.*Ju + 2.*D - 2.*MP + 36138.2);
-l += 0.28282 * sin(g);
-g = STR*(2.*Ea - 2.*Ju + 2.*D - 2.*MP + 311.0);
-l += 0.24516 * sin(g);
-g = STR*(Ea - Ju - 2.*D + MP + 6275.88);
-l += 0.21117 * sin(g);
-g = STR*(2.*(Ea - Ma) - 846.36);
-l += 0.19444 * sin(g);
-g = STR*(2.*(Ea - Ju) + 1569.96);
-l -= 0.18457 * sin(g);
-g = STR*(2.*(Ea - Ju) - MP - 55.8);
-l += 0.18256 * sin(g);
-g = STR*(Ea - Ju - 2.*D + 6490.08);
-l += 0.16499 * sin(g);
-g = STR*(Ea - 2.*Ju - 212378.4);
-l += 0.16427 * sin(g);
-g = STR*(2.*(Ve - Ea - D) + MP + 1122.48);
-l += 0.16088 * sin(g);
-g = STR*(Ve - Ea - MP + 32.04);
-l -= 0.15350 * sin(g);
-g = STR*(Ea - Ju - MP + 4488.88);
-l += 0.14346 * sin(g);
-g = STR*(2.*(Ve - Ea + D) - MP - 8.64);
-l += 0.13594 * sin(g);
-g = STR*(2.*(Ve - Ea - D) + 1319.76);
-l += 0.13432 * sin(g);
-g = STR*(Ve - Ea - 2.*D + MP - 56.16);
-l -= 0.13122 * sin(g);
-g = STR*(Ve - Ea + MP + 54.36);
-l -= 0.12722 * sin(g);
-g = STR*(3.*(Ve - Ea) - MP + 433.8);
-l += 0.12539 * sin(g);
-g = STR*(Ea - Ju + MP + 4002.12);
-l += 0.10994 * sin(g);
-g = STR*(20.*Ve - 21.*Ea - 2.*D + MP - 317511.72);
-l += 0.10652 * sin(g);
-g = STR*(26.*Ve - 29.*Ea - MP + 270002.52);
-l += 0.10490 * sin(g);
-g = STR*(3.*Ve - 4.*Ea + D - MP - 322765.56);
-l += 0.10386 * sin(g);
-g = STR*(SWELP+648002.556);
-B =  8.04508 * sin(g);
-g = STR*(Ea+D+996048.252);
-B += 1.51021 * sin(g);
-g = STR*(f - MP + NF + 95554.332);
-B += 0.63037 * sin(g);
-g = STR*(f - MP - NF + 95553.792);
-B += 0.63014 * sin(g);
-g = STR*(SWELP - MP + 2.9);
-B +=  0.45587 * sin(g);
-g = STR*(SWELP + MP + 2.5);
-B +=  -0.41573 * sin(g);
-g = STR*(SWELP - 2.0*NF + 3.2);
-B +=  0.32623 * sin(g);
-g = STR*(SWELP - 2.0*D + 2.5);
-B +=  0.29855 * sin(g);
+w->g = STR*(2*(w->Ea-w->Ju+w->D)-w->MP+648431.172);
+w->l += 1.14307 * sin(w->g);
+w->g = STR*(w->Ve-w->Ea+648035.568);
+w->l += 0.82155 * sin(w->g);
+w->g = STR*(3*(w->Ve-w->Ea)+2*w->D-w->MP+647933.184);
+w->l += 0.64371 * sin(w->g);
+w->g = STR*(w->Ea-w->Ju+4424.04);
+w->l += 0.63880 * sin(w->g);
+w->g = STR*(w->SWELP + w->MP - w->NF + 4.68);
+w->l += 0.49331 * sin(w->g);
+w->g = STR*(w->SWELP - w->MP - w->NF + 4.68);
+w->l += 0.4914 * sin(w->g);
+w->g = STR*(w->SWELP+w->NF+2.52);
+w->l += 0.36061 * sin(w->g);
+w->g = STR*(2.*w->Ve - 2.*w->Ea + 736.2);
+w->l += 0.30154 * sin(w->g);
+w->g = STR*(2.*w->Ea - 3.*w->Ju + 2.*w->D - 2.*w->MP + 36138.2);
+w->l += 0.28282 * sin(w->g);
+w->g = STR*(2.*w->Ea - 2.*w->Ju + 2.*w->D - 2.*w->MP + 311.0);
+w->l += 0.24516 * sin(w->g);
+w->g = STR*(w->Ea - w->Ju - 2.*w->D + w->MP + 6275.88);
+w->l += 0.21117 * sin(w->g);
+w->g = STR*(2.*(w->Ea - w->Ma) - 846.36);
+w->l += 0.19444 * sin(w->g);
+w->g = STR*(2.*(w->Ea - w->Ju) + 1569.96);
+w->l -= 0.18457 * sin(w->g);
+w->g = STR*(2.*(w->Ea - w->Ju) - w->MP - 55.8);
+w->l += 0.18256 * sin(w->g);
+w->g = STR*(w->Ea - w->Ju - 2.*w->D + 6490.08);
+w->l += 0.16499 * sin(w->g);
+w->g = STR*(w->Ea - 2.*w->Ju - 212378.4);
+w->l += 0.16427 * sin(w->g);
+w->g = STR*(2.*(w->Ve - w->Ea - w->D) + w->MP + 1122.48);
+w->l += 0.16088 * sin(w->g);
+w->g = STR*(w->Ve - w->Ea - w->MP + 32.04);
+w->l -= 0.15350 * sin(w->g);
+w->g = STR*(w->Ea - w->Ju - w->MP + 4488.88);
+w->l += 0.14346 * sin(w->g);
+w->g = STR*(2.*(w->Ve - w->Ea + w->D) - w->MP - 8.64);
+w->l += 0.13594 * sin(w->g);
+w->g = STR*(2.*(w->Ve - w->Ea - w->D) + 1319.76);
+w->l += 0.13432 * sin(w->g);
+w->g = STR*(w->Ve - w->Ea - 2.*w->D + w->MP - 56.16);
+w->l -= 0.13122 * sin(w->g);
+w->g = STR*(w->Ve - w->Ea + w->MP + 54.36);
+w->l -= 0.12722 * sin(w->g);
+w->g = STR*(3.*(w->Ve - w->Ea) - w->MP + 433.8);
+w->l += 0.12539 * sin(w->g);
+w->g = STR*(w->Ea - w->Ju + w->MP + 4002.12);
+w->l += 0.10994 * sin(w->g);
+w->g = STR*(20.*w->Ve - 21.*w->Ea - 2.*w->D + w->MP - 317511.72);
+w->l += 0.10652 * sin(w->g);
+w->g = STR*(26.*w->Ve - 29.*w->Ea - w->MP + 270002.52);
+w->l += 0.10490 * sin(w->g);
+w->g = STR*(3.*w->Ve - 4.*w->Ea + w->D - w->MP - 322765.56);
+w->l += 0.10386 * sin(w->g);
+w->g = STR*(w->SWELP+648002.556);
+w->B =  8.04508 * sin(w->g);
+w->g = STR*(w->Ea+w->D+996048.252);
+w->B += 1.51021 * sin(w->g);
+w->g = STR*(w->f - w->MP + w->NF + 95554.332);
+w->B += 0.63037 * sin(w->g);
+w->g = STR*(w->f - w->MP - w->NF + 95553.792);
+w->B += 0.63014 * sin(w->g);
+w->g = STR*(w->SWELP - w->MP + 2.9);
+w->B +=  0.45587 * sin(w->g);
+w->g = STR*(w->SWELP + w->MP + 2.5);
+w->B +=  -0.41573 * sin(w->g);
+w->g = STR*(w->SWELP - 2.0*w->NF + 3.2);
+w->B +=  0.32623 * sin(w->g);
+w->g = STR*(w->SWELP - 2.0*w->D + 2.5);
+w->B +=  0.29855 * sin(w->g);
 }
 
-static void moon3(void)
+static void moon3(struct moon_work *w)
 {
 /* terms in T^0 */
-moonpol[0] = 0.0;
-chewm( LR, NLR, 4, 1, moonpol );
-chewm( MB, NMB, 4, 3, moonpol );
-l += (((l4 * T + l3) * T + l2) * T + l1) * T * 1.0e-5;
-moonpol[0] = SWELP + l + 1.0e-4 * moonpol[0];
-moonpol[1] = 1.0e-4 * moonpol[1] + B;
-moonpol[2] = 1.0e-4 * moonpol[2] + 385000.52899; /* kilometers */
+w->moonpol[0] = 0.0;
+chewm(w,  LR, NLR, 4, 1, w->moonpol );
+chewm(w,  MB, NMB, 4, 3, w->moonpol );
+w->l += (((w->l4 * w->T + w->l3) * w->T + w->l2) * w->T + w->l1) * w->T * 1.0e-5;
+w->moonpol[0] = w->SWELP + w->l + 1.0e-4 * w->moonpol[0];
+w->moonpol[1] = 1.0e-4 * w->moonpol[1] + w->B;
+w->moonpol[2] = 1.0e-4 * w->moonpol[2] + 385000.52899; /* kilometers */
 }
 
 /* Compute final ecliptic polar coordinates
  */
-static void moon4(void)
+static void moon4(struct moon_work *w)
 {
-moonpol[2] /= AUNIT / 1000;
-moonpol[0] = STR * mods3600( moonpol[0] );
-moonpol[1] = STR * moonpol[1];
-B = moonpol[1];
+w->moonpol[2] /= AUNIT / 1000;
+w->moonpol[0] = STR * mods3600( w->moonpol[0] );
+w->moonpol[1] = STR * w->moonpol[1];
+w->B = w->moonpol[1];
 }
 
 #define CORR_MNODE_JD_T0JUL   -3063717.5   /* 1 jan -13100 jul. */
@@ -1078,11 +1062,11 @@ B = moonpol[1];
 // with all ephemerides, we use Moshier moon node. 
 // with JPL and SE ephemerides >= de430 we adjust it and extend it to a greater time range.
 // with JPL and SE ephemerides < de430 we don't adjust it.
-static double corr_mean_node(double J, int iflag)
+static double corr_mean_node(struct swe_data *swed, double J, int iflag)
 {
   double J0, dJ, dayscty, dcor = 0, dcor0 = 0, dcor1 = 0, dfrac;
   int i;
-  int denum = swi_get_denum(SEI_MOON, iflag);
+  int denum = swi_get_denum(swed, SEI_MOON, iflag);
   if (denum < 430) return 0;
   if (J < JPL_DE431_START) return 0;
   if (J > JPL_DE431_END) return 0;
@@ -1115,14 +1099,16 @@ static double corr_mean_node(double J, int iflag)
  * pol		return array for position and velocity
  *              (polar coordinates of ecliptic of date)
  */
-int swi_mean_node(double J, int32 iflag, double *pol, char *serr)
+int swi_mean_node(struct swe_data *swed, double J, int32 iflag, double *pol, char *serr)
 {
+  struct moon_work mw, *w = &mw;
   char s[AS_MAXCH];
   double dcor;
-  T = (J-J2000)/36525.0;
-  T2 = T*T;
-  T3 = T*T2;
-  T4 = T2*T2;
+  memset(w, 0, sizeof(struct moon_work));
+  w->T = (J-J2000)/36525.0;
+  w->T2 = w->T*w->T;
+  w->T3 = w->T*w->T2;
+  w->T4 = w->T2*w->T2;
   /* with elements of Moshier's lunar theory, fitted to the JPL ephemeris */
   if (J < MOSHNDEPH_START || J > MOSHNDEPH_END) {
     if (serr != NULL) {
@@ -1133,10 +1119,10 @@ int swi_mean_node(double J, int32 iflag, double *pol, char *serr)
     }
     return ERR;
   }
-  mean_elements();
-  dcor = corr_mean_node(J, iflag) * 3600;
+  mean_elements(w);
+  dcor = corr_mean_node(swed, J, iflag) * 3600;
   /* longitude */
-  pol[0] = swi_mod2PI((SWELP - NF - dcor) * STR);
+  pol[0] = swi_mod2PI((w->SWELP - w->NF - dcor) * STR);
   /* latitude */
   pol[1] = 0.0;
   /* distance */
@@ -1150,11 +1136,11 @@ int swi_mean_node(double J, int32 iflag, double *pol, char *serr)
 #define CORR_MAPOG_JD_T1JUL    2086307.5   /* 1 jan   1000 jul. */
 #define CORR_MAPOG_JD_T2JUL    2816807.5   /* 1 jan   3000 jul. */
 #define CORR_MAPOG_JD_T3JUL    7930307.5   /* 1 jan  17000 jul. */
-static double corr_mean_apog(double J, int32 iflag)
+static double corr_mean_apog(struct swe_data *swed, double J, int32 iflag)
 {
   double J0, dJ, dayscty, dcor = 0, dcor0 = 0, dcor1 = 0, dfrac;
   int i;
-  int denum = swi_get_denum(SEI_MOON, iflag);
+  int denum = swi_get_denum(swed, SEI_MOON, iflag);
   if (denum < 430) return 0;
   if (J < JPL_DE431_START) return 0;
   if (J > JPL_DE431_END) return 0;
@@ -1190,14 +1176,16 @@ static double corr_mean_apog(double J, int32 iflag)
  *              (polar coordinates of ecliptic of date)
  * serr         error return string
  */
-int swi_mean_apog(double J, int32 iflag, double *pol, char *serr)
+int swi_mean_apog(struct swe_data *swed, double J, int32 iflag, double *pol, char *serr)
 {
+  struct moon_work mw, *w = &mw;
   double node, dcor;
   char s[AS_MAXCH];
-  T = (J-J2000)/36525.0;
-  T2 = T*T;
-  T3 = T*T2;
-  T4 = T2*T2;
+  memset(w, 0, sizeof(struct moon_work));
+  w->T = (J-J2000)/36525.0;
+  w->T2 = w->T*w->T;
+  w->T3 = w->T*w->T2;
+  w->T4 = w->T2*w->T2;
   /* with elements of Moshier's lunar theory, fitted to the JPL ephemeris */
   if (J < MOSHNDEPH_START || J > MOSHNDEPH_END) {
     if (serr != NULL) {
@@ -1208,8 +1196,8 @@ int swi_mean_apog(double J, int32 iflag, double *pol, char *serr)
     }
     return(ERR);
   }
-  mean_elements();
-  pol[0] = swi_mod2PI((SWELP - MP) * STR + PI);
+  mean_elements(w);
+  pol[0] = swi_mod2PI((w->SWELP - w->MP) * STR + PI);
   pol[1] = 0;
   pol[2] = MOON_MEAN_DIST * (1 + MOON_MEAN_ECC) / AUNIT; /* apogee */
   /* Lilith or Dark Moon is either the empty focal point of the mean 
@@ -1233,11 +1221,11 @@ int swi_mean_apog(double J, int32 iflag, double *pol, char *serr)
    * +/- 6 deg!
    * We neglect this influence.
    */
-  dcor = corr_mean_apog(J, iflag) * DEGTORAD;
+  dcor = corr_mean_apog(swed, J, iflag) * DEGTORAD;
   pol[0] = swi_mod2PI(pol[0] - dcor);
   /* apogee is now projected onto ecliptic */
-  node = (SWELP - NF) * STR;
-  dcor = corr_mean_node(J, iflag) * DEGTORAD;
+  node = (w->SWELP - w->NF) * STR;
+  dcor = corr_mean_node(swed, J, iflag) * DEGTORAD;
   node = swi_mod2PI(node - dcor);
   pol[0] = swi_mod2PI(pol[0] - node);
   swi_polcart(pol, pol);
@@ -1249,7 +1237,7 @@ int swi_mean_apog(double J, int32 iflag, double *pol, char *serr)
 
 /* Program to step through the perturbation table
  */
-static void chewm(const short *pt, int nlines, int nangles, int typflg, double *ans )
+static void chewm(struct moon_work *w, const short *pt, int nlines, int nangles, int typflg, double *ans )
 {
   int i, j, k, k1, m;
   double cu, su, cv, sv, ff;
@@ -1263,8 +1251,8 @@ static void chewm(const short *pt, int nlines, int nangles, int typflg, double *
 	k = j;
 	if( j < 0 ) k = -k; /* make angle factor > 0 */
 	/* sin, cos (k*angle) from lookup table */
-	su = ss[m][k-1];
-	cu = cc[m][k-1];
+	su = w->ss[m][k-1];
+	cu = w->cc[m][k-1];
 	if( j < 0 ) su = -su; /* negative angle factor */
 	if( k1 == 0 ) {
 	  /* Set sin, cos of first angle. */
@@ -1317,24 +1305,24 @@ static void chewm(const short *pt, int nlines, int nangles, int typflg, double *
 /* Prepare lookup table of sin and cos ( i*Lj )
  * for required multiple angles
  */
-static void sscc(int k, double arg, int n )
+static void sscc(struct moon_work *w, int k, double arg, int n )
 {
   double cu, su, cv, sv, s;
   int i;
   su = sin(arg);
   cu = cos(arg);
-  ss[k][0] = su;			/* sin(L) */
-  cc[k][0] = cu;			/* cos(L) */
+  w->ss[k][0] = su;			/* sin(L) */
+  w->cc[k][0] = cu;			/* cos(L) */
   sv = 2.0*su*cu;
   cv = cu*cu - su*su;
-  ss[k][1] = sv;			/* sin(2L) */
-  cc[k][1] = cv;
+  w->ss[k][1] = sv;			/* sin(2L) */
+  w->cc[k][1] = cv;
   for( i=2; i<n; i++ ) {
     s =  su*cv + cu*sv;
     cv = cu*cv - su*sv;
     sv = s;
-    ss[k][i] = sv;		/* sin( i+1 L ) */
-    cc[k][i] = cv;
+    w->ss[k][i] = sv;		/* sin( i+1 L ) */
+    w->cc[k][i] = cv;
   }
 }
 
@@ -1349,60 +1337,62 @@ lx = lx - 1296000.0 * floor( lx/1296000.0 );
 return( lx );
 }
 
-void swi_mean_lunar_elements(double tjd, int32 iflag,
+void swi_mean_lunar_elements(struct swe_data *swed, double tjd, int32 iflag,
 							 double *node, double *dnode, 
 							 double *peri, double *dperi)
 {
+  struct moon_work mw, *w = &mw;
   double dcor;
-  T = (tjd - J2000) / 36525.0;
-  T2 = T*T;
-  mean_elements();
-  *node = swe_degnorm((SWELP - NF) * STR * RADTODEG);
-  *peri = swe_degnorm((SWELP - MP) * STR * RADTODEG);
-  T -= 1.0 / 36525;
-  mean_elements();
-  *dnode = swe_degnorm(*node - (SWELP - NF) * STR * RADTODEG);
+  memset(w, 0, sizeof(struct moon_work));
+  w->T = (tjd - J2000) / 36525.0;
+  w->T2 = w->T*w->T;
+  mean_elements(w);
+  *node = swe_degnorm((w->SWELP - w->NF) * STR * RADTODEG);
+  *peri = swe_degnorm((w->SWELP - w->MP) * STR * RADTODEG);
+  w->T -= 1.0 / 36525;
+  mean_elements(w);
+  *dnode = swe_degnorm(*node - (w->SWELP - w->NF) * STR * RADTODEG);
   *dnode -= 360;
-  *dperi = swe_degnorm(*peri - (SWELP - MP) * STR * RADTODEG);
-  dcor = corr_mean_node(tjd, iflag);
+  *dperi = swe_degnorm(*peri - (w->SWELP - w->MP) * STR * RADTODEG);
+  dcor = corr_mean_node(swed, tjd, iflag);
   *node = swe_degnorm(*node - dcor);
-  dcor = corr_mean_apog(tjd, iflag);
+  dcor = corr_mean_apog(swed, tjd, iflag);
   *peri = swe_degnorm(*peri - dcor);
 }
 
-static void mean_elements(void)
+static void mean_elements(struct moon_work *w)
 {
-double fracT = fmod(T, 1);
+double fracT = fmod(w->T, 1);
 /* Mean anomaly of sun = l' (J. Laskar) */
 /*M =  mods3600(129596581.038354 * T +  1287104.76154);*/
-M =  mods3600(129600000.0 * fracT - 3418.961646 * T +  1287104.76154);
-M += ((((((((
-  1.62e-20 * T
-- 1.0390e-17 ) * T
-- 3.83508e-15 ) * T
-+ 4.237343e-13 ) * T
-+ 8.8555011e-11 ) * T
-- 4.77258489e-8 ) * T
-- 1.1297037031e-5 ) * T
-+ 1.4732069041e-4 ) * T
-- 0.552891801772 ) * T2;
+w->M =  mods3600(129600000.0 * fracT - 3418.961646 * w->T +  1287104.76154);
+w->M += ((((((((
+  1.62e-20 * w->T
+- 1.0390e-17 ) * w->T
+- 3.83508e-15 ) * w->T
++ 4.237343e-13 ) * w->T
++ 8.8555011e-11 ) * w->T
+- 4.77258489e-8 ) * w->T
+- 1.1297037031e-5 ) * w->T
++ 1.4732069041e-4 ) * w->T
+- 0.552891801772 ) * w->T2;
 /* Mean distance of moon from its ascending node = F */
 /*NF = mods3600((1739527263.0983 - 2.079419901760e-01) * T + 335779.55755);*/
-NF = mods3600(1739232000.0 * fracT + 295263.0983 * T - 2.079419901760e-01 * T + 335779.55755);
+w->NF = mods3600(1739232000.0 * fracT + 295263.0983 * w->T - 2.079419901760e-01 * w->T + 335779.55755);
 /* Mean anomaly of moon = l */
 /*MP = mods3600((1717915923.4728 - 2.035946368532e-01) * T +  485868.28096);*/
-MP = mods3600(1717200000.0 * fracT + 715923.4728 * T - 2.035946368532e-01 * T +  485868.28096);
+w->MP = mods3600(1717200000.0 * fracT + 715923.4728 * w->T - 2.035946368532e-01 * w->T +  485868.28096);
 /* Mean elongation of moon = D */
 /*D = mods3600((1602961601.4603 + 3.962893294503e-01) * T + 1072260.73512);*/
-D = mods3600(1601856000.0 * fracT + 1105601.4603 * T + 3.962893294503e-01 * T + 1072260.73512);
+w->D = mods3600(1601856000.0 * fracT + 1105601.4603 * w->T + 3.962893294503e-01 * w->T + 1072260.73512);
 /* Mean longitude of moon, referred to the mean ecliptic and equinox of date */
 /*SWELP = mods3600((1732564372.83264 - 6.784914260953e-01) * T +  785939.95571);*/
-SWELP = mods3600(1731456000.0 * fracT + 1108372.83264 * T - 6.784914260953e-01 * T +  785939.95571);
+w->SWELP = mods3600(1731456000.0 * fracT + 1108372.83264 * w->T - 6.784914260953e-01 * w->T +  785939.95571);
 /* Higher degree secular terms found by least squares fit */
-NF += ((z[2]*T + z[1])*T + z[0])*T2;
-MP += ((z[5]*T + z[4])*T + z[3])*T2;
-D  += ((z[8]*T + z[7])*T + z[6])*T2;
-SWELP += ((z[11]*T + z[10])*T + z[9])*T2;
+w->NF += ((z[2]*w->T + z[1])*w->T + z[0])*w->T2;
+w->MP += ((z[5]*w->T + z[4])*w->T + z[3])*w->T2;
+w->D  += ((z[8]*w->T + z[7])*w->T + z[6])*w->T2;
+w->SWELP += ((z[11]*w->T + z[10])*w->T + z[9])*w->T2;
 /* sensitivity of mean elements
  *    delta argument = scale factor times delta amplitude (arcsec)
  * cos l  9.0019 = mean eccentricity
@@ -1411,47 +1401,49 @@ SWELP += ((z[11]*T + z[10])*T + z[9])*T2;
  */
 }
 
-void mean_elements_pl(void)
+void mean_elements_pl(struct moon_work *w)
 {
 /* Mean longitudes of planets (Laskar, Bretagnon) */
-Ve = mods3600( 210664136.4335482 * T + 655127.283046 );
-Ve += ((((((((
-  -9.36e-023 * T
- - 1.95e-20 ) * T
- + 6.097e-18 ) * T
- + 4.43201e-15 ) * T
- + 2.509418e-13 ) * T
- - 3.0622898e-10 ) * T
- - 2.26602516e-9 ) * T
- - 1.4244812531e-5 ) * T
- + 0.005871373088 ) * T2;
-Ea = mods3600( 129597742.26669231  * T +  361679.214649 );
-Ea += (((((((( -1.16e-22 * T
- + 2.976e-19 ) * T
- + 2.8460e-17 ) * T
- - 1.08402e-14 ) * T
- - 1.226182e-12 ) * T
- + 1.7228268e-10 ) * T
- + 1.515912254e-7 ) * T
- + 8.863982531e-6 ) * T
- - 2.0199859001e-2 ) * T2;
-Ma = mods3600(  68905077.59284 * T + 1279559.78866 );
-Ma += (-1.043e-5*T + 9.38012e-3)*T2;
-Ju = mods3600( 10925660.428608 * T +  123665.342120 );
-Ju += (1.543273e-5*T - 3.06037836351e-1)*T2;
-Sa = mods3600( 4399609.65932 * T + 180278.89694 );
-Sa += (( 4.475946e-8*T - 6.874806E-5 ) * T + 7.56161437443E-1)*T2;
+w->Ve = mods3600( 210664136.4335482 * w->T + 655127.283046 );
+w->Ve += ((((((((
+  -9.36e-023 * w->T
+ - 1.95e-20 ) * w->T
+ + 6.097e-18 ) * w->T
+ + 4.43201e-15 ) * w->T
+ + 2.509418e-13 ) * w->T
+ - 3.0622898e-10 ) * w->T
+ - 2.26602516e-9 ) * w->T
+ - 1.4244812531e-5 ) * w->T
+ + 0.005871373088 ) * w->T2;
+w->Ea = mods3600( 129597742.26669231  * w->T +  361679.214649 );
+w->Ea += (((((((( -1.16e-22 * w->T
+ + 2.976e-19 ) * w->T
+ + 2.8460e-17 ) * w->T
+ - 1.08402e-14 ) * w->T
+ - 1.226182e-12 ) * w->T
+ + 1.7228268e-10 ) * w->T
+ + 1.515912254e-7 ) * w->T
+ + 8.863982531e-6 ) * w->T
+ - 2.0199859001e-2 ) * w->T2;
+w->Ma = mods3600(  68905077.59284 * w->T + 1279559.78866 );
+w->Ma += (-1.043e-5*w->T + 9.38012e-3)*w->T2;
+w->Ju = mods3600( 10925660.428608 * w->T +  123665.342120 );
+w->Ju += (1.543273e-5*w->T - 3.06037836351e-1)*w->T2;
+w->Sa = mods3600( 4399609.65932 * w->T + 180278.89694 );
+w->Sa += (( 4.475946e-8*w->T - 6.874806E-5 ) * w->T + 7.56161437443E-1)*w->T2;
 }
 
 /* Calculate geometric coordinates of true interpolated Moon apsides
  */
 int swi_intp_apsides(double J, double *pol, int ipli)
 {
+struct moon_work mw, *w = &mw;
 double dd;
 double rsv[3];
 double sNF, sD, sLP, sMP, sM, sVe, sEa, sMa, sJu, sSa, fM, fVe, fEa, fMa, fJu, fSa, cMP, zMP, fNF, fD, fLP;
 double dMP, mLP, mNF, mD, mMP;
 int i, ii, iii, niter = 4;	/* niter: silence compiler warning */
+memset(w, 0, sizeof(struct moon_work));
 ii=1;
 zMP=27.55454988;
 fNF = 27.212220817/zMP;/**/
@@ -1463,60 +1455,60 @@ fEa = 365.2563629/zMP;
 fMa = 686.9798519/zMP;
 fJu = 4332.589348/zMP;
 fSa = 10759.22722/zMP;
-T = (J-J2000)/36525.0;
-T2 = T*T;
-T4 = T2*T2;
-mean_elements();
-mean_elements_pl();
-sNF = NF;
-sD  = D;
-sLP = SWELP;
-sMP = MP;
-sM  = M ;
-sVe = Ve;
-sEa = Ea;
-sMa = Ma;
-sJu = Ju;
-sSa = Sa;
-sNF = mods3600(NF);
-sD  = mods3600(D);
-sLP = mods3600(SWELP);
-sMP = mods3600(MP);
-if (ipli == SEI_INTP_PERG) {MP = 0.0; niter = 5;}
-if (ipli == SEI_INTP_APOG) {MP = 648000.0; niter = 4;}
+w->T = (J-J2000)/36525.0;
+w->T2 = w->T*w->T;
+w->T4 = w->T2*w->T2;
+mean_elements(w);
+mean_elements_pl(w);
+sNF = w->NF;
+sD  = w->D;
+sLP = w->SWELP;
+sMP = w->MP;
+sM  = w->M ;
+sVe = w->Ve;
+sEa = w->Ea;
+sMa = w->Ma;
+sJu = w->Ju;
+sSa = w->Sa;
+sNF = mods3600(w->NF);
+sD  = mods3600(w->D);
+sLP = mods3600(w->SWELP);
+sMP = mods3600(w->MP);
+if (ipli == SEI_INTP_PERG) {w->MP = 0.0; niter = 5;}
+if (ipli == SEI_INTP_APOG) {w->MP = 648000.0; niter = 4;}
 cMP = 0;
 dd = 18000.0;
 for (iii= 0; iii<=niter; iii++) {/**/
- dMP = sMP - MP;
+ dMP = sMP - w->MP;
  mLP = sLP - dMP;
  mNF = sNF - dMP;
  mD  = sD  - dMP;
  mMP = sMP - dMP;
  for (ii = 0; ii <=2; ii++) {/**/
-   MP = mMP + (ii-1)*dd;       /**/
-   NF = mNF + (ii-1)*dd/fNF;
-   D  = mD  + (ii-1)*dd/fD;
-   SWELP = mLP + (ii-1)*dd/fLP;
-   M  = sM  + (ii-1)*dd/fM ;
-   Ve = sVe + (ii-1)*dd/fVe;
-   Ea = sEa + (ii-1)*dd/fEa;
-   Ma = sMa + (ii-1)*dd/fMa;
-   Ju = sJu + (ii-1)*dd/fJu;
-   Sa = sSa + (ii-1)*dd/fSa;
-   moon1();
-   moon2();
-   moon3();
-   moon4();
+   w->MP = mMP + (ii-1)*dd;       /**/
+   w->NF = mNF + (ii-1)*dd/fNF;
+   w->D  = mD  + (ii-1)*dd/fD;
+   w->SWELP = mLP + (ii-1)*dd/fLP;
+   w->M  = sM  + (ii-1)*dd/fM ;
+   w->Ve = sVe + (ii-1)*dd/fVe;
+   w->Ea = sEa + (ii-1)*dd/fEa;
+   w->Ma = sMa + (ii-1)*dd/fMa;
+   w->Ju = sJu + (ii-1)*dd/fJu;
+   w->Sa = sSa + (ii-1)*dd/fSa;
+   moon1(w);
+   moon2(w);
+   moon3(w);
+   moon4(w);
    if (ii==1) {
-     for( i=0; i<3; i++ ) pol[i] = moonpol[i];
+     for( i=0; i<3; i++ ) pol[i] = w->moonpol[i];
    }
-   rsv[ii] = moonpol[2];
+   rsv[ii] = w->moonpol[2];
  }
  cMP = (1.5*rsv[0] - 2*rsv[1] + 0.5*rsv[2]) / (rsv[0] + rsv[2] - 2*rsv[1]);/**/
  cMP *= dd;
  cMP = cMP - dd;
  mMP += cMP;
- MP = mMP;
+ w->MP = mMP;
  dd /= 10;
 }
 return(0);

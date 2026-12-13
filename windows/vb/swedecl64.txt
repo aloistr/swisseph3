@@ -4,6 +4,8 @@
 ' Declarations for 64_bit Visual Basic
 ' This file is in the Public Domain
 ' last updated 4-aug-21
+' 13-dec-2026: declarations checked against swephexp.h and corrected, missing ones
+' added; context functions swe_ctx_X for release 3.01.00 added at the end
 '
 ' from posting by Anil Kelia in Swiss Ephemeris mailing list
 '
@@ -20,7 +22,7 @@
 '    PtrSafe Function as sub, or return Long and Ignore. The String will be returned to the parameter.
      
 
-    Private Declare PtrSafe Function swe_azalt Lib "swedll64.dll" _
+    Private Declare PtrSafe Sub swe_azalt Lib "swedll64.dll" _
         ( _
               ByVal tjd_ut As Double, _
               ByVal calc_flag As Long, _
@@ -29,18 +31,18 @@
               ByVal attemp As Double, _
               ByRef xin As Double, _
               ByRef xaz As Double _
-            ) As Long  'geopos must be the first of three array elements
+            )  'geopos must be the first of three array elements
     'xin must be the first of two array elements
     'xaz must be the first of three array elements
 
-    Private Declare PtrSafe Function swe_azalt_rev Lib "swedll64.dll" _
+    Private Declare PtrSafe Sub swe_azalt_rev Lib "swedll64.dll" _
            ( _
               ByVal tjd_ut As Double, _
               ByVal calc_flag As Long, _
               ByRef geopos As Double, _
               ByRef xin As Double, _
               ByRef xout As Double _
-            ) As Long  'geopos must be the first of three array elements
+            )  'geopos must be the first of three array elements
     'xin must be the first of two array elements
     'xout must be the first of three array elements
 
@@ -149,9 +151,9 @@
 
 
 
-    Private Declare PtrSafe Function swe_close Lib "swedll64.dll" _
+    Private Declare PtrSafe Sub swe_close Lib "swedll64.dll" _
       ( _
-            ) As Long
+            )
 
 
     Private Declare PtrSafe Sub swe_cotrans Lib "swedll64.dll" _
@@ -222,6 +224,7 @@
 
     Private Declare PtrSafe Function swe_d2l Lib "swedll64.dll" _
         ( _
+              ByVal x As Double _
             ) As Long
 
 
@@ -276,7 +279,7 @@
           ( _
               ByVal p1 As Double, _
               ByVal p2 As Double _
-            ) As Long
+            ) As Double
 
     Private Declare PtrSafe Function swe_fixstar Lib "swedll64.dll" _
          ( _
@@ -287,7 +290,7 @@
               ByVal serr As String _
             ) As Long       ' x must be first of six array elements
     ' serr must be able to hold 256 bytes
-    ' star must be able to hold 40 bytes
+    ' star must be able to hold 81 bytes
 
  
     Private Declare PtrSafe Function swe_fixstar_ut Lib "swedll64.dll" _
@@ -299,7 +302,7 @@
               ByVal serr As String _
             ) As Long       ' x must be first of six array elements
     ' serr must be able to hold 256 bytes
-    ' star must be able to hold 40 bytes
+    ' star must be able to hold 81 bytes
 
  
     Private Declare PtrSafe Function swe_fixstar_mag Lib "swedll64.dll" _
@@ -308,7 +311,7 @@
               ByRef mag As Double, _
               ByVal serr As String _
             ) As Long       ' serr must be able to hold 256 bytes
-    ' star must be able to hold 40 bytes
+    ' star must be able to hold 81 bytes
 
     Private Declare PtrSafe Function swe_gauquelin_sector Lib "swedll64.dll" _
            ( _
@@ -344,7 +347,7 @@
 
     Private Declare PtrSafe Sub swe_get_ayanamsa_name Lib "swedll64.dll" _
           ( _
-              ByVal isidmode As String _
+              ByVal isidmode As Long _
             )
  
     Private Declare PtrSafe Sub swe_get_current_file_data Lib "swedll64.dll" _
@@ -558,8 +561,8 @@
               ByVal attemp As Double, _
               ByVal lapse_rate As Double, _
               ByVal calc_flag As Long, _
-              ByRef dret As Double) _
-          As Double
+              ByRef dret As Double _
+            ) As Double
 
     Private Declare PtrSafe Sub swe_revjul Lib "swedll64.dll" _
             ( _
@@ -615,12 +618,12 @@
             )
 
   
-    Private Declare PtrSafe Function swe_set_sid_mode Lib "swedll64.dll" _
+    Private Declare PtrSafe Sub swe_set_sid_mode Lib "swedll64.dll" _
          ( _
               ByVal sid_mode As Long, _
               ByVal t0 As Double, _
               ByVal ayan_t0 As Double _
-            ) As Long
+            )
 
   
     Private Declare PtrSafe Sub swe_set_topo Lib "swedll64.dll" _
@@ -708,6 +711,7 @@
               ByVal ipl As Long, _
               ByVal star As String, _
               ByVal ifl As Long, _
+              ByRef geopos As Double, _
               ByRef tret As Double, _
               ByRef attr As Double, _
               ByVal backward As Long, _
@@ -812,7 +816,7 @@
        ) As Long   ' dret must be first of 10 array elements
     ' serr must be able to hold 256 bytes
 
-    Private Declare PtrSafe Function swe_jdet_to_utc Lib "swedll64.dll" _
+    Private Declare PtrSafe Sub swe_jdet_to_utc Lib "swedll64.dll" _
    ( _
          ByVal tjd_et As Double, _
          ByVal gregflag As Long, _
@@ -822,9 +826,9 @@
          ByRef ihour As Long, _
          ByRef imin As Long, _
          ByRef dsec As Double _
-       ) As Long
+       )
 
-    Private Declare PtrSafe Function swe_jdut1_to_utc Lib "swedll64.dll" _
+    Private Declare PtrSafe Sub swe_jdut1_to_utc Lib "swedll64.dll" _
    ( _
          ByVal tjd_ut As Double, _
          ByVal gregflag As Long, _
@@ -834,9 +838,9 @@
          ByRef ihour As Long, _
          ByRef imin As Long, _
          ByRef dsec As Double _
-       ) As Long
+       )
 
-    Private Declare PtrSafe Function swe_utc_time_zone Lib "swedll64.dll" _
+    Private Declare PtrSafe Sub swe_utc_time_zone Lib "swedll64.dll" _
       ( _
          ByVal iyear As Long, _
          ByVal imonth As Long, _
@@ -851,7 +855,7 @@
          ByRef ihour_out As Long, _
          ByRef imin_out As Long, _
          ByRef dsec_out As Double _
-       ) As Long
+       )
 
 Private Declare PtrSafe Function swe_get_library_path Lib "swedll64.dll" _
         ( _
@@ -881,6 +885,1018 @@ Private Declare PtrSafe Function swe_orbit_max_min_true_distance Lib "swedll.32.
           ByVal serr As String _
         ) As Long 
                         ' serr must be able to hold 256 bytes
+
+' declarations added 13-dec-2026 (functions of the DLL that were missing here)
+
+    Private Declare PtrSafe Function swe_deltat_ex Lib "swedll64.dll" _
+        ( _
+              ByVal tjd As Double, _
+              ByVal iflag As Long, _
+              ByVal serr As String _
+            ) As Double   ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_fixstar2 Lib "swedll64.dll" _
+        ( _
+              ByVal star As String, _
+              ByVal tjd As Double, _
+              ByVal iflag As Long, _
+              ByRef xx As Double, _
+              ByVal serr As String _
+            ) As Long   ' x must be first of six array elements
+    ' serr must be able to hold 256 bytes
+    ' star must be able to hold 81 bytes
+
+    Private Declare PtrSafe Function swe_fixstar2_ut Lib "swedll64.dll" _
+        ( _
+              ByVal star As String, _
+              ByVal tjd_ut As Double, _
+              ByVal iflag As Long, _
+              ByRef xx As Double, _
+              ByVal serr As String _
+            ) As Long   ' x must be first of six array elements
+    ' serr must be able to hold 256 bytes
+    ' star must be able to hold 81 bytes
+
+    Private Declare PtrSafe Function swe_fixstar2_mag Lib "swedll64.dll" _
+        ( _
+              ByVal star As String, _
+              ByRef mag As Double, _
+              ByVal serr As String _
+            ) As Long   ' serr must be able to hold 256 bytes
+    ' star must be able to hold 81 bytes
+
+    Private Declare PtrSafe Function swe_get_ayanamsa_ex Lib "swedll64.dll" _
+        ( _
+              ByVal tjd_et As Double, _
+              ByVal iflag As Long, _
+              ByRef daya As Double, _
+              ByVal serr As String _
+            ) As Long   ' daya returns the ayanamsa (one Double)
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_get_ayanamsa_ex_ut Lib "swedll64.dll" _
+        ( _
+              ByVal tjd_ut As Double, _
+              ByVal iflag As Long, _
+              ByRef daya As Double, _
+              ByVal serr As String _
+            ) As Long   ' daya returns the ayanamsa (one Double)
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Sub swe_set_delta_t_userdef Lib "swedll64.dll" _
+        ( _
+              ByVal dt As Double _
+            )
+
+    Private Declare PtrSafe Function swe_get_denum Lib "swedll64.dll" _
+        ( _
+            ) As Long
+
+    Private Declare PtrSafe Sub swe_set_interpolate_nut Lib "swedll64.dll" _
+        ( _
+              ByVal do_interpolate As Long _
+            )
+
+    Private Declare PtrSafe Sub swe_set_astro_models Lib "swedll64.dll" _
+        ( _
+              ByVal samod As String, _
+              ByVal iflag As Long _
+            )
+
+    Private Declare PtrSafe Sub swe_get_astro_models Lib "swedll64.dll" _
+        ( _
+              ByVal samod As String, _
+              ByVal sdet As String, _
+              ByVal iflag As Long _
+            )   ' samod must be able to hold 256 bytes
+    ' sdet must be able to hold 4096 bytes (2031 with samod = "+")
+
+    Private Declare PtrSafe Function swe_heliacal_pheno_ut Lib "swedll64.dll" _
+        ( _
+              ByVal tjd_ut As Double, _
+              ByRef geopos As Double, _
+              ByRef datm As Double, _
+              ByRef dobs As Double, _
+              ByVal ObjectName As String, _
+              ByVal TypeEvent As Long, _
+              ByVal helflag As Long, _
+              ByRef darr As Double, _
+              ByVal serr As String _
+            ) As Long   ' darr must be first of 50 array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_heliacal_angle Lib "swedll64.dll" _
+        ( _
+              ByVal tjdut As Double, _
+              ByRef dgeo As Double, _
+              ByRef datm As Double, _
+              ByRef dobs As Double, _
+              ByVal helflag As Long, _
+              ByVal mag As Double, _
+              ByVal azi_obj As Double, _
+              ByVal azi_sun As Double, _
+              ByVal azi_moon As Double, _
+              ByVal alt_moon As Double, _
+              ByRef dret As Double, _
+              ByVal serr As String _
+            ) As Long   ' dret must be first of 3 array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_topo_arcus_visionis Lib "swedll64.dll" _
+        ( _
+              ByVal tjdut As Double, _
+              ByRef dgeo As Double, _
+              ByRef datm As Double, _
+              ByRef dobs As Double, _
+              ByVal helflag As Long, _
+              ByVal mag As Double, _
+              ByVal azi_obj As Double, _
+              ByVal alt_obj As Double, _
+              ByVal azi_sun As Double, _
+              ByVal azi_moon As Double, _
+              ByVal alt_moon As Double, _
+              ByRef dret As Double, _
+              ByVal serr As String _
+            ) As Long   ' dret returns the arcus visionis (one Double)
+    ' serr must be able to hold 256 bytes
+
+' Context API (since 3.01.00): swe_ctx_X(ctx, ...) does the same as swe_X(...),
+' with the context ctx instead of the default state of the calling thread;
+' see chapter 20 of the programmer's manual. Programs without contexts need
+' no change. Only functions that use the state have a context version.
+
+    Private Declare PtrSafe Function swe_ctx_new Lib "swedll64.dll" _
+      ( _
+            ) As LongPtr  ' 0 if there is not enough memory
+
+    Private Declare PtrSafe Sub swe_ctx_free Lib "swedll64.dll" _
+      ( _
+            ByVal ctx As LongPtr _
+            )
+
+    Private Declare PtrSafe Sub swe_ctx_azalt Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal calc_flag As Long, _
+              ByRef geopos As Double, _
+              ByVal atpress As Double, _
+              ByVal attemp As Double, _
+              ByRef xin As Double, _
+              ByRef xaz As Double _
+            )  'geopos must be the first of three array elements
+    'xin must be the first of two array elements
+    'xaz must be the first of three array elements
+
+    Private Declare PtrSafe Sub swe_ctx_azalt_rev Lib "swedll64.dll" _
+           ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal calc_flag As Long, _
+              ByRef geopos As Double, _
+              ByRef xin As Double, _
+              ByRef xout As Double _
+            )  'geopos must be the first of three array elements
+    'xin must be the first of two array elements
+    'xout must be the first of three array elements
+
+    Private Declare PtrSafe Function swe_ctx_calc Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd As Double, _
+              ByVal ipl As Long, _
+              ByVal iflag As Long, _
+              ByRef x As Double, _
+              ByVal serr As String _
+            ) As Long   ' x must be first of six array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_calc_ut Lib "swedll64.dll" _
+       ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal ipl As Long, _
+              ByVal iflag As Long, _
+              ByRef x As Double, _
+              ByVal serr As String _
+            ) As Long   ' x must be first of six array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_calc_pctr Lib "swedll64.dll" _
+       ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal ipl As Long, _
+              ByVal iplctr As Long, _
+              ByVal iflag As Long, _
+              ByRef x As Double, _
+              ByVal serr As String _
+            ) As Long   ' x must be first of six array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_solcross Lib "swedll64.dll" _
+	    ( _
+	      ByVal ctx As LongPtr, _
+	      ByVal x2cross As Double, _
+	      ByVal jd_et As Double, _
+	      ByVal iflag As Long, _
+	      ByVal serr As String _
+	    ) As Double ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_solcross_ut Lib "swedll64.dll" _
+	    ( _
+	      ByVal ctx As LongPtr, _
+	      ByVal x2cross As Double, _
+	      ByVal jd_ut As Double, _
+	      ByVal iflag As Long, _
+	      ByVal serr As String _
+	    ) As Double ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_mooncross Lib "swedll64.dll" _
+	    ( _
+	      ByVal ctx As LongPtr, _
+	      ByVal x2cross As Double, _
+	      ByVal jd_et As Double, _
+	      ByVal iflag As Long, _
+	      ByVal serr As String _
+	    ) As Double ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_mooncross_ut Lib "swedll64.dll" _
+	    ( _
+	      ByVal ctx As LongPtr, _
+	      ByVal x2cross As Double, _
+	      ByVal jd_ut As Double, _
+	      ByVal iflag As Long, _
+	      ByVal serr As String _
+	    ) As Double ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_mooncross_node Lib "swedll64.dll" _
+	    ( _
+	      ByVal ctx As LongPtr, _
+	      ByVal jd_et As Double, _
+	      ByVal iflag As Long, _
+	      ByRef xlon As Double, _
+	      ByRef xlat As Double, _
+	      ByVal serr As String _
+	    ) As Double ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_mooncross_node_ut Lib "swedll64.dll" _
+	    ( _
+	      ByVal ctx As LongPtr, _
+	      ByVal jd_ut As Double, _
+	      ByVal iflag As Long, _
+	      ByRef xlon As Double, _
+	      ByRef xlat As Double, _
+	      ByVal serr As String _
+	    ) As Double ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_helio_cross Lib "swedll64.dll" _
+	    ( _
+	      ByVal ctx As LongPtr, _
+	      ByVal ipl As Long, _
+	      ByVal x2cross As Double, _
+	      ByVal jd_et As Double, _
+	      ByVal iflag As Long, _
+	      ByVal dir As Long, _
+	      ByRef jx As Double, _
+	      ByVal serr As String _
+	    ) As Long ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_helio_cross_ut Lib "swedll64.dll" _
+	    ( _
+	      ByVal ctx As LongPtr, _
+	      ByVal ipl As Long, _
+	      ByVal x2cross As Double, _
+	      ByVal jd_ut As Double, _
+	      ByVal iflag As Long, _
+	      ByVal dir As Long, _
+	      ByRef jx As Double, _
+	      ByVal serr As String _
+	    ) As Long ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Sub swe_ctx_close Lib "swedll64.dll" _
+      ( _
+            ByVal ctx As LongPtr _
+            )
+
+    Private Declare PtrSafe Sub swe_ctx_split_deg Lib "swedll64.dll" _
+	    ( _
+	      ByVal ctx As LongPtr, _
+	      ByVal ddeg As Double, _
+	      ByVal roundflag As Long, _
+	      ByRef ideg As Long, _
+	      ByRef imin As Long, _
+	      ByRef isec As Long, _
+	      ByRef dsecfr As Double, _
+	      ByRef isgn As Long _
+	    ) 
+
+    Private Declare PtrSafe Function swe_ctx_deltat Lib "swedll64.dll" _
+         ( _
+              ByVal ctx As LongPtr, _
+              ByVal jd As Double _
+            ) As Double
+
+    Private Declare PtrSafe Function swe_ctx_fixstar Lib "swedll64.dll" _
+         ( _
+              ByVal ctx As LongPtr, _
+              ByVal star As String, _
+              ByVal tjd As Double, _
+              ByVal iflag As Long, _
+              ByRef x As Double, _
+              ByVal serr As String _
+            ) As Long       ' x must be first of six array elements
+    ' serr must be able to hold 256 bytes
+    ' star must be able to hold 81 bytes
+
+    Private Declare PtrSafe Function swe_ctx_fixstar_ut Lib "swedll64.dll" _
+           ( _
+              ByVal ctx As LongPtr, _
+              ByVal star As String, _
+              ByVal tjd_ut As Double, _
+              ByVal iflag As Long, _
+              ByRef x As Double, _
+              ByVal serr As String _
+            ) As Long       ' x must be first of six array elements
+    ' serr must be able to hold 256 bytes
+    ' star must be able to hold 81 bytes
+
+    Private Declare PtrSafe Function swe_ctx_fixstar_mag Lib "swedll64.dll" _
+            ( _
+              ByVal ctx As LongPtr, _
+              ByVal star As String, _
+              ByRef mag As Double, _
+              ByVal serr As String _
+            ) As Long       ' serr must be able to hold 256 bytes
+    ' star must be able to hold 81 bytes
+
+    Private Declare PtrSafe Function swe_ctx_gauquelin_sector Lib "swedll64.dll" _
+           ( _
+          ByVal ctx As LongPtr, _
+          ByVal tjd_ut As Double, _
+          ByVal ipl As Long, _
+          ByVal starname As String, _
+          ByVal iflag As Long, _
+          ByVal imeth As Long, _
+          ByRef geopos As Double, _
+          ByVal atpress As Double, _
+          ByVal attemp As Double, _
+          ByRef dgsect As Double, _
+          ByVal serr As String _
+        ) As Long
+
+    Private Declare PtrSafe Function swe_ctx_get_ayanamsa Lib "swedll64.dll" _
+          ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_et As Double _
+            ) As Double
+
+    Private Declare PtrSafe Function swe_ctx_get_ayanamsa_ut Lib "swedll64.dll" _
+         ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double _
+            ) As Double
+
+    Private Declare PtrSafe Sub swe_ctx_get_planet_name Lib "swedll64.dll" _
+          ( _
+              ByVal ctx As LongPtr, _
+              ByVal ipl As Long, _
+              ByVal pname As String _
+            )
+
+    Private Declare PtrSafe Sub swe_ctx_get_current_file_data Lib "swedll64.dll" _
+          ( _
+              ByVal ctx As LongPtr, _
+              ByVal ifno As Long, _
+              ByRef tfstart As Double, _
+              ByRef tfend As Double, _
+              ByRef denum As Long _
+            )
+
+    Private Declare PtrSafe Function swe_ctx_get_tid_acc Lib "swedll64.dll" _
+          ( _
+            ByVal ctx As LongPtr _
+            ) As Double
+
+    Private Declare PtrSafe Function swe_ctx_houses Lib "swedll64.dll" _
+          ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal geolat As Double, _
+              ByVal geolon As Double, _
+              ByVal ihsy As Long, _
+              ByRef hcusps As Double, _
+              ByRef ascmc As Double _
+            ) As Long       ' hcusps must be first of 13 array elements
+    ' ascmc must be first of 10 array elements
+
+    Private Declare PtrSafe Function swe_ctx_houses_ex Lib "swedll64.dll" _
+    ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal iflag As Long, _
+              ByVal geolat As Double, _
+              ByVal geolon As Double, _
+              ByVal ihsy As Long, _
+              ByRef hcusps As Double, _
+              ByRef ascmc As Double _
+            ) As Long       ' hcusps must be first of 13 array elements
+    ' ascmc must be first of 10 array elements
+
+    Private Declare PtrSafe Function swe_ctx_houses_ex2 Lib "swedll64.dll" _
+    ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal iflag As Long, _
+              ByVal geolat As Double, _
+              ByVal geolon As Double, _
+              ByVal ihsy As Long, _
+              ByRef hcusps As Double, _
+              ByRef ascmc As Double, _
+	      ByRef cusp_speed As Double, _
+	      ByRef ascmc_speed As Double, _
+	      ByVal serr as String _
+            ) As Long   ' hcusps must be first of 13 array elements
+			' ascmc must be first of 10 array elements
+                        ' cusp_speed must be first of 13 array elements
+                        ' ascmc_speed must be first of 10 array elements
+
+    Private Declare PtrSafe Function swe_ctx_houses_armc Lib "swedll64.dll" _
+           ( _
+              ByVal ctx As LongPtr, _
+              ByVal armc As Double, _
+              ByVal geolat As Double, _
+              ByVal eps As Double, _
+              ByVal ihsy As Long, _
+              ByRef hcusps As Double, _
+              ByRef ascmc As Double _
+            ) As Long       ' hcusps must be first of 13 array elements
+    ' ascmc must be first of 10 array elements
+
+    Private Declare PtrSafe Function swe_ctx_houses_armc_ex2 Lib "swedll64.dll" _
+           ( _
+              ByVal ctx As LongPtr, _
+              ByVal armc As Double, _
+              ByVal geolat As Double, _
+              ByVal eps As Double, _
+              ByVal ihsy As Long, _
+              ByRef hcusps As Double, _
+              ByRef ascmc As Double, _
+	      ByRef cusp_speed As Double, _
+	      ByRef ascmc_speed As Double, _
+	      ByVal serr as String _
+            ) As Long   ' hcusps must be first of 13 array elements
+			' ascmc must be first of 10 array elements
+                        ' cusp_speed must be first of 13 array elements
+                        ' ascmc_speed must be first of 10 array elements
+
+    Private Declare PtrSafe Function swe_ctx_house_pos Lib "swedll64.dll" _
+       ( _
+              ByVal ctx As LongPtr, _
+              ByVal armc As Double, _
+              ByVal geolat As Double, _
+              ByVal eps As Double, _
+              ByVal ihsy As Long, _
+              ByRef xpin As Double, _
+              ByVal serr As String _
+            ) As Double
+    ' xpin must be first of 2 array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_lun_eclipse_how Lib "swedll64.dll" _
+             ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal ifl As Long, _
+              ByRef geopos As Double, _
+              ByRef attr As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_lun_eclipse_when_loc Lib "swedll64.dll" _
+           ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_start As Double, _
+              ByVal ifl As Long, _
+              ByRef geopos As Double, _
+              ByRef tret As Double, _
+              ByRef attr As Double, _
+              ByVal backward As Long, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_lun_eclipse_when Lib "swedll64.dll" _
+            ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_start As Double, _
+              ByVal ifl As Long, _
+              ByVal ifltype As Long, _
+              ByRef tret As Double, _
+              ByVal backward As Long, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_nod_aps Lib "swedll64.dll" _
+            ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_et As Double, _
+              ByVal ipl As Long, _
+              ByVal iflag As Long, _
+              ByVal method As Long, _
+              ByRef xnasc As Double, _
+              ByRef xndsc As Double, _
+              ByRef xperi As Double, _
+              ByRef xaphe As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_nod_aps_ut Lib "swedll64.dll" _
+            ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal ipl As Long, _
+              ByVal iflag As Long, _
+              ByVal method As Long, _
+              ByRef xnasc As Double, _
+              ByRef xndsc As Double, _
+              ByRef xperi As Double, _
+              ByRef xaphe As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_pheno Lib "swedll64.dll" _
+            ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd As Double, _
+              ByVal ipl As Long, _
+              ByVal iflag As Long, _
+              ByRef attr As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_pheno_ut Lib "swedll64.dll" _
+             ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd As Double, _
+              ByVal ipl As Long, _
+              ByVal iflag As Long, _
+              ByRef attr As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_rise_trans_true_hor Lib "swedll64.dll" _
+           ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal ipl As Long, _
+              ByVal starname As String, _
+              ByVal epheflag As Long, _
+              ByVal rsmi As Long, _
+              ByRef geopos As Double, _
+              ByVal atpress As Double, _
+              ByVal attemp As Double, _
+              ByVal horhgt As Double, _
+              ByRef tret As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_rise_trans Lib "swedll64.dll" _
+          ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal ipl As Long, _
+              ByVal starname As String, _
+              ByVal epheflag As Long, _
+              ByVal rsmi As Long, _
+              ByRef geopos As Double, _
+              ByVal atpress As Double, _
+              ByVal attemp As Double, _
+              ByRef tret As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Sub swe_ctx_set_ephe_path Lib "swedll64.dll" _
+            ( _
+              ByVal ctx As LongPtr, _
+              ByVal path As String _
+            )
+
+    Private Declare PtrSafe Sub swe_ctx_set_jpl_file Lib "swedll64.dll" _
+          ( _
+              ByVal ctx As LongPtr, _
+              ByVal file As String _
+            )
+
+    Private Declare PtrSafe Sub swe_ctx_set_sid_mode Lib "swedll64.dll" _
+         ( _
+              ByVal ctx As LongPtr, _
+              ByVal sid_mode As Long, _
+              ByVal t0 As Double, _
+              ByVal ayan_t0 As Double _
+            )
+
+    Private Declare PtrSafe Sub swe_ctx_set_topo Lib "swedll64.dll" _
+          ( _
+              ByVal ctx As LongPtr, _
+              ByVal geolon As Double, _
+              ByVal geolat As Double, _
+              ByVal altitude As Double _
+            )
+
+    Private Declare PtrSafe Sub swe_ctx_set_lapse_rate Lib "swedll64.dll" _
+      ( _
+              ByVal ctx As LongPtr, _
+              ByVal x As Double _
+            )
+
+    Private Declare PtrSafe Sub swe_ctx_set_tid_acc Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal x As Double _
+            )
+
+    Private Declare PtrSafe Function swe_ctx_sidtime0 Lib "swedll64.dll" _
+         ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal ecl As Double, _
+              ByVal nut As Double _
+            ) As Double
+
+    Private Declare PtrSafe Function swe_ctx_sidtime Lib "swedll64.dll" _
+     ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double _
+            ) As Double
+
+    Private Declare PtrSafe Function swe_ctx_sol_eclipse_how Lib "swedll64.dll" _
+           ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal ifl As Long, _
+              ByRef geopos As Double, _
+              ByRef attr As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_sol_eclipse_when_glob Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_start As Double, _
+              ByVal ifl As Long, _
+              ByVal ifltype As Long, _
+              ByRef tret As Double, _
+              ByVal backward As Long, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_lun_occult_when_glob Lib "swedll64.dll" _
+       ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_start As Double, _
+              ByVal ipl As Long, _
+              ByVal star As String, _
+              ByVal ifl As Long, _
+              ByVal ifltype As Long, _
+              ByRef tret As Double, _
+              ByVal backward As Long, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_sol_eclipse_when_loc Lib "swedll64.dll" _
+    ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_start As Double, _
+              ByVal ifl As Long, _
+              ByRef geopos As Double, _
+              ByRef tret As Double, _
+              ByRef attr As Double, _
+              ByVal backward As Long, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_lun_occult_when_loc Lib "swedll64.dll" _
+    ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_start As Double, _
+              ByVal ipl As Long, _
+              ByVal star As String, _
+              ByVal ifl As Long, _
+              ByRef geopos As Double, _
+              ByRef tret As Double, _
+              ByRef attr As Double, _
+              ByVal backward As Long, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_sol_eclipse_where Lib "swedll64.dll" _
+       ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal ifl As Long, _
+              ByRef geopos As Double, _
+              ByRef attr As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_lun_occult_where Lib "swedll64.dll" _
+    ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal ipl As Long, _
+              ByVal star As String, _
+              ByVal ifl As Long, _
+              ByRef geopos As Double, _
+              ByRef attr As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_time_equ Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByRef e As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_lmt_to_lat Lib "swedll64.dll" _
+  ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_lmt As Double, _
+              ByVal geolon As Double, _
+              ByRef tjd_lat As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_lat_to_lmt Lib "swedll64.dll" _
+       ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_lat As Double, _
+              ByVal geolon As Double, _
+              ByRef tjd_lmt As Double, _
+              ByVal serr As String _
+            ) As Long
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_heliacal_ut Lib "swedll64.dll" _
+ ( _
+           ByVal ctx As LongPtr, _
+           ByVal tjd_start As Double, _
+           ByRef dgeo As Double, _
+           ByRef datm As Double, _
+           ByRef dobs As Double, _
+           ByVal ObjectName As String, _
+           ByVal TypeEvent As Long, _
+           ByVal helflag As Long, _
+           ByRef dret As Double, _
+           ByVal serr As String _
+         ) As Long   ' dret must be first of 50 array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_vis_limit_mag Lib "swedll64.dll" _
+   ( _
+         ByVal ctx As LongPtr, _
+         ByVal tjd_ut As Double, _
+         ByRef dgeo As Double, _
+         ByRef datm As Double, _
+         ByRef dobs As Double, _
+         ByVal ObjectName As String, _
+         ByVal helflag As Long, _
+         ByRef dret As Double, _
+         ByVal serr As String _
+       ) As Long   ' dret must be first of 50 array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_utc_to_jd Lib "swedll64.dll" _
+      ( _
+         ByVal ctx As LongPtr, _
+         ByVal iyear As Long, _
+         ByVal imonth As Long, _
+         ByVal iday As Long, _
+         ByVal ihour As Long, _
+         ByVal imin As Long, _
+         ByVal dsec As Double, _
+         ByVal gregflag As Long, _
+         ByRef dret As Double, _
+         ByVal serr As String _
+       ) As Long   ' dret must be first of 10 array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Sub swe_ctx_jdet_to_utc Lib "swedll64.dll" _
+   ( _
+         ByVal ctx As LongPtr, _
+         ByVal tjd_et As Double, _
+         ByVal gregflag As Long, _
+         ByRef iyear As Long, _
+         ByRef imonth As Long, _
+         ByRef iday As Long, _
+         ByRef ihour As Long, _
+         ByRef imin As Long, _
+         ByRef dsec As Double _
+       )
+
+    Private Declare PtrSafe Sub swe_ctx_jdut1_to_utc Lib "swedll64.dll" _
+   ( _
+         ByVal ctx As LongPtr, _
+         ByVal tjd_ut As Double, _
+         ByVal gregflag As Long, _
+         ByRef iyear As Long, _
+         ByRef imonth As Long, _
+         ByRef iday As Long, _
+         ByRef ihour As Long, _
+         ByRef imin As Long, _
+         ByRef dsec As Double _
+       )
+
+Private Declare PtrSafe Function swe_ctx_get_orbital_elements Lib "swedll.32.dll" _
+        ( _
+          ByVal ctx As LongPtr, _
+          ByVal tjd As Double, _
+          ByVal ipl As Long, _
+          ByVal iflag As Long, _
+          ByRef dret As Double, _
+          ByVal serr As String _
+        ) As Long 
+	      ' serr must be able to hold 256 bytes
+	      ' dret should be the first item of an array of 50 double
+
+Private Declare PtrSafe Function swe_ctx_orbit_max_min_true_distance Lib "swedll.32.dll" _
+        ( _
+          ByVal ctx As LongPtr, _
+          ByVal tjd As Double, _
+          ByVal ipl As Long, _
+          ByVal iflag As Long, _
+          ByRef dmax As Double, _
+          ByRef dmin As Double, _
+          ByRef dtrue As Double, _
+          ByVal serr As String _
+        ) As Long 
+                        ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_deltat_ex Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd As Double, _
+              ByVal iflag As Long, _
+              ByVal serr As String _
+            ) As Double   ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_fixstar2 Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal star As String, _
+              ByVal tjd As Double, _
+              ByVal iflag As Long, _
+              ByRef xx As Double, _
+              ByVal serr As String _
+            ) As Long   ' x must be first of six array elements
+    ' serr must be able to hold 256 bytes
+    ' star must be able to hold 81 bytes
+
+    Private Declare PtrSafe Function swe_ctx_fixstar2_ut Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal star As String, _
+              ByVal tjd_ut As Double, _
+              ByVal iflag As Long, _
+              ByRef xx As Double, _
+              ByVal serr As String _
+            ) As Long   ' x must be first of six array elements
+    ' serr must be able to hold 256 bytes
+    ' star must be able to hold 81 bytes
+
+    Private Declare PtrSafe Function swe_ctx_fixstar2_mag Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal star As String, _
+              ByRef mag As Double, _
+              ByVal serr As String _
+            ) As Long   ' serr must be able to hold 256 bytes
+    ' star must be able to hold 81 bytes
+
+    Private Declare PtrSafe Function swe_ctx_get_ayanamsa_ex Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_et As Double, _
+              ByVal iflag As Long, _
+              ByRef daya As Double, _
+              ByVal serr As String _
+            ) As Long   ' daya returns the ayanamsa (one Double)
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_get_ayanamsa_ex_ut Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByVal iflag As Long, _
+              ByRef daya As Double, _
+              ByVal serr As String _
+            ) As Long   ' daya returns the ayanamsa (one Double)
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Sub swe_ctx_set_delta_t_userdef Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal dt As Double _
+            )
+
+    Private Declare PtrSafe Function swe_ctx_get_denum Lib "swedll64.dll" _
+        ( _
+            ByVal ctx As LongPtr _
+            ) As Long
+
+    Private Declare PtrSafe Sub swe_ctx_set_interpolate_nut Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal do_interpolate As Long _
+            )
+
+    Private Declare PtrSafe Sub swe_ctx_set_astro_models Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal samod As String, _
+              ByVal iflag As Long _
+            )
+
+    Private Declare PtrSafe Sub swe_ctx_get_astro_models Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal samod As String, _
+              ByVal sdet As String, _
+              ByVal iflag As Long _
+            )   ' samod must be able to hold 256 bytes
+    ' sdet must be able to hold 4096 bytes (2031 with samod = "+")
+
+    Private Declare PtrSafe Function swe_ctx_heliacal_pheno_ut Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjd_ut As Double, _
+              ByRef geopos As Double, _
+              ByRef datm As Double, _
+              ByRef dobs As Double, _
+              ByVal ObjectName As String, _
+              ByVal TypeEvent As Long, _
+              ByVal helflag As Long, _
+              ByRef darr As Double, _
+              ByVal serr As String _
+            ) As Long   ' darr must be first of 50 array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_heliacal_angle Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjdut As Double, _
+              ByRef dgeo As Double, _
+              ByRef datm As Double, _
+              ByRef dobs As Double, _
+              ByVal helflag As Long, _
+              ByVal mag As Double, _
+              ByVal azi_obj As Double, _
+              ByVal azi_sun As Double, _
+              ByVal azi_moon As Double, _
+              ByVal alt_moon As Double, _
+              ByRef dret As Double, _
+              ByVal serr As String _
+            ) As Long   ' dret must be first of 3 array elements
+    ' serr must be able to hold 256 bytes
+
+    Private Declare PtrSafe Function swe_ctx_topo_arcus_visionis Lib "swedll64.dll" _
+        ( _
+              ByVal ctx As LongPtr, _
+              ByVal tjdut As Double, _
+              ByRef dgeo As Double, _
+              ByRef datm As Double, _
+              ByRef dobs As Double, _
+              ByVal helflag As Long, _
+              ByVal mag As Double, _
+              ByVal azi_obj As Double, _
+              ByVal alt_obj As Double, _
+              ByVal azi_sun As Double, _
+              ByVal azi_moon As Double, _
+              ByVal alt_moon As Double, _
+              ByRef dret As Double, _
+              ByVal serr As String _
+            ) As Long   ' dret returns the arcus visionis (one Double)
+    ' serr must be able to hold 256 bytes
+
 
     ' values for gregflag in swe_julday() and swe_revjul()
     Const SE_JUL_CAL As Integer = 0

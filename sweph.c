@@ -131,10 +131,10 @@
  * until swe_close(): ephe_fclose() does not close them when the library
  * closes an ephemeris file internally (change of file, swe_set_ephe_path()),
  * and the next opening rewinds them. */
-static TLS FILE *builtin_fp[2];	/* 0 = sepl_18, 1 = sepl_12 */
+/* (swed.builtin_fp[]) */
 #endif
-static void ephe_fclose(FILE *fp);
-static void builtin_fclose_all(void);
+static void ephe_fclose(struct swe_data *swed, FILE *fp);
+static void builtin_fclose_all(struct swe_data *swed);
 
 struct meff_ele {double r,m;};
 
@@ -169,6 +169,10 @@ TLS struct swe_data swed = {FALSE,	/* ephe_path_is_set = FALSE */
 			    NULL,	/* deps */
 			    0,		/* timeout */
 			    {0,0,0,0,0,0,0,0,}, /* astro_models */
+			    .lapse_rate = SE_LAPSE_RATE, /* lapse rate for refraction */
+			    .saved_sundec = 99, /* Sun declination for Sunshine houses, 99 = none */
+			    .ecl_hor_save = -1, /* swi_check_ecliptic() */
+			    .nut_hor_save = -1, /* swi_check_nutation() */
 			    };
 
 /*************
@@ -229,55 +233,55 @@ static const int pnoint2jpl[]   = PNOINT2JPL;
 
 static const int pnoext2int[] = {SEI_SUN, SEI_MOON, SEI_MERCURY, SEI_VENUS, SEI_MARS, SEI_JUPITER, SEI_SATURN, SEI_URANUS, SEI_NEPTUNE, SEI_PLUTO, 0, 0, 0, 0, SEI_EARTH, SEI_CHIRON, SEI_PHOLUS, SEI_CERES, SEI_PALLAS, SEI_JUNO, SEI_VESTA, };
 
-static int32 swecalc(double tjd, int ipl, int iplmoon, int32 iflag, double *x, char *serr);
-static char *jd_and_date(double tjd, char *s);
-static int do_fread(void *targ, int size, int count, int corrsize, 
+static int32 swecalc(struct swe_data *swed, double tjd, int ipl, int iplmoon, int32 iflag, double *x, char *serr);
+static char *jd_and_date(struct swe_data *swed, double tjd, char *s);
+static int do_fread(struct swe_data *swed, void *targ, int size, int count, int corrsize, 
 		    FILE *fp, int32 fpos, int freord, int fendian, int ifno, 
 		    char *serr);
-static int get_new_segment(double tjd, int ipli, int ifno, char *serr);
+static int get_new_segment(struct swe_data *swed, double tjd, int ipli, int ifno, char *serr);
 static void body_name_for_msg(int ibdy, char *s);
-static int main_planet(double tjd, int ipli, int iplmoon, int32 epheflag, int32 iflag,
+static int main_planet(struct swe_data *swed, double tjd, int ipli, int iplmoon, int32 epheflag, int32 iflag,
 		       char *serr);
-static int main_planet_bary(double tjd, int ipli, int32 epheflag, int32 iflag, 
+static int main_planet_bary(struct swe_data *swed, double tjd, int ipli, int32 epheflag, int32 iflag, 
 		AS_BOOL do_save, 
 		double *xp, double *xe, double *xs, double *xm, 
 		char *serr);
-static int sweplan(double tjd, int ipli, int ifno, int32 iflag, AS_BOOL do_save, 
+static int sweplan(struct swe_data *swed, double tjd, int ipli, int ifno, int32 iflag, AS_BOOL do_save, 
 		   double *xp, double *xpe, double *xps, double *xpm,
 		   char *serr);
-static int swemoon(double tjd, int32 iflag, AS_BOOL do_save, double *xp, char *serr);
-static int sweph(double tjd, int ipli, int ifno, int32 iflag, double *xsunb, AS_BOOL do_save, 
+static int swemoon(struct swe_data *swed, double tjd, int32 iflag, AS_BOOL do_save, double *xp, char *serr);
+static int sweph(struct swe_data *swed, double tjd, int ipli, int ifno, int32 iflag, double *xsunb, AS_BOOL do_save, 
 		double *xp, char *serr);
-static int jplplan(double tjd, int ipli, int32 iflag, AS_BOOL do_save,
+static int jplplan(struct swe_data *swed, double tjd, int ipli, int32 iflag, AS_BOOL do_save,
 		   double *xp, double *xpe, double *xps, char *serr);
-static void rot_back(int ipl);
-static int read_const(int ifno, char *serr);
+static void rot_back(struct swe_data *swed, int ipl);
+static int read_const(struct swe_data *swed, int ifno, char *serr);
 static void embofs(double *xemb, double *xmoon);
-static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr);
-static int app_pos_etc_plan_osc(int ipl, int ipli, int32 iflag, char *serr);
-static int app_pos_etc_sun(int32 iflag, char *serr);
-static int app_pos_etc_moon(int32 iflag, char *serr);
-static int app_pos_etc_sbar(int32 iflag, char *serr);
+static int app_pos_etc_plan(struct swe_data *swed, int ipli, int iplmoon, int32 iflag, char *serr);
+static int app_pos_etc_plan_osc(struct swe_data *swed, int ipl, int ipli, int32 iflag, char *serr);
+static int app_pos_etc_sun(struct swe_data *swed, int32 iflag, char *serr);
+static int app_pos_etc_moon(struct swe_data *swed, int32 iflag, char *serr);
+static int app_pos_etc_sbar(struct swe_data *swed, int32 iflag, char *serr);
 static void aberr_speed_acc(double *xx, double *xobs, double *xobs2);
-extern int swi_plan_for_osc_elem(int32 iflag, double tjd, double *xx);
-static void swi_close_keep_topo_etc(void); 
-static int app_pos_etc_mean(int ipl, int32 iflag, char *serr);
+extern int swi_plan_for_osc_elem(struct swe_data *swed, int32 iflag, double tjd, double *xx);
+static void swi_close_keep_topo_etc(struct swe_data *swed); 
+static int app_pos_etc_mean(struct swe_data *swed, int ipl, int32 iflag, char *serr);
 static void nut_matrix(struct nut *nu, struct epsilon *oec); 
-static void calc_epsilon(double tjd, int32 iflag, struct epsilon *e);
-static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr);
-static int intp_apsides(double tjd, int ipl, int32 iflag, char *serr); 
+static void calc_epsilon(struct swe_data *swed, double tjd, int32 iflag, struct epsilon *e);
+static int lunar_osc_elem(struct swe_data *swed, double tjd, int ipl, int32 iflag, char *serr);
+static int intp_apsides(struct swe_data *swed, double tjd, int ipl, int32 iflag, char *serr); 
 static double meff(double r);
 static void denormalize_positions(double *x0, double *x1, double *x2);
 static void calc_speed(double *x0, double *x1, double *x2, double dt);
-static int32 plaus_iflag(int32 iflag, int32 ipl, double tjd, char *serr);
-static int app_pos_rest(struct plan_data *pdp, int32 iflag, 
+static int32 plaus_iflag(struct swe_data *swed, int32 iflag, int32 ipl, double tjd, char *serr);
+static int app_pos_rest(struct swe_data *swed, struct plan_data *pdp, int32 iflag, 
     double *xx, double *x2000, struct epsilon *oe, char *serr);
-static void ecl_speed_obliquity_rate(double *x, struct epsilon *oe, int32 iflag);
-static void equ_speed_obliquity_rate(double *x, struct epsilon *oe, int32 iflag);
-static int open_jpl_file(double *ss, char *fname, char *fpath, char *serr);
-static void free_planets(void);
+static void ecl_speed_obliquity_rate(struct swe_data *swed, double *x, struct epsilon *oe, int32 iflag);
+static void equ_speed_obliquity_rate(struct swe_data *swed, double *x, struct epsilon *oe, int32 iflag);
+static int open_jpl_file(struct swe_data *swed, double *ss, char *fname, char *fpath, char *serr);
+static void free_planets(struct swe_data *swed);
 static void gen_filename_range(double tjd, int ipli, double *tnom0, double *tnom1);
-static AS_BOOL ephe_file_exists(char *fname);
+static AS_BOOL ephe_file_exists(struct swe_data *swed, char *fname);
 
 char *CALL_CONV swe_version(char *s)
 {
@@ -285,10 +289,16 @@ char *CALL_CONV swe_version(char *s)
   return s;
 }
 
+int32 CALL_CONV swe_ctx_get_denum(struct swe_data *swed)
+{
+  return swi_get_denum(swed, SEI_SUN, 0);
+}
+
 int32 CALL_CONV swe_get_denum(void)
 {
-  return swi_get_denum(SEI_SUN, 0);
+  return swe_ctx_get_denum(&swed);
 }
+
 
 #ifndef NO_SWE_GLP	// -DNO_SWE_GLP to suppress this function
 #ifndef _WIN32
@@ -345,33 +355,33 @@ char *CALL_CONV swe_get_library_path(char *s)
 	
 /* closes an ephemeris file; a temporary copy of a built-in file stays open
  * for the next use (see builtin_fp[]) */
-static void ephe_fclose(FILE *fp)
+static void ephe_fclose(struct swe_data *swed, FILE *fp)
 {
 #if SE3_BUILTIN && !HAVE_FMEMOPEN
-  if (fp == builtin_fp[0] || fp == builtin_fp[1])
+  if (fp == swed->builtin_fp[0] || fp == swed->builtin_fp[1])
     return;
 #endif
   fclose(fp);
 }
 
 /* closes the temporary copies of the built-in files (swe_close()) */
-static void builtin_fclose_all(void)
+static void builtin_fclose_all(struct swe_data *swed)
 {
 #if SE3_BUILTIN && !HAVE_FMEMOPEN
   int i;
   for (i = 0; i < 2; i++) {
-    if (builtin_fp[i] != NULL)
-      fclose(builtin_fp[i]);
-    builtin_fp[i] = NULL;
+    if (swed->builtin_fp[i] != NULL)
+      fclose(swed->builtin_fp[i]);
+    swed->builtin_fp[i] = NULL;
   }
 #endif
 }
 
-void swed_fclose(int ifno) 
+static void swed_fclose(struct swe_data *swed, int ifno) 
 {
-  if (swed.fidat[ifno].fptr != NULL) 
-    ephe_fclose(swed.fidat[ifno].fptr);
-  memset((void *) &swed.fidat[ifno], 0, sizeof(struct file_data));
+  if (swed->fidat[ifno].fptr != NULL) 
+    ephe_fclose(swed, swed->fidat[ifno].fptr);
+  memset((void *) &swed->fidat[ifno], 0, sizeof(struct file_data));
 }
 
 /* The routine called by the user.
@@ -393,37 +403,46 @@ void swed_fclose(int ifno)
  * earlier dates. Otherwise, near the start of a file, a true position and
  * its light-time corrected position could come from two different files;
  * for the Moon this gave errors of up to 13 mas (2026-11-22). */
-static TLS double tjd_calc = 0;
-static TLS AS_BOOL have_tjd_calc = FALSE;
+/* (swed.tjd_calc, swed.have_tjd_calc) */
 /* SE_SIDBIT_PREC_ORIG replaces the precession and nutation models; the next
  * swe_set_sid_mode() without this bit restores the previous ones (until
  * 27-nov-2026 they remained in force for all later calculations) */
-static TLS AS_BOOL prec_orig_active = FALSE;
-static TLS int32 prec_orig_saved[3];
-static int32 swecalc_1(double tjd, int ipl, int32 iflag, double *xx, char *serr);
+/* (swed.prec_orig_active, swed.prec_orig_saved[]) */
+static int32 swecalc_1(struct swe_data *swed, double tjd, int ipl, int32 iflag, double *xx, char *serr, int32 is_first_init);
 
-int32 CALL_CONV swe_calc(double tjd, int ipl, int32 iflag, 
+int32 CALL_CONV swe_ctx_calc(struct swe_data *swed, double tjd, int ipl, int32 iflag, 
 	double *xx, char *serr) 
 {
   int32 retc;
-  double tjd_calc_sv = tjd_calc;
-  AS_BOOL have_tjd_calc_sv = have_tjd_calc;
+  double tjd_calc_sv;
+  AS_BOOL have_tjd_calc_sv;
+  /* first, so that the first initialisation does not wipe swed.tjd_calc */
+  int32 is_first_init = swi_init_swed_if_start(swed);
+  tjd_calc_sv = swed->tjd_calc;
+  have_tjd_calc_sv = swed->have_tjd_calc;
   /* the old Moshier flag (value 4 in SE2) means the Swiss Ephemeris */
   if (iflag & SEFLG_MOSEPH_SE2) {
     iflag &= ~SEFLG_MOSEPH_SE2;
     if (!(iflag & SEFLG_EPHMASK))
       iflag |= SEFLG_SWIEPH;
   }
-  tjd_calc = tjd;
-  have_tjd_calc = TRUE;
-  retc = swecalc_1(tjd, ipl, iflag, xx, serr);
-  tjd_calc = tjd_calc_sv;
-  have_tjd_calc = have_tjd_calc_sv;
+  swed->tjd_calc = tjd;
+  swed->have_tjd_calc = TRUE;
+  retc = swecalc_1(swed, tjd, ipl, iflag, xx, serr, is_first_init);
+  swed->tjd_calc = tjd_calc_sv;
+  swed->have_tjd_calc = have_tjd_calc_sv;
   return retc;
 }
 
-static int32 swecalc_1(double tjd, int ipl, int32 iflag, 
-	double *xx, char *serr) 
+int32 CALL_CONV swe_calc(double tjd, int ipl, int32 iflag, 
+	double *xx, char *serr)
+{
+  return swe_ctx_calc(&swed, tjd, ipl, iflag, xx, serr);
+}
+
+
+static int32 swecalc_1(struct swe_data *swed, double tjd, int ipl, int32 iflag, 
+	double *xx, char *serr, int32 is_first_init) 
 {
   int i, j;
   int32 iplmoon = 0, iflgsave = iflag;
@@ -454,21 +473,21 @@ static int32 swecalc_1(double tjd, int ipl, int32 iflag,
   } else  {
     epheflag = SEFLG_SWIEPH;
   }
-  if (swi_init_swed_if_start() == 1 && serr != NULL) {
+  if (is_first_init == 1 && serr != NULL) {  /* swi_init_swed_if_start() in swe_calc() */
     strcpy(serr, "Please call swe_set_ephe_path() or swe_set_jplfile() before calling swe_calc() or swe_calc_ut()");
   }
-  if (swed.last_epheflag != epheflag) {
-    free_planets();
+  if (swed->last_epheflag != epheflag) {
+    free_planets(swed);
     /* close and free ephemeris files */
     if (ipl != SE_ECL_NUT) {  /* because file will not be reopened with this ipl */
-      if (swed.jpl_file_is_open) {
-	swi_close_jpl_file();
-	swed.jpl_file_is_open = FALSE;
+      if (swed->jpl_file_is_open) {
+	swi_close_jpl_file(swed);
+	swed->jpl_file_is_open = FALSE;
       }
       for (i = 0; i < SEI_NEPHFILES; i ++) {
-	swed_fclose(i);
+	swed_fclose(swed, i);
       }
-      swed.last_epheflag = epheflag;
+      swed->last_epheflag = epheflag;
     }
   }
   /* high precision speed prevails fast speed */
@@ -506,15 +525,15 @@ static int32 swecalc_1(double tjd, int ipl, int32 iflag,
     iflag &= ~SEFLG_CENTER_BODY;
   }
   if ((iflag & SEFLG_CENTER_BODY) || iplmoon > 0)
-    swi_force_app_pos_etc();
+    swi_force_app_pos_etc(swed);
   /* pointer to save area */
   if (ipl < SE_NPLANETS && ipl >= SE_SUN) {
-    sd = &swed.savedat[ipl];
+    sd = &swed->savedat[ipl];
 //    if (iflag & SEFLG_CENTER_BODY)
 //      sd = &swed.savedat[SE_NPLANETS];
   } else {
     /* other bodies, e.g. asteroids called with ipl = SE_AST_OFFSET + MPC# */
-    sd = &swed.savedat[SE_NPLANETS];
+    sd = &swed->savedat[SE_NPLANETS];
   }
   /* 
    * if position is available in save area, it is returned.
@@ -539,7 +558,7 @@ static int32 swecalc_1(double tjd, int ipl, int32 iflag,
      */
     sd->tsave = tjd;
     sd->ipl = ipl;
-    if ((sd->iflgsave = swecalc(tjd, ipl, iplmoon, iflag, sd->xsaves, serr)) == ERR) 
+    if ((sd->iflgsave = swecalc(swed, tjd, ipl, iplmoon, iflag, sd->xsaves, serr)) == ERR) 
       goto return_error;
   } else {
     /* 
@@ -560,11 +579,11 @@ static int32 swecalc_1(double tjd, int ipl, int32 iflag,
 	dt = PLAN_SPEED_INTV;
 	break;
     } 
-    if ((sd->iflgsave = swecalc(tjd-dt, ipl, iplmoon, iflag, x0, serr)) == ERR)
+    if ((sd->iflgsave = swecalc(swed, tjd-dt, ipl, iplmoon, iflag, x0, serr)) == ERR)
       goto return_error; 
-    if ((sd->iflgsave = swecalc(tjd+dt, ipl, iplmoon, iflag, x2, serr)) == ERR)
+    if ((sd->iflgsave = swecalc(swed, tjd+dt, ipl, iplmoon, iflag, x2, serr)) == ERR)
       goto return_error; 
-    if ((sd->iflgsave = swecalc(tjd, ipl, iplmoon, iflag, sd->xsaves, serr)) == ERR)
+    if ((sd->iflgsave = swecalc(swed, tjd, ipl, iplmoon, iflag, sd->xsaves, serr)) == ERR)
       goto return_error; 
     denormalize_positions(x0, sd->xsaves, x2);
     /* half of the step actually used: tjd - dt and tjd + dt are rounded to
@@ -623,7 +642,7 @@ return_error:
   return ERR; 
 }
 
-int32 CALL_CONV swe_calc_ut(double tjd_ut, int32 ipl, int32 iflag, 
+int32 CALL_CONV swe_ctx_calc_ut(struct swe_data *swed, double tjd_ut, int32 ipl, int32 iflag, 
 	double *xx, char *serr) 
 {
   double deltat;
@@ -638,25 +657,32 @@ int32 CALL_CONV swe_calc_ut(double tjd_ut, int32 ipl, int32 iflag,
     // called a second time because the returned ephemeris bit was missing
     iflag |= SEFLG_SWIEPH;
   }
-  deltat = swe_deltat_ex(tjd_ut, epheflag, serr); // "iflag" replaced by "epheflag" 20-oct-2026
-  retval = swe_calc(tjd_ut + deltat, ipl, iflag, xx, serr);
+  deltat = swe_ctx_deltat_ex(swed, tjd_ut, epheflag, serr); // "iflag" replaced by "epheflag" 20-oct-2026
+  retval = swe_ctx_calc(swed, tjd_ut + deltat, ipl, iflag, xx, serr);
   /* if ephe required is not ephe returned, adjust delta t: */
   if ((retval & SEFLG_EPHMASK) != epheflag) {
-    deltat = swe_deltat_ex(tjd_ut, retval, NULL);
-    retval = swe_calc(tjd_ut + deltat, ipl, iflag, xx, NULL);
+    deltat = swe_ctx_deltat_ex(swed, tjd_ut, retval, NULL);
+    retval = swe_ctx_calc(swed, tjd_ut + deltat, ipl, iflag, xx, NULL);
   }
   return retval;
 }
 
-static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x, char *serr) 
+int32 CALL_CONV swe_calc_ut(double tjd_ut, int32 ipl, int32 iflag, 
+	double *xx, char *serr)
+{
+  return swe_ctx_calc_ut(&swed, tjd_ut, ipl, iflag, xx, serr);
+}
+
+
+static int32 swecalc(struct swe_data *swed, double tjd, int ipl, int32 iplmoon, int32 iflag, double *x, char *serr) 
 {
   int i;
   int ipli, ipli_ast, ifno;
   int retc;
   int32 epheflag = SEFLG_DEFAULTEPH;
   struct plan_data *pdp;
-  struct plan_data *pedp = &swed.pldat[SEI_EARTH];
-  struct plan_data *psdp = &swed.pldat[SEI_SUNBARY];
+  struct plan_data *pedp = &swed->pldat[SEI_EARTH];
+  struct plan_data *psdp = &swed->pldat[SEI_SUNBARY];
   struct plan_data *ndp;
   double *xp, *xp2;
   double ss[3];
@@ -667,7 +693,7 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
   /****************************************** 
    * iflag plausible?                       * 
    ******************************************/
-  iflag = plaus_iflag(iflag, ipl, tjd, serr);
+  iflag = plaus_iflag(swed, iflag, ipl, tjd, serr);
   /****************************************** 
    * which ephemeris is wanted, which is used?
    * Two ephemerides are possible: SWIEPH, JPLEPH.
@@ -692,28 +718,28 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
     epheflag = SEFLG_SWIEPH;
   if (iflag & SEFLG_JPLEPH)
     epheflag = SEFLG_JPLEPH;
-  if (!swed.ephe_path_is_set && !swed.jpl_file_is_open)
-    swe_set_ephe_path(NULL);
-  if ((iflag & SEFLG_SIDEREAL) && !swed.ayana_is_set)
-    swe_set_sid_mode(SE_SIDM_FAGAN_BRADLEY, 0, 0);
+  if (!swed->ephe_path_is_set && !swed->jpl_file_is_open)
+    swe_ctx_set_ephe_path(swed, NULL);
+  if ((iflag & SEFLG_SIDEREAL) && !swed->ayana_is_set)
+    swe_ctx_set_sid_mode(swed, SE_SIDM_FAGAN_BRADLEY, 0, 0);
   /****************************************** 
    * obliquity of ecliptic 2000 and of date * 
    ******************************************/
-  swi_check_ecliptic(tjd, iflag);
+  swi_check_ecliptic(swed, tjd, iflag);
   /******************************************
    * nutation                               * 
    ******************************************/
-  swi_check_nutation(tjd, iflag);
+  swi_check_nutation(swed, tjd, iflag);
   /****************************************** 
    * select planet and ephemeris            * 
    *                                        * 
    * ecliptic and nutation                  * 
    ******************************************/
   if (ipl == SE_ECL_NUT) {
-    x[0] = swed.oec.eps + swed.nut.nutlo[1];	/* true ecliptic */
-    x[1] = swed.oec.eps;			/* mean ecliptic */
-    x[2] = swed.nut.nutlo[0];		/* nutation in longitude */
-    x[3] = swed.nut.nutlo[1];		/* nutation in obliquity */
+    x[0] = swed->oec.eps + swed->nut.nutlo[1];	/* true ecliptic */
+    x[1] = swed->oec.eps;			/* mean ecliptic */
+    x[2] = swed->nut.nutlo[0];		/* nutation in longitude */
+    x[3] = swed->nut.nutlo[1];		/* nutation in obliquity */
     /*if ((iflag & SEFLG_RADIANS) == 0)*/
       for (i = 0; i <= 3; i++)
 	x[i] *= RADTODEG;
@@ -724,11 +750,11 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
   } else if (ipl == SE_MOON) {
     /* internal planet number */
     ipli = SEI_MOON;
-    pdp = &swed.pldat[ipli];
+    pdp = &swed->pldat[ipli];
     xp = pdp->xreturn;
     switch(epheflag) {
       case SEFLG_JPLEPH:
-	retc = jplplan(tjd, ipli, iflag, DO_SAVE, NULL, NULL, NULL, serr);
+	retc = jplplan(swed, tjd, ipli, iflag, DO_SAVE, NULL, NULL, NULL, serr);
 	/* read error or corrupt file */
 	if (retc == ERR) 
 	  goto return_error;
@@ -740,7 +766,7 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
 	}
 	break;
       case SEFLG_SWIEPH:
-	retc = sweplan(tjd, ipli, SEI_FILE_PLANET, iflag, DO_SAVE,
+	retc = sweplan(swed, tjd, ipli, SEI_FILE_PLANET, iflag, DO_SAVE,
 			NULL, NULL, NULL, NULL, serr);
 	if (retc == ERR)
 	  goto return_error;
@@ -751,7 +777,7 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
 	break;
     } 
     /* heliocentric, lighttime etc. */
-    if ((retc = app_pos_etc_moon(iflag, serr)) != OK)
+    if ((retc = app_pos_etc_moon(swed, iflag, serr)) != OK)
       goto return_error; /* retc may be wrong with sidereal calculation */
   /********************************************** 
    * barycentric sun                            * 
@@ -776,15 +802,15 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
     switch(epheflag) {
       case SEFLG_JPLEPH:
 	/* open ephemeris, if still closed */
-	if (!swed.jpl_file_is_open) {
-	  retc = open_jpl_file(ss, swed.jplfnam, swed.ephepath, serr);
+	if (!swed->jpl_file_is_open) {
+	  retc = open_jpl_file(swed, ss, swed->jplfnam, swed->ephepath, serr);
 	  if (retc != OK)
 	    goto sweph_sbar;
 	}
-	retc = swi_pleph(tjd, J_SUN, J_SBARY, psdp->x, serr);
+	retc = swi_pleph(swed, tjd, J_SUN, J_SBARY, psdp->x, serr);
 	if (retc == ERR || retc == BEYOND_EPH_LIMITS) {
-	  swi_close_jpl_file();
-	  swed.jpl_file_is_open = FALSE;
+	  swi_close_jpl_file(swed);
+	  swed->jpl_file_is_open = FALSE;
 	  goto return_error;
 	}
         /* jpl ephemeris not on disk or date beyond ephemeris range 
@@ -801,7 +827,7 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
 	sweph_sbar:
 	/* sweplan() provides barycentric sun as a by-product in save area;
 	 * it is saved in swed.pldat[SEI_SUNBARY].x */
-	retc = sweplan(tjd, SEI_EARTH, SEI_FILE_PLANET, iflag, DO_SAVE, NULL, NULL, NULL, NULL, serr);
+	retc = sweplan(swed, tjd, SEI_EARTH, SEI_FILE_PLANET, iflag, DO_SAVE, NULL, NULL, NULL, NULL, serr);
 	if (retc == ERR || retc == NOT_AVAILABLE)
 	  goto return_error;
 	psdp->teval = tjd;
@@ -812,7 +838,7 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
 	break;
     }
     /* flags */
-    if ((retc = app_pos_etc_sbar(iflag, serr)) != OK)
+    if ((retc = app_pos_etc_sbar(swed, iflag, serr)) != OK)
       goto return_error; 
     /* iflag has possibly changed */
     iflag = pedp->xflgs;
@@ -856,9 +882,9 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
     }
     /* internal planet number */
     ipli = pnoext2int[ipl];
-    pdp = &swed.pldat[ipli];
+    pdp = &swed->pldat[ipli];
     xp = pdp->xreturn;
-    retc = main_planet(tjd, ipli, iplmoon, epheflag, iflag, serr);
+    retc = main_planet(swed, tjd, ipli, iplmoon, epheflag, iflag, serr);
     if (retc == ERR)
       goto return_error;
     /* iflag has possibly changed in main_planet() */
@@ -874,14 +900,14 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
 	x[i] = 0;
       return iflag;
     }
-    ndp = &swed.nddat[SEI_MEAN_NODE];
+    ndp = &swed->nddat[SEI_MEAN_NODE];
     xp = ndp->xreturn;
     xp2 = ndp->x;
-    retc = swi_mean_node(tjd, epheflag, xp2, serr);
+    retc = swi_mean_node(swed, tjd, epheflag, xp2, serr);
     if (retc == ERR)
       goto return_error;
     /* speed (is almost constant; variation < 0.001 arcsec) */
-    retc = swi_mean_node(tjd - MEAN_NODE_SPEED_INTV, epheflag, xp2+3, serr);
+    retc = swi_mean_node(swed, tjd - MEAN_NODE_SPEED_INTV, epheflag, xp2+3, serr);
     if (retc == ERR)
       goto return_error;
     xp2[3] = swe_difrad2n(xp2[0], xp2[3]) / MEAN_NODE_SPEED_INTV;
@@ -889,7 +915,7 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
     ndp->teval = tjd;
     ndp->xflgs = -1; 	
     /* lighttime etc. */
-    if ((retc = app_pos_etc_mean(SEI_MEAN_NODE, iflag, serr)) != OK)
+    if ((retc = app_pos_etc_mean(swed, SEI_MEAN_NODE, iflag, serr)) != OK)
       goto return_error;
     /* to avoid infinitesimal deviations from latitude = 0 
      * that result from conversions */
@@ -913,14 +939,14 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
 	x[i] = 0;
       return iflag;
     }
-    ndp = &swed.nddat[SEI_MEAN_APOG];
+    ndp = &swed->nddat[SEI_MEAN_APOG];
     xp = ndp->xreturn;
     xp2 = ndp->x;
-    retc = swi_mean_apog(tjd, epheflag, xp2, serr);
+    retc = swi_mean_apog(swed, tjd, epheflag, xp2, serr);
     if (retc == ERR)
       goto return_error;
     /* speed (is not constant! variation ~= several arcsec) */
-    retc = swi_mean_apog(tjd - MEAN_NODE_SPEED_INTV, epheflag, xp2+3, serr);
+    retc = swi_mean_apog(swed, tjd - MEAN_NODE_SPEED_INTV, epheflag, xp2+3, serr);
     if (retc == ERR)
       goto return_error;
     for(i = 0; i <= 1; i++)
@@ -929,7 +955,7 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
     ndp->teval = tjd;
     ndp->xflgs = -1; 	
     /* lighttime etc. */
-    if ((retc = app_pos_etc_mean(SEI_MEAN_APOG, iflag, serr)) != OK)
+    if ((retc = app_pos_etc_mean(swed, SEI_MEAN_APOG, iflag, serr)) != OK)
       goto return_error;
     /* to avoid infinitesimal deviations from r-speed = 0 
      * that result from conversions */
@@ -946,9 +972,9 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
 	x[i] = 0;
       return iflag;
     }
-    ndp = &swed.nddat[SEI_TRUE_NODE];
+    ndp = &swed->nddat[SEI_TRUE_NODE];
     xp = ndp->xreturn;
-    retc = lunar_osc_elem(tjd, SEI_TRUE_NODE, iflag, serr); 
+    retc = lunar_osc_elem(swed, tjd, SEI_TRUE_NODE, iflag, serr); 
     iflag = ndp->xflgs;
     /* to avoid infinitesimal deviations from latitude = 0 
      * that result from conversions */
@@ -970,9 +996,9 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
 	x[i] = 0;
       return iflag;
     }
-    ndp = &swed.nddat[SEI_OSCU_APOG];
+    ndp = &swed->nddat[SEI_OSCU_APOG];
     xp = ndp->xreturn;
-    retc = lunar_osc_elem(tjd, SEI_OSCU_APOG, iflag, serr); 
+    retc = lunar_osc_elem(swed, tjd, SEI_OSCU_APOG, iflag, serr); 
     iflag = ndp->xflgs;
     if (retc == ERR)
       goto return_error;
@@ -992,14 +1018,14 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
       if (serr != NULL) {
 	char sd0[60], sd1[60], sd2[60];
 	sprintf(serr, "interpolated apsides not available at %s; restricted to %s - %s",
-		jd_and_date(tjd, sd0), jd_and_date(MOSHLUEPH_START, sd1), jd_and_date(MOSHLUEPH_END, sd2));
+		jd_and_date(swed, tjd, sd0), jd_and_date(swed, MOSHLUEPH_START, sd1), jd_and_date(swed, MOSHLUEPH_END, sd2));
       }
       return ERR;
     }
-    ndp = &swed.nddat[SEI_INTP_APOG];
+    ndp = &swed->nddat[SEI_INTP_APOG];
     xp = ndp->xreturn;
 //    printf("iflag= %d -- %d \n", iflag & SEFLG_EPHMASK, SEFLG_MOSEPH);
-    retc = intp_apsides(tjd, SEI_INTP_APOG, iflag, serr); 
+    retc = intp_apsides(swed, tjd, SEI_INTP_APOG, iflag, serr); 
     iflag = ndp->xflgs;
     if (retc == ERR)
       goto return_error;
@@ -1019,13 +1045,13 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
       if (serr != NULL) {
 	char sd0[60], sd1[60], sd2[60];
 	sprintf(serr, "interpolated apsides not available at %s; restricted to %s - %s",
-		jd_and_date(tjd, sd0), jd_and_date(MOSHLUEPH_START, sd1), jd_and_date(MOSHLUEPH_END, sd2));
+		jd_and_date(swed, tjd, sd0), jd_and_date(swed, MOSHLUEPH_START, sd1), jd_and_date(swed, MOSHLUEPH_END, sd2));
       }
       return ERR;
     }
-    ndp = &swed.nddat[SEI_INTP_PERG];
+    ndp = &swed->nddat[SEI_INTP_PERG];
     xp = ndp->xreturn;
-    retc = intp_apsides(tjd, SEI_INTP_PERG, iflag, serr); 
+    retc = intp_apsides(swed, tjd, SEI_INTP_PERG, iflag, serr); 
     iflag = ndp->xflgs;
     if (retc == ERR)
       goto return_error;
@@ -1055,7 +1081,7 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
     } else {
       ipli_ast = ipli;
     }
-    pdp = &swed.pldat[ipli];
+    pdp = &swed->pldat[ipli];
     xp = pdp->xreturn;
     if (ipli_ast > SE_AST_OFFSET) {
       ifno = SEI_FILE_ANY_AST;
@@ -1068,7 +1094,7 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
       if (serr != NULL) {
 	char sd0[60], sd1[60], sd2[60];
 	sprintf(serr, "Chiron not available at %s; restricted to %s - %s",
-		jd_and_date(tjd, sd0), jd_and_date(CHIRON_START, sd1), jd_and_date(CHIRON_END, sd2));
+		jd_and_date(swed, tjd, sd0), jd_and_date(swed, CHIRON_START, sd1), jd_and_date(swed, CHIRON_END, sd2));
       }
       return ERR;
     }
@@ -1076,7 +1102,7 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
       if (serr != NULL) {
 	char sd0[60], sd1[60], sd2[60];
 	sprintf(serr, "Pholus not available at %s; restricted to %s - %s",
-		jd_and_date(tjd, sd0), jd_and_date(PHOLUS_START, sd1), jd_and_date(PHOLUS_END, sd2));
+		jd_and_date(swed, tjd, sd0), jd_and_date(swed, PHOLUS_START, sd1), jd_and_date(swed, PHOLUS_END, sd2));
       }
       return ERR;
     }
@@ -1085,26 +1111,26 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
 	char snam[AS_MAXCH], sd0[60], sd1[60], sd2[60];
 	body_name_for_msg(ipli, snam);
 	sprintf(serr, "%s not available at %s; restricted to %s - %s",
-		snam, jd_and_date(tjd, sd0), jd_and_date(MAINAST_START, sd1), jd_and_date(MAINAST_END, sd2));
+		snam, jd_and_date(swed, tjd, sd0), jd_and_date(swed, MAINAST_START, sd1), jd_and_date(swed, MAINAST_END, sd2));
       }
       return ERR;
     }
     /* earth and sun are also needed */
-    retc = main_planet(tjd, SEI_EARTH, 0, epheflag, iflag, serr);
+    retc = main_planet(swed, tjd, SEI_EARTH, 0, epheflag, iflag, serr);
     if (retc == ERR) 
       goto return_error;
     /* iflag (ephemeris bit) has possibly changed in main_planet() */
-    iflag = swed.pldat[SEI_EARTH].xflgs;
+    iflag = swed->pldat[SEI_EARTH].xflgs;
     /* asteroid */
     if (serr != NULL) {
       strcpy(serr2, serr); 
       *serr = '\0';
     }
     /* asteroid */
-    retc = sweph(tjd, ipli_ast, ifno, iflag, psdp->x, DO_SAVE, NULL, serr);
+    retc = sweph(swed, tjd, ipli_ast, ifno, iflag, psdp->x, DO_SAVE, NULL, serr);
     if (retc == ERR || retc == NOT_AVAILABLE) 
       goto return_error;
-    retc = app_pos_etc_plan(ipli_ast, 0, iflag, serr);
+    retc = app_pos_etc_plan(swed, ipli_ast, 0, iflag, serr);
     if (retc == ERR)
       goto return_error;
     /* app_pos_etc_plan() might have failed, if t(light-time)
@@ -1126,18 +1152,18 @@ static int32 swecalc(double tjd, int ipl, int32 iplmoon, int32 iflag, double *x,
   } else if (ipl >= SE_FICT_OFFSET && ipl <= SE_FICT_MAX) {
     /* internal planet number */
     ipli = SEI_ANYBODY;
-    pdp = &swed.pldat[ipli];
+    pdp = &swed->pldat[ipli];
     xp = pdp->xreturn;
     /* the earth for geocentric position */
-    retc = main_planet(tjd, SEI_EARTH, 0, epheflag, iflag, serr);
+    retc = main_planet(swed, tjd, SEI_EARTH, 0, epheflag, iflag, serr);
     /* iflag (ephemeris bit) has possibly changed in main_planet() */
-    iflag = swed.pldat[SEI_EARTH].xflgs;
+    iflag = swed->pldat[SEI_EARTH].xflgs;
     /* planet from osculating elements */
-    if (swi_osc_el_plan(tjd, pdp->x, ipl-SE_FICT_OFFSET, ipli, pedp->x, psdp->x, serr) != OK)
+    if (swi_osc_el_plan(swed, tjd, pdp->x, ipl-SE_FICT_OFFSET, ipli, pedp->x, psdp->x, serr) != OK)
       goto return_error;
     if (retc == ERR)
       goto return_error;
-    retc = app_pos_etc_plan_osc(ipl, ipli, iflag, serr);
+    retc = app_pos_etc_plan_osc(swed, ipl, ipli, iflag, serr);
     if (retc == ERR)
       goto return_error;
     /* app_pos_etc_plan_osc() might have failed, if t(light-time)
@@ -1199,51 +1225,57 @@ static void gen_filename_range(double tjd, int ipli, double *tnom0, double *tnom
 
 /* TRUE if the ephemeris file fname can be opened: on disk in the
  * ephemeris path, or built in (sepl_18, sepl_12) */
-static AS_BOOL ephe_file_exists(char *fname)
+static AS_BOOL ephe_file_exists(struct swe_data *swed, char *fname)
 {
   FILE *fptest;
 #if SE3_BUILTIN
   if (strstr(fname, "sepl_18.") != NULL || strstr(fname, "sepl_12.") != NULL)
     return TRUE;
 #endif
-  if ((fptest = swi_fopen(-1, fname, swed.ephepath, NULL)) == NULL)
+  if ((fptest = swi_fopen(swed, -1, fname, swed->ephepath, NULL)) == NULL)
     return FALSE;
   fclose(fptest);
   return TRUE;
 }
 
-static void free_planets(void)
+static void free_planets(struct swe_data *swed)
 {
   int i;
   /* free planets data space */
   for (i = 0; i < SEI_NPLANETS; i++) {
-    if (swed.pldat[i].segp != NULL) {
-      free((void *) swed.pldat[i].segp);
+    if (swed->pldat[i].segp != NULL) {
+      free((void *) swed->pldat[i].segp);
     }
-    if (swed.pldat[i].refep != NULL) {
-      free((void *) swed.pldat[i].refep);
+    if (swed->pldat[i].refep != NULL) {
+      free((void *) swed->pldat[i].refep);
     }
-    memset((void *) &swed.pldat[i], 0, sizeof(struct plan_data));
+    memset((void *) &swed->pldat[i], 0, sizeof(struct plan_data));
   }
   for (i = 0; i <= SE_NPLANETS; i++) /* "<=" is correct! see decl. */
-    memset((void *) &swed.savedat[i], 0, sizeof(struct save_positions));
+    memset((void *) &swed->savedat[i], 0, sizeof(struct save_positions));
   /* clear node data space */
   for (i = 0; i < SEI_NNODE_ETC; i++) {
-    memset((void *) &swed.nddat[i], 0, sizeof(struct plan_data));
+    memset((void *) &swed->nddat[i], 0, sizeof(struct plan_data));
   }
 }
 
 /* Function initialises swed structure. 
  * Returns 1 if initialisation is done, otherwise 0 */
-int32 swi_init_swed_if_start(void)
+int32 swi_init_swed_if_start(struct swe_data *swed)
 {
   /* initialisation of swed, when called first time from */
-  if (!swed.swed_is_initialised) {
-    memset((void *) &swed, 0, sizeof(struct swe_data));
-    strcpy(swed.ephepath, SE_EPHE_PATH);
-    strcpy(swed.jplfnam, SE_FNAME_DFT);
-    swe_set_tid_acc(SE_TIDAL_AUTOMATIC);
-    swed.swed_is_initialised = TRUE;
+  if (!swed->swed_is_initialised) {
+    memset((void *) swed, 0, sizeof(struct swe_data));
+    strcpy(swed->ephepath, SE_EPHE_PATH);
+    strcpy(swed->jplfnam, SE_FNAME_DFT);
+    /* = swe_set_tid_acc(SE_TIDAL_AUTOMATIC), which calls this function */
+    swed->tid_acc = SE_TIDAL_DEFAULT;
+    swed->is_tid_acc_manual = FALSE;
+    swed->lapse_rate = SE_LAPSE_RATE;
+    swed->saved_sundec = 99;
+    swed->ecl_hor_save = -1;
+    swed->nut_hor_save = -1;
+    swed->swed_is_initialised = TRUE;
     return 1;
   }
   return 0;
@@ -1252,93 +1284,127 @@ int32 swi_init_swed_if_start(void)
 /* closes all open files, frees space of planetary data, 
  * deletes memory of all computed positions 
  */
-static void swi_close_keep_topo_etc(void) 
+static void swi_close_keep_topo_etc(struct swe_data *swed) 
 {
   int i;
   /* close SWISSEPH files */
   for (i = 0; i < SEI_NEPHFILES; i ++) {
-    swed_fclose(i);
+    swed_fclose(swed, i);
   }
-  free_planets();
-  memset((void *) &swed.oec, 0, sizeof(struct epsilon));
-  memset((void *) &swed.oec2000, 0, sizeof(struct epsilon));
-  memset((void *) &swed.nut, 0, sizeof(struct nut));
-  memset((void *) &swed.nut2000, 0, sizeof(struct nut));
-  memset((void *) &swed.nutv, 0, sizeof(struct nut));
-  memset((void *) &swed.astro_models, 0, SEI_NMODELS * sizeof(int32));
-  prec_orig_active = FALSE;
+  free_planets(swed);
+  memset((void *) &swed->oec, 0, sizeof(struct epsilon));
+  memset((void *) &swed->oec2000, 0, sizeof(struct epsilon));
+  memset((void *) &swed->nut, 0, sizeof(struct nut));
+  memset((void *) &swed->nut2000, 0, sizeof(struct nut));
+  memset((void *) &swed->nutv, 0, sizeof(struct nut));
+  memset((void *) &swed->astro_models, 0, SEI_NMODELS * sizeof(int32));
+  swed->prec_orig_active = FALSE;
   /* close JPL file */
-  swi_close_jpl_file();
-  swed.jpl_file_is_open = FALSE;
-  swed.jpldenum = 0;
+  swi_close_jpl_file(swed);
+  swed->jpl_file_is_open = FALSE;
+  swed->jpldenum = 0;
   /* close fixed stars */
-  if (swed.fixfp != NULL) {
-    fclose(swed.fixfp);
-    swed.fixfp = NULL;
+  if (swed->fixfp != NULL) {
+    fclose(swed->fixfp);
+    swed->fixfp = NULL;
   }
-  swe_set_tid_acc(SE_TIDAL_AUTOMATIC);
-  swed.is_old_starfile = FALSE;
-  swed.i_saved_planet_name = 0;
-  *(swed.saved_planet_name) = '\0';
-  swed.timeout = 0;
+  /* a tidal acceleration set with swe_set_tid_acc() stays (manual 10.3;
+   * until 11-dec-2026 swe_set_ephe_path() and swe_set_jpl_file() set it
+   * back to automatic); an automatic one is set again for the new files */
+  if (!swed->is_tid_acc_manual)
+    swe_ctx_set_tid_acc(swed, SE_TIDAL_AUTOMATIC);
+  swed->is_old_starfile = FALSE;
+  swed->i_saved_planet_name = 0;
+  *(swed->saved_planet_name) = '\0';
+  swed->timeout = 0;
 }
 
 /* closes all open files, frees space of planetary data, 
  * deletes memory of all computed positions 
  */
-void CALL_CONV swe_close(void) 
+void CALL_CONV swe_ctx_close(struct swe_data *swed) 
 {
   int i;
   /* close SWISSEPH files */
   for (i = 0; i < SEI_NEPHFILES; i ++) {
-    swed_fclose(i);
+    swed_fclose(swed, i);
   }
-  builtin_fclose_all();
-  free_planets();
-  memset((void *) &swed.oec, 0, sizeof(struct epsilon));
-  memset((void *) &swed.oec2000, 0, sizeof(struct epsilon));
-  memset((void *) &swed.nut, 0, sizeof(struct nut));
-  memset((void *) &swed.nut2000, 0, sizeof(struct nut));
-  memset((void *) &swed.nutv, 0, sizeof(struct nut));
-  memset((void *) &swed.astro_models, 0, SEI_NMODELS * sizeof(int32));
+  builtin_fclose_all(swed);
+  free_planets(swed);
+  memset((void *) &swed->oec, 0, sizeof(struct epsilon));
+  memset((void *) &swed->oec2000, 0, sizeof(struct epsilon));
+  memset((void *) &swed->nut, 0, sizeof(struct nut));
+  memset((void *) &swed->nut2000, 0, sizeof(struct nut));
+  memset((void *) &swed->nutv, 0, sizeof(struct nut));
+  memset((void *) &swed->astro_models, 0, SEI_NMODELS * sizeof(int32));
   /* close JPL file */
-  swi_close_jpl_file();
-  swed.jpl_file_is_open = FALSE;
-  swed.jpldenum = 0;
+  swi_close_jpl_file(swed);
+  swed->jpl_file_is_open = FALSE;
+  swed->jpldenum = 0;
   /* close fixed stars */
-  if (swed.fixfp != NULL) {
-    fclose(swed.fixfp);
-    swed.fixfp = NULL;
+  if (swed->fixfp != NULL) {
+    fclose(swed->fixfp);
+    swed->fixfp = NULL;
   }
-  swe_set_tid_acc(SE_TIDAL_AUTOMATIC);
-  swed.geopos_is_set = FALSE;
-  swed.ayana_is_set = FALSE;
-  swed.is_old_starfile = FALSE;
-  swed.i_saved_planet_name = 0;
-  *(swed.saved_planet_name) = '\0';
-  memset((void *) &swed.topd, 0, sizeof(struct topo_data));
-  memset((void *) &swed.sidd, 0, sizeof(struct sid_data));
-  swed.timeout = 0;
-  swed.last_epheflag = 0;
-  if (swed.dpsi != NULL) {
-    free(swed.dpsi);
-    swed.dpsi = NULL;
+  swe_ctx_set_tid_acc(swed, SE_TIDAL_AUTOMATIC);
+  swed->geopos_is_set = FALSE;
+  swed->ayana_is_set = FALSE;
+  swed->is_old_starfile = FALSE;
+  swed->i_saved_planet_name = 0;
+  *(swed->saved_planet_name) = '\0';
+  memset((void *) &swed->topd, 0, sizeof(struct topo_data));
+  memset((void *) &swed->sidd, 0, sizeof(struct sid_data));
+  swed->timeout = 0;
+  swed->last_epheflag = 0;
+  if (swed->dpsi != NULL) {
+    free(swed->dpsi);
+    swed->dpsi = NULL;
   }
-  if (swed.deps != NULL) {
-    free(swed.deps);
-    swed.deps = NULL;
+  if (swed->deps != NULL) {
+    free(swed->deps);
+    swed->deps = NULL;
   }
-  swed.eop_dpsi_loaded = 0;
-  if (swed.n_fixstars_records > 0) {
-    free(swed.fixed_stars);
-    swed.fixed_stars = NULL;
-    swed.n_fixstars_real = 0;
-    swed.n_fixstars_named = 0;
-    swed.n_fixstars_records = 0;
+  swed->eop_dpsi_loaded = 0;
+  if (swed->n_fixstars_records > 0) {
+    free(swed->fixed_stars);
+    swed->fixed_stars = NULL;
+    swed->n_fixstars_real = 0;
+    swed->n_fixstars_named = 0;
+    swed->n_fixstars_records = 0;
   }
 /*  swed.ephe_path_is_set = FALSE;
   *swed.ephepath = '\0'; */
 }
+
+void CALL_CONV swe_close(void)
+{
+  swe_ctx_close(&swed);
+}
+
+/* context API (since 3.01.00): a new context (state) of the library, with the
+ * settings of the default state of a new thread after its first call
+ * (swi_init_swed_if_start()). NULL if there is not enough memory. */
+swe_ctx *CALL_CONV swe_ctx_new(void)
+{
+  struct swe_data *ctx;
+  /* calloc(): swed_is_initialised = FALSE, so that swi_init_swed_if_start()
+   * sets the defaults */
+  if ((ctx = (struct swe_data *) calloc(1, sizeof(struct swe_data))) == NULL)
+    return NULL;
+  swi_init_swed_if_start(ctx);
+  return ctx;
+}
+
+/* end of a context from swe_ctx_new(): closes its files and frees its
+ * memory as swe_close(), then frees the context. ctx = NULL is allowed. */
+void CALL_CONV swe_ctx_free(swe_ctx *ctx)
+{
+  if (ctx == NULL)
+    return;
+  swe_ctx_close(ctx);
+  free(ctx);
+}
+
 
 /* the ephemeris path that swe_set_ephe_path(path) sets, into s:
  * the environment variable SE_EPHE_PATH has priority, then path,
@@ -1370,59 +1436,65 @@ void swi_choose_ephe_path(const char *path, char *s)
  * won't return planet positions previously computed from other
  * ephemerides
  */
-void CALL_CONV swe_set_ephe_path(const char *path)
+void CALL_CONV swe_ctx_set_ephe_path(struct swe_data *swed, const char *path)
 {
   int iflag;
   int32 denum = 0;
   char s[AS_MAXCH];
   double xx[6];
   /* close all open files and delete all planetary data */
-  swi_close_keep_topo_etc();
-  swi_init_swed_if_start();
-  swed.ephe_path_is_set = TRUE;
+  swi_close_keep_topo_etc(swed);
+  swi_init_swed_if_start(swed);
+  swed->ephe_path_is_set = TRUE;
   swi_choose_ephe_path(path, s);
-  strcpy(swed.ephepath, s);  
+  strcpy(swed->ephepath, s);  
 //swe_set_interpolate_nut(TRUE);
   /* try to open lunar ephemeris, in order to get DE number and set
    * tidal acceleration of the Moon */
   iflag = SEFLG_SWIEPH|SEFLG_J2000|SEFLG_TRUEPOS|SEFLG_ICRS;
-  swed.last_epheflag = 2;
-  swe_calc(J2000, SE_MOON, iflag, xx, NULL);
-  if (swed.fidat[SEI_FILE_PLANET].fptr != NULL) {
-    denum = swed.fidat[SEI_FILE_PLANET].sweph_denum;
+  swed->last_epheflag = 2;
+  swe_ctx_calc(swed, J2000, SE_MOON, iflag, xx, NULL);
+  if (swed->fidat[SEI_FILE_PLANET].fptr != NULL) {
+    denum = swed->fidat[SEI_FILE_PLANET].sweph_denum;
   } 
-  swi_close_keep_topo_etc();
-  swed.ephe_path_is_set = TRUE;
-  strcpy(swed.ephepath, s);
+  swi_close_keep_topo_etc(swed);
+  swed->ephe_path_is_set = TRUE;
+  strcpy(swed->ephepath, s);
   if (denum > 0) {
-    swed.fidat[SEI_FILE_MOON].sweph_denum = denum;
-    swi_set_tid_acc(0, 0, denum, NULL);
+    swed->fidat[SEI_FILE_MOON].sweph_denum = denum;
+    swi_set_tid_acc(swed, 0, 0, denum, NULL);
   }
 }
 
-void load_dpsi_deps(void)
+void CALL_CONV swe_set_ephe_path(const char *path)
+{
+  swe_ctx_set_ephe_path(&swed, path);
+}
+
+
+static void load_dpsi_deps(struct swe_data *swed)
 {
   FILE *fp;
   char s[AS_MAXCH];
   char *cpos[20];
   int n = 0, iyear, mjd = 0, mjdsv = 0;
   double dpsi, deps, TJDOFS = 2400000.5;
-  if (swed.eop_dpsi_loaded > 0) 
+  if (swed->eop_dpsi_loaded > 0) 
     return;
-  fp = swi_fopen(-1, DPSI_DEPS_IAU1980_FILE_EOPC04, swed.ephepath, NULL);
+  fp = swi_fopen(swed, -1, DPSI_DEPS_IAU1980_FILE_EOPC04, swed->ephepath, NULL);
   if (fp == NULL) {
-    swed.eop_dpsi_loaded = ERR;
+    swed->eop_dpsi_loaded = ERR;
     return;
   }
-  if ((swed.dpsi = (double *) calloc((size_t) SWE_DATA_DPSI_DEPS, sizeof(double))) == NULL) {
-    swed.eop_dpsi_loaded = ERR;
+  if ((swed->dpsi = (double *) calloc((size_t) SWE_DATA_DPSI_DEPS, sizeof(double))) == NULL) {
+    swed->eop_dpsi_loaded = ERR;
     return;
   }
-  if ((swed.deps = (double *) calloc((size_t) SWE_DATA_DPSI_DEPS, sizeof(double))) == NULL) {
-    swed.eop_dpsi_loaded = ERR;
+  if ((swed->deps = (double *) calloc((size_t) SWE_DATA_DPSI_DEPS, sizeof(double))) == NULL) {
+    swed->eop_dpsi_loaded = ERR;
     return;
   }
-  swed.eop_tjd_beg_horizons = DPSI_DEPS_IAU1980_TJD0_HORIZONS;
+  swed->eop_tjd_beg_horizons = DPSI_DEPS_IAU1980_TJD0_HORIZONS;
   while (fgets(s, AS_MAXCH, fp) != NULL) {
     swi_cutstr(s, " ", cpos, 16);
     if ((iyear = atoi(cpos[0])) == 0) 
@@ -1431,29 +1503,29 @@ void load_dpsi_deps(void)
     /* is file in one-day steps? */
     if (mjdsv > 0 && mjd - mjdsv != 1) {
       /* we cannot return error but we note it as follows: */
-      swed.eop_dpsi_loaded = -2;
+      swed->eop_dpsi_loaded = -2;
       fclose(fp);
       return;
     }
     if (n == 0)
-      swed.eop_tjd_beg = mjd + TJDOFS;
-    swed.dpsi[n] = atof(cpos[8]);
-    swed.deps[n] = atof(cpos[9]);
+      swed->eop_tjd_beg = mjd + TJDOFS;
+    swed->dpsi[n] = atof(cpos[8]);
+    swed->deps[n] = atof(cpos[9]);
 /*    fprintf(stderr, "n=%d, tjd=%f, dpsi=%f, deps=%f\n", n, mjd + 2400000.5, swed.dpsi[n] * 1000, swed.deps[n] * 1000);exit(0);*/
     n++;
     mjdsv = mjd;
   }
-  swed.eop_tjd_end = mjd + TJDOFS;
-  swed.eop_dpsi_loaded = 1;
+  swed->eop_tjd_end = mjd + TJDOFS;
+  swed->eop_dpsi_loaded = 1;
   fclose(fp);
   /* file finals.all may have some more data, and especially estimations 
    * for the near future */
-  fp = swi_fopen(-1, DPSI_DEPS_IAU1980_FILE_FINALS, swed.ephepath, NULL);
+  fp = swi_fopen(swed, -1, DPSI_DEPS_IAU1980_FILE_FINALS, swed->ephepath, NULL);
   if (fp == NULL) 
     return; /* return without error as existence of file is not mandatory */
   while (fgets(s, AS_MAXCH, fp) != NULL) {
     mjd = atoi(s + 7);
-    if (mjd + TJDOFS <= swed.eop_tjd_end)
+    if (mjd + TJDOFS <= swed->eop_tjd_end)
       continue;
     if (n >= SWE_DATA_DPSI_DEPS)
       return;
@@ -1461,7 +1533,7 @@ void load_dpsi_deps(void)
     if (mjdsv > 0 && mjd - mjdsv != 1) {
       /* no error, as we do have data; however, if this file is usefull,
        * then swed.eop_dpsi_loaded will be set to 2 */
-      swed.eop_dpsi_loaded = -3;
+      swed->eop_dpsi_loaded = -3;
       fclose(fp);
       return;
     }
@@ -1474,19 +1546,19 @@ void load_dpsi_deps(void)
       deps = atof(s + 118);
     }
     if (dpsi == 0) {
-      swed.eop_dpsi_loaded = 2;
+      swed->eop_dpsi_loaded = 2;
       /*printf("dpsi from %f to %f \n", swed.eop_tjd_beg, swed.eop_tjd_end);*/
       fclose(fp);
       return;
     }
-    swed.eop_tjd_end = mjd + TJDOFS;
-    swed.dpsi[n] = dpsi / 1000.0;
-    swed.deps[n] = deps / 1000.0;
+    swed->eop_tjd_end = mjd + TJDOFS;
+    swed->dpsi[n] = dpsi / 1000.0;
+    swed->deps[n] = deps / 1000.0;
     /*fprintf(stderr, "tjd=%f, dpsi=%f, deps=%f\n", mjd + 2400000.5, swed.dpsi[n] * 1000, swed.deps[n] * 1000);*/
     n++;
     mjdsv = mjd;
   }
-  swed.eop_dpsi_loaded = 2;
+  swed->eop_dpsi_loaded = 2;
   fclose(fp);
 }
 
@@ -1495,14 +1567,14 @@ void load_dpsi_deps(void)
  * won't return planet positions previously computed from other
  * ephemerides
  */
-void CALL_CONV swe_set_jpl_file(const char *fname)
+void CALL_CONV swe_ctx_set_jpl_file(struct swe_data *swed, const char *fname)
 {
   char *sp, s[AS_MAXCH];
   int retc;
   double ss[3];
   /* close all open files and delete all planetary data */
-  swi_close_keep_topo_etc();
-  swi_init_swed_if_start();
+  swi_close_keep_topo_etc(swed);
+  swi_init_swed_if_start(swed);
   /* if path is contained in fname, it is filled into the path variable */
   if (strlen(fname) >= AS_MAXCH) {
      strncpy(s, fname, AS_MAXCH - 1);
@@ -1518,24 +1590,30 @@ void CALL_CONV swe_set_jpl_file(const char *fname)
   }
   if (strlen(sp) >= AS_MAXCH)
     sp[AS_MAXCH - 1] = '\0';
-  strcpy(swed.jplfnam, sp);
+  strcpy(swed->jplfnam, sp);
   /* open ephemeris */
-  retc = open_jpl_file(ss, swed.jplfnam, swed.ephepath, NULL);
+  retc = open_jpl_file(swed, ss, swed->jplfnam, swed->ephepath, NULL);
   if (retc == OK) {
-    if (swed.jpldenum >= 403) {
+    if (swed->jpldenum >= 403) {
       /*if (INCLUDE_CODE_FOR_DPSI_DEPS_IAU1980) */
-	load_dpsi_deps();
+	load_dpsi_deps(swed);
     }
   }
 }
 
+void CALL_CONV swe_set_jpl_file(const char *fname)
+{
+  swe_ctx_set_jpl_file(&swed, fname);
+}
+
+
 /* calculates obliquity of ecliptic and stores it together
  * with its date, sine, and cosine
  */
-static void calc_epsilon(double tjd, int32 iflag, struct epsilon *e)
+static void calc_epsilon(struct swe_data *swed, double tjd, int32 iflag, struct epsilon *e)
 {
     e->teps = tjd;
-    e->eps = swi_epsiln(tjd, iflag);
+    e->eps = swi_epsiln(swed, tjd, iflag);
     e->seps = sin(e->eps);
     e->ceps = cos(e->eps);
 }
@@ -1559,7 +1637,7 @@ static void calc_epsilon(double tjd, int32 iflag, struct epsilon *e)
  * will be kept in 
  * &swed.pldat[ipli].x[];
  */
-static int main_planet(double tjd, int ipli, int iplmoon, int32 epheflag, int32 iflag,
+static int main_planet(struct swe_data *swed, double tjd, int ipli, int iplmoon, int32 epheflag, int32 iflag,
 		       char *serr)
 {
   int retc;
@@ -1567,13 +1645,13 @@ static int main_planet(double tjd, int ipli, int iplmoon, int32 epheflag, int32 
     && ipli >= SE_MARS && ipli <= SE_PLUTO) {
     //ipli_com = ipli * 100 + 9099;
     /* jupiter center of body, relative to jupiter barycenter */
-    retc = sweph(tjd, iplmoon, SEI_FILE_ANY_AST, iflag, NULL, DO_SAVE, NULL, serr);
+    retc = sweph(swed, tjd, iplmoon, SEI_FILE_ANY_AST, iflag, NULL, DO_SAVE, NULL, serr);
     if (retc == ERR || retc == NOT_AVAILABLE) 
       return ERR;
   }
   switch(epheflag) {
     case SEFLG_JPLEPH:
-      retc = jplplan(tjd, ipli, iflag, DO_SAVE, NULL, NULL, NULL, serr);
+      retc = jplplan(swed, tjd, ipli, iflag, DO_SAVE, NULL, NULL, NULL, serr);
       /* read error or corrupt file */
       if (retc == ERR) 
 	return ERR;
@@ -1584,9 +1662,9 @@ static int main_planet(double tjd, int ipli, int iplmoon, int32 epheflag, int32 
       }
       /* geocentric, lighttime etc. */
       if (ipli == SEI_SUN) {
-	retc = app_pos_etc_sun(iflag, serr)/**/;
+	retc = app_pos_etc_sun(swed, iflag, serr)/**/;
       } else {
-	retc = app_pos_etc_plan(ipli, iplmoon, iflag, serr);
+	retc = app_pos_etc_plan(swed, ipli, iplmoon, iflag, serr);
       }
       if (retc == ERR)
 	return ERR;
@@ -1597,7 +1675,7 @@ static int main_planet(double tjd, int ipli, int iplmoon, int32 epheflag, int32 
       break;
     case SEFLG_SWIEPH:
       /* compute barycentric planet (+ earth, sun, moon) */
-      retc = sweplan(tjd, ipli, SEI_FILE_PLANET, iflag, DO_SAVE, NULL, NULL, NULL, NULL, serr);
+      retc = sweplan(swed, tjd, ipli, SEI_FILE_PLANET, iflag, DO_SAVE, NULL, NULL, NULL, NULL, serr);
       if (retc == ERR)
 	return ERR;
       /* if sweph file not found */
@@ -1605,9 +1683,9 @@ static int main_planet(double tjd, int ipli, int iplmoon, int32 epheflag, int32 
 	return ERR;
       /* geocentric, lighttime etc. */
       if (ipli == SEI_SUN) {
-	retc = app_pos_etc_sun(iflag, serr)/**/;
+	retc = app_pos_etc_sun(swed, iflag, serr)/**/;
       } else {
-	retc = app_pos_etc_plan(ipli, iplmoon, iflag, serr);
+	retc = app_pos_etc_plan(swed, ipli, iplmoon, iflag, serr);
       }
       if (retc == ERR)
 	return ERR;
@@ -1638,14 +1716,14 @@ static int main_planet(double tjd, int ipli, int iplmoon, int32 epheflag, int32 
  * xe		earth
  * xs		sun
  */
-static int main_planet_bary(double tjd, int ipli, int32 epheflag, int32 iflag, AS_BOOL do_save,
+static int main_planet_bary(struct swe_data *swed, double tjd, int ipli, int32 epheflag, int32 iflag, AS_BOOL do_save,
 		       double *xp, double *xe, double *xs, double *xm, 
 		       char *serr)
 {
   int retc;
   switch(epheflag) {
     case SEFLG_JPLEPH:
-      retc = jplplan(tjd, ipli, iflag, do_save, xp, xe, xs, serr);
+      retc = jplplan(swed, tjd, ipli, iflag, do_save, xp, xe, xs, serr);
       /* read error or corrupt file */
       if (retc == ERR || retc == BEYOND_EPH_LIMITS) 
 	return retc;
@@ -1656,7 +1734,7 @@ static int main_planet_bary(double tjd, int ipli, int32 epheflag, int32 iflag, A
       break;
     case SEFLG_SWIEPH:
       /* compute barycentric planet (+ earth, sun, moon) */
-      retc = sweplan(tjd, ipli, SEI_FILE_PLANET, iflag, do_save, xp, xe, xs, xm, serr);
+      retc = sweplan(swed, tjd, ipli, SEI_FILE_PLANET, iflag, do_save, xp, xe, xs, xm, serr);
       if (retc == ERR)
 	return ERR;
       /* if sweph file not found */
@@ -1680,10 +1758,10 @@ static int main_planet_bary(double tjd, int ipli, int32 epheflag, int32 iflag, A
  * xp		array of 6 doubles for lunar position and speed
  * serr		error string
  */
-static int swemoon(double tjd, int32 iflag, AS_BOOL do_save, double *xpret, char *serr)
+static int swemoon(struct swe_data *swed, double tjd, int32 iflag, AS_BOOL do_save, double *xpret, char *serr)
 {
   int i, retc;
-  struct plan_data *pdp = &swed.pldat[SEI_MOON];
+  struct plan_data *pdp = &swed->pldat[SEI_MOON];
   int32 speedf1, speedf2;
   double xx[6], *xp;
   if (do_save) {
@@ -1701,7 +1779,7 @@ static int swemoon(double tjd, int32 iflag, AS_BOOL do_save, double *xpret, char
     xp = pdp->x;
   } else {
     /* call sweph for moon */
-    retc = sweph(tjd, SEI_MOON, SEI_FILE_PLANET, iflag, NULL, do_save, xp, serr);
+    retc = sweph(swed, tjd, SEI_MOON, SEI_FILE_PLANET, iflag, NULL, do_save, xp, serr);
     if (retc != OK)
       return(retc);
     if (do_save) {
@@ -1740,16 +1818,16 @@ static int swemoon(double tjd, int32 iflag, AS_BOOL do_save, double *xpret, char
  * xp - xpm can be NULL. if do_save is TRUE, all of them can be NULL.
  * the positions will be written into the save area (swed.pldat[ipli].x)
  */
-static int sweplan(double tjd, int ipli, int ifno, int32 iflag, AS_BOOL do_save,
+static int sweplan(struct swe_data *swed, double tjd, int ipli, int ifno, int32 iflag, AS_BOOL do_save,
 		   double *xpret, double *xperet, double *xpsret, double *xpmret,
 		   char *serr)
 {
   int i, retc;
   int do_earth = FALSE, do_moon = FALSE, do_sunbary = FALSE;
-  struct plan_data *pdp = &swed.pldat[ipli];
-  struct plan_data *pebdp = &swed.pldat[SEI_EMB];
-  struct plan_data *psbdp = &swed.pldat[SEI_SUNBARY];
-  struct plan_data *pmdp = &swed.pldat[SEI_MOON];
+  struct plan_data *pdp = &swed->pldat[ipli];
+  struct plan_data *pebdp = &swed->pldat[SEI_EMB];
+  struct plan_data *psbdp = &swed->pldat[SEI_SUNBARY];
+  struct plan_data *pmdp = &swed->pldat[SEI_MOON];
   double xxp[6], xxm[6], xxs[6], xxe[6];
   double *xp, *xpe, *xpm, *xps;
   int32 speedf1, speedf2;
@@ -1791,7 +1869,7 @@ static int sweplan(double tjd, int ipli, int ifno, int32 iflag, AS_BOOL do_save,
       for (i = 0; i <= 5; i++)
 	xps[i] = psbdp->x[i];
     } else {
-      retc = sweph(tjd, SEI_SUNBARY, SEI_FILE_PLANET, iflag, NULL, do_save, xps, serr);/**/
+      retc = sweph(swed, tjd, SEI_SUNBARY, SEI_FILE_PLANET, iflag, NULL, do_save, xps, serr);/**/
       if (retc != OK)
 	return(retc);
     }
@@ -1808,11 +1886,11 @@ static int sweplan(double tjd, int ipli, int ifno, int32 iflag, AS_BOOL do_save,
       for (i = 0; i <= 5; i++)
 	xpm[i] = pmdp->x[i];
     } else {
-      retc = sweph(tjd, SEI_MOON, SEI_FILE_PLANET, iflag, NULL, do_save, xpm, serr);
+      retc = sweph(swed, tjd, SEI_MOON, SEI_FILE_PLANET, iflag, NULL, do_save, xpm, serr);
       if (retc == ERR) 
 	return(retc);
       /* if moon file doesn't exist */
-      if (swed.fidat[SEI_FILE_PLANET].fptr == NULL) {
+      if (swed->fidat[SEI_FILE_PLANET].fptr == NULL) {
 	return(ERR);
       }
     }
@@ -1829,7 +1907,7 @@ static int sweplan(double tjd, int ipli, int ifno, int32 iflag, AS_BOOL do_save,
       for (i = 0; i <= 5; i++)
 	xpe[i] = pebdp->x[i];
     } else {
-      retc = sweph(tjd, SEI_EMB, SEI_FILE_PLANET, iflag, NULL, do_save, xpe, serr);
+      retc = sweph(swed, tjd, SEI_EMB, SEI_FILE_PLANET, iflag, NULL, do_save, xpe, serr);
       if (retc != OK)
 	return(retc);
       /* earth from emb and moon */
@@ -1866,7 +1944,7 @@ static int sweplan(double tjd, int ipli, int ifno, int32 iflag, AS_BOOL do_save,
 	xp[i] = pdp->x[i];
       return(OK);
     } else {
-      retc = sweph(tjd, ipli, ifno, iflag, NULL, do_save, xp, serr);
+      retc = sweph(swed, tjd, ipli, ifno, iflag, NULL, do_save, xp, serr);
       if (retc != OK)
 	return(retc);
       /* if planet is heliocentric, it must be transformed to barycentric */
@@ -1905,7 +1983,7 @@ static int sweplan(double tjd, int ipli, int ifno, int32 iflag, AS_BOOL do_save,
  * xp - xps can be NULL. if do_save is TRUE, all of them can be NULL.
  * the positions will be written into the save area (swed.pldat[ipli].x)
  */
-static int jplplan(double tjd, int ipli, int32 iflag, AS_BOOL do_save,
+static int jplplan(struct swe_data *swed, double tjd, int ipli, int32 iflag, AS_BOOL do_save,
 		   double *xpret, double *xperet, double *xpsret, char *serr)
 {
   int i, retc;
@@ -1914,9 +1992,9 @@ static int jplplan(double tjd, int ipli, int32 iflag, AS_BOOL do_save,
   double xxp[6], xxe[6], xxs[6];
   double *xp, *xpe, *xps;
   int ictr = J_SBARY;
-  struct plan_data *pdp = &swed.pldat[ipli];
-  struct plan_data *pedp = &swed.pldat[SEI_EARTH];
-  struct plan_data *psdp = &swed.pldat[SEI_SUNBARY];
+  struct plan_data *pdp = &swed->pldat[ipli];
+  struct plan_data *pedp = &swed->pldat[SEI_EARTH];
+  struct plan_data *psdp = &swed->pldat[SEI_SUNBARY];
   iflag = SEFLG_JPLEPH; /* currently not used, but this stops compiler warning */
   /* we assume Teph ~= TDB ~= TT. The maximum error is < 0.002 sec, 
    * corresponding to an ephemeris error < 0.001 arcsec for the moon */
@@ -1943,23 +2021,23 @@ static int jplplan(double tjd, int ipli, int32 iflag, AS_BOOL do_save,
   if (ipli == SEI_MOON)
     ictr = J_EARTH;
   /* open ephemeris, if still closed */
-  if (!swed.jpl_file_is_open) {
-    retc = open_jpl_file(ss, swed.jplfnam, swed.ephepath, serr);
+  if (!swed->jpl_file_is_open) {
+    retc = open_jpl_file(swed, ss, swed->jplfnam, swed->ephepath, serr);
     if (retc != OK)
       return (retc);
   }
   if (do_earth) {
     /* barycentric earth */
     if (tjd != pedp->teval || tjd == 0) {
-      retc = swi_pleph(tjd, J_EARTH, J_SBARY, xpe, serr);
+      retc = swi_pleph(swed, tjd, J_EARTH, J_SBARY, xpe, serr);
       if (do_save) {
 	pedp->teval = tjd;
 	pedp->xflgs = -1;	/* new light-time etc. required */
 	pedp->iephe = SEFLG_JPLEPH;
       }
       if (retc != OK) {
-	swi_close_jpl_file();
-	swed.jpl_file_is_open = FALSE;
+	swi_close_jpl_file(swed);
+	swed->jpl_file_is_open = FALSE;
 	return retc;
       }
     } else {
@@ -1973,15 +2051,15 @@ static int jplplan(double tjd, int ipli, int32 iflag, AS_BOOL do_save,
   if (do_sunbary) {
     /* barycentric sun */
     if (tjd != psdp->teval || tjd == 0) {
-      retc = swi_pleph(tjd, J_SUN, J_SBARY, xps, serr);
+      retc = swi_pleph(swed, tjd, J_SUN, J_SBARY, xps, serr);
       if (do_save) {
 	psdp->teval = tjd;
 	psdp->xflgs = -1;
 	psdp->iephe = SEFLG_JPLEPH;
       }
       if (retc != OK) {
-	swi_close_jpl_file();
-	swed.jpl_file_is_open = FALSE;
+	swi_close_jpl_file(swed);
+	swed->jpl_file_is_open = FALSE;
 	return retc;
       }
     } else {
@@ -2005,15 +2083,15 @@ static int jplplan(double tjd, int ipli, int32 iflag, AS_BOOL do_save,
     if (tjd == pdp->teval && pdp->iephe == SEFLG_JPLEPH) {
       xp = pdp->x;
     } else {
-      retc = swi_pleph(tjd, pnoint2jpl[ipli], ictr, xp, serr);
+      retc = swi_pleph(swed, tjd, pnoint2jpl[ipli], ictr, xp, serr);
       if (do_save) {
 	pdp->teval = tjd;
 	pdp->xflgs = -1;
 	pdp->iephe = SEFLG_JPLEPH;
       }
       if (retc != OK) {
-	swi_close_jpl_file();
-	swed.jpl_file_is_open = FALSE;
+	swi_close_jpl_file(swed);
+	swed->jpl_file_is_open = FALSE;
 	return retc;
       }
     }
@@ -2028,7 +2106,7 @@ static int jplplan(double tjd, int ipli, int32 iflag, AS_BOOL do_save,
  * as swetest -fT prints it (dd.mm.yyyy, "j" appended for Julian calendar
  * dates, i.e. before 15.10.1582, time only if not 0h; tjd is TT);
  * s needs at least 60 bytes (added 2026-11-19) */
-static char *jd_and_date(double tjd, char *s)
+static char *jd_and_date(struct swe_data *swed, double tjd, char *s)
 {
   int iyear, imon, iday;
   int32 ih, im, isec, isgn;
@@ -2045,7 +2123,7 @@ static char *jd_and_date(double tjd, char *s)
   if (gregflag == SE_JUL_CAL)
     strcat(s, "j");
   if (hour != 0) {
-    swe_split_deg(hour, SE_SPLIT_DEG_ROUND_SEC, &ih, &im, &isec, &dsecfr, &isgn);
+    swe_ctx_split_deg(swed, hour, SE_SPLIT_DEG_ROUND_SEC, &ih, &im, &isec, &dsecfr, &isgn);
     sprintf(s + strlen(s), " %d:%02d:%02d TT", ih, im, isec);
   }
   return s;
@@ -2068,7 +2146,7 @@ static char *jd_and_date(double tjd, char *s)
  * xp		return array of 6 doubles for planet's position
  * serr		error string
  */
-static int sweph(double tjd, int ipli, int ifno, int32 iflag, double *xsunb, AS_BOOL do_save, double *xpret, char *serr)
+static int sweph(struct swe_data *swed, double tjd, int ipli, int ifno, int32 iflag, double *xsunb, AS_BOOL do_save, double *xpret, char *serr)
 {
   int i, ipl, retc, subdirlen;
   char s[2 * AS_MAXCH], subdirnam[AS_MAXCH], fname[AS_MAXCH], *sp;
@@ -2080,9 +2158,9 @@ static int sweph(double tjd, int ipli, int ifno, int32 iflag, double *xsunb, AS_
                                 * previous file and it is not there */
   double xemb[6], xx[6], *xp;
   struct plan_data *pdp;
-  struct plan_data *pedp = &swed.pldat[SEI_EARTH];
-  struct plan_data *psdp = &swed.pldat[SEI_SUNBARY];
-  struct file_data *fdp = &swed.fidat[ifno];
+  struct plan_data *pedp = &swed->pldat[SEI_EARTH];
+  struct plan_data *psdp = &swed->pldat[SEI_SUNBARY];
+  struct file_data *fdp = &swed->fidat[ifno];
   int32 speedf1, speedf2;
   AS_BOOL need_speed;
   ipl = ipli;
@@ -2090,7 +2168,7 @@ static int sweph(double tjd, int ipli, int ifno, int32 iflag, double *xsunb, AS_
     ipl = SEI_ANYBODY;
   if (ipli > SE_PLMOON_OFFSET) 
     ipl = SEI_ANYBODY;
-  pdp = &swed.pldat[ipl];
+  pdp = &swed->pldat[ipl];
   if (do_save) {
     xp = pdp->x;
   } else {
@@ -2115,8 +2193,8 @@ static int sweph(double tjd, int ipli, int ifno, int32 iflag, double *xsunb, AS_
   /* the file is chosen by the date tsel: the date of the current swe_calc()
    * call, if tjd is near it (light-time corrected positions of this call),
    * otherwise tjd itself */
-  if (have_tjd_calc && fabs(tjd - tjd_calc) <= 1)
-    tsel = tjd_calc;
+  if (swed->have_tjd_calc && fabs(tjd - swed->tjd_calc) <= 1)
+    tsel = swed->tjd_calc;
   tjd_nom = tsel;
 reselect:
   prev_absent = FALSE;
@@ -2129,7 +2207,7 @@ reselect:
     if (tjd < fdp->tfstart || tjd > fdp->tfend
       || tsel < fdp->tnom0 || tsel >= fdp->tnom1
       || (ipl == SEI_ANYBODY && ipli != pdp->ibdy)) { 	
-      ephe_fclose(fdp->fptr);
+      ephe_fclose(swed, fdp->fptr);
       fdp->fptr = NULL;
       if (pdp->refep != NULL) 
 	free((void *) pdp->refep);
@@ -2155,11 +2233,11 @@ reselect:
     strcpy(s, fname);
 again:
     // printf("%d: %s - %s \n", ifno, s, fname);
-    fdp->fptr = swi_fopen(ifno, s, swed.ephepath, serr);
+    fdp->fptr = swi_fopen(swed, ifno, s, swed->ephepath, serr);
 #if SE3_BUILTIN
     if (fdp->fptr == NULL) {
       if (strstr(s, "sepl_18.") != NULL || strstr(s, "sepl_12.") != NULL) {
-        fdp->fptr = swi_fopen_embedded(ifno, fname, NULL, serr);
+        fdp->fptr = swi_fopen_embedded(swed, ifno, fname, NULL, serr);
         strcpy(fdp->fnam, fname); // necessary to pass file name check in read_const()
       }
     }
@@ -2199,7 +2277,7 @@ again:
     }
     /* during the search error messages may have been built, delete them */
     if (serr != NULL) *serr = '\0';	
-    retc = read_const(ifno, serr);
+    retc = read_const(swed, ifno, serr);
     if (retc != OK)
       return(retc);
     // dieter 24 april 2026; since 22 Nov 2026 the same rule as in SE2
@@ -2209,27 +2287,27 @@ again:
     // an asteroid file the name does not depend on the date.
     // (Dieter's SE3 version until 22 Nov 2026: 0.5 days, sepl files only,
     // and a date less than 0.5 days before the file end from the next file.)
-    if (tsel < swed.fidat[ifno].tfstart + 1) {
+    if (tsel < swed->fidat[ifno].tfstart + 1) {
       char fname2[AS_MAXCH];
       swi_gen_filename(tsel - 1000, ipli, fname2);
-      if (strcmp(fname2, fname) != 0 && ephe_file_exists(fname2)) {
-        ephe_fclose(fdp->fptr);
+      if (strcmp(fname2, fname) != 0 && ephe_file_exists(swed, fname2)) {
+        ephe_fclose(swed, fdp->fptr);
         fdp->fptr = NULL;
-        tnom1_prev = swed.fidat[ifno].tfstart + 1;
+        tnom1_prev = swed->fidat[ifno].tfstart + 1;
         strcpy(fname, fname2);
         strcpy(s, fname);
-        fdp->fptr = swi_fopen(ifno, s, swed.ephepath, serr);
+        fdp->fptr = swi_fopen(swed, ifno, s, swed->ephepath, serr);
 #if SE3_BUILTIN
         if (fdp->fptr == NULL) {
           if (strstr(s, "sepl_18.") != NULL || strstr(s, "sepl_12.") != NULL) {
-            fdp->fptr = swi_fopen_embedded(ifno, fname, NULL, serr);
+            fdp->fptr = swi_fopen_embedded(swed, ifno, fname, NULL, serr);
             strcpy(fdp->fnam, fname); // necessary to pass file name check in read_const()
           }
         }
 #endif
         if (fdp->fptr == NULL)
           return(NOT_AVAILABLE);
-        retc = read_const(ifno, serr);
+        retc = read_const(swed, ifno, serr);
         if (retc != OK)
           return(retc);
         tjd_nom = tsel - 1000;
@@ -2270,7 +2348,7 @@ again:
   if ((tjd < fdp->tfstart || tjd > fdp->tfend) && tsel != tjd) {
     /* the file chosen by the date of the swe_calc() call does not contain
      * tjd: choose the file by tjd itself */
-    ephe_fclose(fdp->fptr);
+    ephe_fclose(swed, fdp->fptr);
     fdp->fptr = NULL;
     tsel = tjd;
     tjd_nom = tjd;
@@ -2303,10 +2381,10 @@ again:
       }
       if (tjd < fdp->tfstart) {
 	sprintf(s + strlen(s), "%s < lower limit %s;", 
-		  jd_and_date(tjd, sd1), jd_and_date(fdp->tfstart, sd2)); 
+		  jd_and_date(swed, tjd, sd1), jd_and_date(swed, fdp->tfstart, sd2)); 
       } else {
 	sprintf(s + strlen(s), "%s > upper limit %s;", 
-		  jd_and_date(tjd, sd1), jd_and_date(fdp->tfend, sd2)); 
+		  jd_and_date(swed, tjd, sd1), jd_and_date(swed, fdp->tfend, sd2)); 
       }
       if (strlen(serr) + strlen(s) < AS_MAXCH)
 	strcat(serr, s);
@@ -2335,13 +2413,13 @@ again:
   }
   /* get new segment, if necessary */
   if (pdp->segp == NULL || tjd < pdp->tseg0 || tjd > pdp->tseg1) {
-    retc = get_new_segment(tjd, ipl, ifno, serr);
+    retc = get_new_segment(swed, tjd, ipl, ifno, serr);
     if (retc != OK)
       return(retc);
     /* rotate cheby coeffs back to equatorial system.
      * if necessary, add reference orbit. */
     if (pdp->iflg & SEI_FLG_ROTATE) {
-      rot_back(ipl); /**/
+      rot_back(swed, ipl); /**/
     } else {
       pdp->neval = pdp->ncoe;
     }
@@ -2383,7 +2461,7 @@ again:
      */
     tsv = pedp->teval;
     pedp->teval = 0;
-    retc = sweph(tjd, SEI_EMB, ifno, iflag | SEFLG_SPEED, NULL, NO_SAVE, xemb, serr);
+    retc = sweph(swed, tjd, SEI_EMB, ifno, iflag | SEFLG_SPEED, NULL, NO_SAVE, xemb, serr);
     if (retc != OK) 
       return(retc);
     pedp->teval = tsv;
@@ -2422,7 +2500,7 @@ again:
 /*
  * Alois 2.12.98: inserted error message generation for file not found 
  */
-FILE *swi_fopen(int ifno, char *fname, char *ephepath, char *serr)
+FILE *swi_fopen(struct swe_data *swed, int ifno, char *fname, char *ephepath, char *serr)
 {
   int np, i, j;
   FILE *fp = NULL;
@@ -2431,7 +2509,7 @@ FILE *swi_fopen(int ifno, char *fname, char *ephepath, char *serr)
   char s[2 * AS_MAXCH];
   char s1[AS_MAXCH];
   if (ifno >= 0) {
-    fnamp = swed.fidat[ifno].fnam;
+    fnamp = swed->fidat[ifno].fnam;
   } else {
     fnamp = fn; 
   }
@@ -2479,7 +2557,7 @@ extern const unsigned char *_binary_sepl_18_se3_end;
 extern const unsigned char _binary_sepl_12_se3_start[];
 extern const unsigned char *_binary_sepl_12_se3_end;
 /* opens built-in file ibuiltin (0 = sepl_18, 1 = sepl_12) as a stream */
-FILE *my_fmemopen(const void *data, size_t len, int ibuiltin, char *serr)
+static FILE *my_fmemopen(struct swe_data *swed, const void *data, size_t len, int ibuiltin, char *serr)
 {
     // printf("__glibc__ %d -- have_fmemopen %d\n", __GLIBC__, HAVE_FMEMOPEN);
 #if HAVE_FMEMOPEN
@@ -2488,7 +2566,7 @@ FILE *my_fmemopen(const void *data, size_t len, int ibuiltin, char *serr)
       strcpy(serr, "fmemopen() failed");
     // printf("using fmemopen()\n");
 #else
-    FILE *fp = builtin_fp[ibuiltin];
+    FILE *fp = swed->builtin_fp[ibuiltin];
     if (fp != NULL) {	/* copied before (see builtin_fp[]) */
       rewind(fp);
       return fp;
@@ -2504,27 +2582,27 @@ FILE *my_fmemopen(const void *data, size_t len, int ibuiltin, char *serr)
         strcpy(serr, "tmpfile() failed in my_fmemopen()");
     } else {
       rewind(fp);
-      builtin_fp[ibuiltin] = fp;
+      swed->builtin_fp[ibuiltin] = fp;
     }
     // printf("using tmpfile()\n");
 #endif
     return fp;
 }
 
-FILE *swi_fopen_embedded(int ifno, char *fname, char *ephepath, char *serr)
+FILE *swi_fopen_embedded(struct swe_data *swed, int ifno, char *fname, char *ephepath, char *serr)
 {
   FILE *fp = NULL;
   char s[2 * AS_MAXCH];
   size_t len;
   if (strstr(fname, "sepl_18") != NULL) {
     len = (size_t) ( _binary_sepl_18_se3_end - _binary_sepl_18_se3_start);
-    fp = my_fmemopen((void *)_binary_sepl_18_se3_start, len, 0, serr);
+    fp = my_fmemopen(swed, (void *)_binary_sepl_18_se3_start, len, 0, serr);
     if (fp != NULL) 
       return fp;
   }
   if (strstr(fname, "sepl_12") != NULL) {
     len = (size_t) (_binary_sepl_12_se3_end - _binary_sepl_12_se3_start);
-    fp = my_fmemopen((void *)_binary_sepl_12_se3_start, len, 1, serr);
+    fp = my_fmemopen(swed, (void *)_binary_sepl_12_se3_start, len, 1, serr);
     if (fp != NULL) 
       return fp;
   }
@@ -2536,22 +2614,22 @@ FILE *swi_fopen_embedded(int ifno, char *fname, char *ephepath, char *serr)
 }
 #endif
 
-int32 swi_get_denum(int32 ipli, int32 iflag)
+int32 swi_get_denum(struct swe_data *swed, int32 ipli, int32 iflag)
 {
   struct file_data *fdp = NULL;
   if (iflag & SEFLG_JPLEPH) {
-    if (swed.jpldenum > 0) {
-      return swed.jpldenum;
+    if (swed->jpldenum > 0) {
+      return swed->jpldenum;
     } else {
       return SE_DE_NUMBER;
     }
   }
   if (ipli > SE_AST_OFFSET) {
-    fdp = &swed.fidat[SEI_FILE_ANY_AST];
+    fdp = &swed->fidat[SEI_FILE_ANY_AST];
   } else if (ipli > SE_PLMOON_OFFSET) {
-    fdp = &swed.fidat[SEI_FILE_ANY_AST];
+    fdp = &swed->fidat[SEI_FILE_ANY_AST];
   } else {
-    fdp = &swed.fidat[SEI_FILE_PLANET];
+    fdp = &swed->fidat[SEI_FILE_PLANET];
   }
   if (fdp != NULL) {
     if (fdp->sweph_denum != 0) {
@@ -2583,7 +2661,7 @@ static int calc_center_body(int32 ipli, int32 iflag, double *xx, double *xcom, c
  * iflag	flags
  * serr         error string
  */
-static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
+static int app_pos_etc_plan(struct swe_data *swed, int ipli, int iplmoon, int32 iflag, char *serr)
 {
   int i, j, niter, retc = OK;
   int ipl, ifno, ibody;
@@ -2592,16 +2670,16 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
   double xobs[6], xobs2[6];
   double xearth[6], xsun[6], xcom[6];
   double xxsp[6], xxsv[6];
-  struct plan_data *pedp = &swed.pldat[SEI_EARTH];
+  struct plan_data *pedp = &swed->pldat[SEI_EARTH];
   struct plan_data *pdp;
-  struct epsilon *oe = &swed.oec2000;
+  struct epsilon *oe = &swed->oec2000;
   int32 epheflag = iflag & SEFLG_EPHMASK;
   dtsave_for_defl = 0;	
   /* ephemeris file */
   if (ipli > SE_PLMOON_OFFSET || ipli > SE_AST_OFFSET) { // 2nd condition obsolete
     ifno = SEI_FILE_ANY_AST;	
     ibody = IS_ANY_BODY;
-    pdp = &swed.pldat[SEI_ANYBODY];
+    pdp = &swed->pldat[SEI_ANYBODY];
   } else if (ipli == SEI_CHIRON
       || ipli == SEI_PHOLUS
       || ipli == SEI_CERES
@@ -2610,11 +2688,11 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
       || ipli == SEI_VESTA) {
     ifno = SEI_FILE_PLANET;	
     ibody = IS_MAIN_ASTEROID;
-    pdp = &swed.pldat[ipli];
+    pdp = &swed->pldat[ipli];
   } else {
     ifno = SEI_FILE_PLANET;
     ibody = IS_PLANET;
-    pdp = &swed.pldat[ipli];
+    pdp = &swed->pldat[ipli];
   }
   t = pdp->teval;
   /* if the same conversions have already been done for the same 
@@ -2630,27 +2708,27 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
   for (i = 0; i <= 5; i++) 
     xx[i] = pdp->x[i];
   /* center body of planet, if SEFLG_CENTER_BODY (which is checked inside function) */
-  calc_center_body(ipli, iflag, xx, swed.pldat[SEI_ANYBODY].x, serr);
+  calc_center_body(ipli, iflag, xx, swed->pldat[SEI_ANYBODY].x, serr);
   for (i = 0; i <= 5; i++) 
     xx0[i] = xx[i];
   /* if heliocentric position is wanted */
   if (iflag & SEFLG_HELCTR) {
     if (pdp->iephe == SEFLG_JPLEPH || pdp->iephe == SEFLG_SWIEPH)
       for (i = 0; i <= 5; i++) 
-	xx[i] -= swed.pldat[SEI_SUNBARY].x[i];
+	xx[i] -= swed->pldat[SEI_SUNBARY].x[i];
   }
   /************************************
    * observer: geocenter or topocenter
    ************************************/
   /* if topocentric position is wanted  */
   if (iflag & SEFLG_TOPOCTR) { 
-    if (swed.topd.teval != pedp->teval
-      || swed.topd.teval == 0) {
-      if (swi_get_observer(pedp->teval, iflag | SEFLG_NONUT, DO_SAVE, xobs, serr) != OK)
+    if (swed->topd.teval != pedp->teval
+      || swed->topd.teval == 0) {
+      if (swi_get_observer(swed, pedp->teval, iflag | SEFLG_NONUT, DO_SAVE, xobs, serr) != OK)
         return ERR;
     } else {
       for (i = 0; i <= 5; i++)
-        xobs[i] = swed.topd.xobs[i];
+        xobs[i] = swed->topd.xobs[i];
     }
     /* barycentric position of observer */
     for (i = 0; i <= 5; i++)
@@ -2660,7 +2738,7 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
      * position and velocity are needed for the aberration.
      */
     for (i = 0; i <= 5; i++) {
-      xobs[i] = swed.pldat[SEI_SUNBARY].x[i];
+      xobs[i] = swed->pldat[SEI_SUNBARY].x[i];
     }
   } else {
     /* barycentric position of geocenter */
@@ -2719,7 +2797,7 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
 	/* xx0[] is barycentric: heliocentric distance for the next pass */
 	if ((iflag & SEFLG_HELCTR)
 	  && (pdp->iephe == SEFLG_JPLEPH || pdp->iephe == SEFLG_SWIEPH))
-	  xx[i] -= swed.pldat[SEI_SUNBARY].x[i];
+	  xx[i] -= swed->pldat[SEI_SUNBARY].x[i];
       }
     }
     /* part of daily motion resulting from change of dt */
@@ -2734,7 +2812,7 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
       && ipli >= SE_MARS && ipli <= SE_PLUTO) {
       //ipli_com = ipli * 100 + 9099;
       /* jupiter center of body, relative to jupiter barycenter */
-      retc = sweph(t, iplmoon, SEI_FILE_ANY_AST, iflag, NULL, NO_SAVE, xcom, serr);
+      retc = sweph(swed, t, iplmoon, SEI_FILE_ANY_AST, iflag, NULL, NO_SAVE, xcom, serr);
       if (retc == ERR || retc == NOT_AVAILABLE)
 	return ERR;
     }
@@ -2745,30 +2823,30 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
 	else
 	  ipl = pnoint2jpl[ipli];
 	if (ibody == IS_PLANET) {
-	  retc = swi_pleph(t, ipl, J_SBARY, xx, serr);
+	  retc = swi_pleph(swed, t, ipl, J_SBARY, xx, serr);
 	  if (retc != OK) {
-	    swi_close_jpl_file();
-	    swed.jpl_file_is_open = FALSE;
+	    swi_close_jpl_file(swed);
+	    swed->jpl_file_is_open = FALSE;
 	  } 
 	} else { 	/* asteroid */
 	  /* first sun */
-	  retc = swi_pleph(t, J_SUN, J_SBARY, xsun, serr);
+	  retc = swi_pleph(swed, t, J_SUN, J_SBARY, xsun, serr);
 	  if (retc != OK) {
-	    swi_close_jpl_file();
-	    swed.jpl_file_is_open = FALSE;
+	    swi_close_jpl_file(swed);
+	    swed->jpl_file_is_open = FALSE;
 	  } 
 	  /* asteroid */
-	  retc = sweph(t, ipli, ifno, iflag, xsun, NO_SAVE, xx, serr);
+	  retc = sweph(swed, t, ipli, ifno, iflag, xsun, NO_SAVE, xx, serr);
 	}
 	if (retc != OK)
 	  return(retc);
         /* for accuracy in speed, we need earth as well */
 	if ((iflag & SEFLG_SPEED)
 	  && !(iflag & SEFLG_HELCTR) && !(iflag & SEFLG_BARYCTR)) { 	
-	  retc = swi_pleph(t, J_EARTH, J_SBARY, xearth, serr);
+	  retc = swi_pleph(swed, t, J_EARTH, J_SBARY, xearth, serr);
 	  if (retc != OK) {
-	    swi_close_jpl_file();
-	    swed.jpl_file_is_open = FALSE;
+	    swi_close_jpl_file(swed);
+	    swed->jpl_file_is_open = FALSE;
 	    return(retc);
 	  } 
 	}
@@ -2776,21 +2854,21 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
 	 * (for asteroids xsun has been computed above) */
 	if ((iflag & SEFLG_SPEED) && (iflag & SEFLG_HELCTR)
 	  && !(iflag & SEFLG_NOABERR) && ibody == IS_PLANET) {
-	  retc = swi_pleph(t, J_SUN, J_SBARY, xsun, serr);
+	  retc = swi_pleph(swed, t, J_SUN, J_SBARY, xsun, serr);
 	  if (retc != OK) {
-	    swi_close_jpl_file();
-	    swed.jpl_file_is_open = FALSE;
+	    swi_close_jpl_file(swed);
+	    swed->jpl_file_is_open = FALSE;
 	    return(retc);
 	  } 
 	}
 	break;
       case SEFLG_SWIEPH:
 	if (ibody == IS_PLANET) {
-	  retc = sweplan(t, ipli, ifno, iflag, NO_SAVE, xx, xearth, xsun, NULL, serr);
+	  retc = sweplan(swed, t, ipli, ifno, iflag, NO_SAVE, xx, xearth, xsun, NULL, serr);
 	} else { 		/*asteroid*/
-	  retc = sweplan(t, SEI_EARTH, SEI_FILE_PLANET, iflag, NO_SAVE, xearth, NULL, xsun, NULL, serr);
+	  retc = sweplan(swed, t, SEI_EARTH, SEI_FILE_PLANET, iflag, NO_SAVE, xearth, NULL, xsun, NULL, serr);
 	  if (retc == OK)
-	    retc = sweph(t, ipli, ifno, iflag, xsun, NO_SAVE, xx, serr);
+	    retc = sweph(swed, t, ipli, ifno, iflag, xsun, NO_SAVE, xx, serr);
 	}
 	if (retc != OK)
 	  return(retc);
@@ -2802,12 +2880,12 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
     if (iflag & SEFLG_HELCTR) {
       if (pdp->iephe == SEFLG_JPLEPH || pdp->iephe == SEFLG_SWIEPH) 
 	for (i = 0; i <= 5; i++) 
-	  xx[i] -= swed.pldat[SEI_SUNBARY].x[i];
+	  xx[i] -= swed->pldat[SEI_SUNBARY].x[i];
     }
     if (iflag & SEFLG_SPEED) {
       /* observer position for t(light-time) */
       if (iflag & SEFLG_TOPOCTR) {
-        if (swi_get_observer(t, iflag | SEFLG_NONUT, NO_SAVE, xobs2, serr) != OK)
+        if (swi_get_observer(swed, t, iflag | SEFLG_NONUT, NO_SAVE, xobs2, serr) != OK)
           return ERR;
         for (i = 0; i <= 5; i++)
           xobs2[i] += xearth[i];
@@ -2848,7 +2926,7 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
    ************************************/
   if (!(iflag & SEFLG_TRUEPOS) && !(iflag & SEFLG_NOGDEFL))
 		/* SEFLG_NOGDEFL is on, if SEFLG_HELCTR or SEFLG_BARYCTR */
-    swi_deflect_light(xx, dtsave_for_defl, iflag);
+    swi_deflect_light(swed, xx, dtsave_for_defl, iflag);
   /**********************************
    * 'annual' aberration of light   *
    **********************************/
@@ -2868,8 +2946,8 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
     for (i = 3; i <= 5; i++)
       xx[i] = 0;
   /* ICRS to J2000 */
-  if (!(iflag & SEFLG_ICRS) && swi_get_denum(ipli, epheflag) >= 403) {
-    swi_bias(xx, t, iflag, FALSE);
+  if (!(iflag & SEFLG_ICRS) && swi_get_denum(swed, ipli, epheflag) >= 403) {
+    swi_bias(swed, xx, t, iflag, FALSE);
   }/**/
   /* save J2000 coordinates; required for sidereal positions */
   for (i = 0; i <= 5; i++)
@@ -2878,14 +2956,14 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
    * precession, equator 2000 -> equator of date *
    ************************************************/
   if (!(iflag & SEFLG_J2000)) {
-    swi_precess(xx, pdp->teval, iflag, J2000_TO_J);
+    swi_precess(swed, xx, pdp->teval, iflag, J2000_TO_J);
     if (iflag & SEFLG_SPEED)
-      swi_precess_speed(xx, pdp->teval, iflag, J2000_TO_J);
-    oe = &swed.oec;
+      swi_precess_speed(swed, xx, pdp->teval, iflag, J2000_TO_J);
+    oe = &swed->oec;
   } else {
-    oe = &swed.oec2000;
+    oe = &swed->oec2000;
   }
-  return app_pos_rest(pdp, iflag, xx, xxsv, oe, serr);
+  return app_pos_rest(swed, pdp, iflag, xx, xxsv, oe, serr);
 }
 
 /* The ecliptic of date is inclined to the equator of date by the obliquity
@@ -2895,33 +2973,33 @@ static int app_pos_etc_plan(int ipli, int iplmoon, int32 iflag, char *serr)
  * century, nutation in obliquity up to 0.04 arcsec per day).
  * x = ecliptic cartesian position and speed. Not for a fixed ecliptic
  * (SEFLG_J2000). */
-static void ecl_speed_obliquity_rate(double *x, struct epsilon *oe, int32 iflag)
+static void ecl_speed_obliquity_rate(struct swe_data *swed, double *x, struct epsilon *oe, int32 iflag)
 {
   double deps;
   if (iflag & SEFLG_J2000)
     return;
-  deps = (swi_epsiln(oe->teps + 1, iflag) - swi_epsiln(oe->teps - 1, iflag)) / 2;
-  if (!(iflag & SEFLG_NONUT) && swed.nutv.tnut == swed.nut.tnut - NUT_SPEED_INTV)
-    deps += (swed.nut.nutlo[1] - swed.nutv.nutlo[1]) / NUT_SPEED_INTV;
+  deps = (swi_epsiln(swed, oe->teps + 1, iflag) - swi_epsiln(swed, oe->teps - 1, iflag)) / 2;
+  if (!(iflag & SEFLG_NONUT) && swed->nutv.tnut == swed->nut.tnut - NUT_SPEED_INTV)
+    deps += (swed->nut.nutlo[1] - swed->nutv.nutlo[1]) / NUT_SPEED_INTV;
   x[4] += deps * x[2];
   x[5] -= deps * x[1];
 }
 
 /* the same for the rotation from the ecliptic to the equator of date (lunar
  * nodes and apsides); x equatorial cartesian with speed */
-static void equ_speed_obliquity_rate(double *x, struct epsilon *oe, int32 iflag)
+static void equ_speed_obliquity_rate(struct swe_data *swed, double *x, struct epsilon *oe, int32 iflag)
 {
   double deps;
   if (iflag & SEFLG_J2000)
     return;
-  deps = (swi_epsiln(oe->teps + 1, iflag) - swi_epsiln(oe->teps - 1, iflag)) / 2;
-  if (!(iflag & SEFLG_NONUT) && swed.nutv.tnut == swed.nut.tnut - NUT_SPEED_INTV)
-    deps += (swed.nut.nutlo[1] - swed.nutv.nutlo[1]) / NUT_SPEED_INTV;
+  deps = (swi_epsiln(swed, oe->teps + 1, iflag) - swi_epsiln(swed, oe->teps - 1, iflag)) / 2;
+  if (!(iflag & SEFLG_NONUT) && swed->nutv.tnut == swed->nut.tnut - NUT_SPEED_INTV)
+    deps += (swed->nut.nutlo[1] - swed->nutv.nutlo[1]) / NUT_SPEED_INTV;
   x[4] -= deps * x[2];
   x[5] += deps * x[1];
 }
 
-static int app_pos_rest(struct plan_data *pdp, int32 iflag, 
+static int app_pos_rest(struct swe_data *swed, struct plan_data *pdp, int32 iflag, 
                         double *xx, double *x2000, 
                         struct epsilon *oe, char *serr) 
 {
@@ -2932,7 +3010,7 @@ static int app_pos_rest(struct plan_data *pdp, int32 iflag,
    * nutation                                     *
    ************************************************/
   if (!(iflag & SEFLG_NONUT))
-    swi_nutate(xx, iflag, FALSE);
+    swi_nutate(swed, xx, iflag, FALSE);
   /* now we have equatorial cartesian coordinates; save them */
   for (i = 0; i <= 5; i++)
     pdp->xreturn[18+i] = xx[i];
@@ -2945,12 +3023,12 @@ static int app_pos_rest(struct plan_data *pdp, int32 iflag,
   if (iflag & SEFLG_SPEED)
     swi_coortrf2(xx+3, xx+3, oe->seps, oe->ceps);
   if (!(iflag & SEFLG_NONUT)) {
-    swi_coortrf2(xx, xx, swed.nut.snut, swed.nut.cnut);
+    swi_coortrf2(xx, xx, swed->nut.snut, swed->nut.cnut);
     if (iflag & SEFLG_SPEED)
-      swi_coortrf2(xx+3, xx+3, swed.nut.snut, swed.nut.cnut);
+      swi_coortrf2(xx+3, xx+3, swed->nut.snut, swed->nut.cnut);
   }
   if (iflag & SEFLG_SPEED)
-    ecl_speed_obliquity_rate(xx, oe, iflag);
+    ecl_speed_obliquity_rate(swed, xx, oe, iflag);
   /* now we have ecliptic cartesian coordinates */
   for (i = 0; i <= 5; i++)
     pdp->xreturn[6+i] = xx[i];
@@ -2959,12 +3037,12 @@ static int app_pos_rest(struct plan_data *pdp, int32 iflag,
    ************************************/
   if (iflag & SEFLG_SIDEREAL) {
     /* project onto ecliptic t0 */
-    if (swed.sidd.sid_mode & SE_SIDBIT_ECL_T0) {
-      if (swi_trop_ra2sid_lon(x2000, pdp->xreturn+6, pdp->xreturn+18, iflag) != OK)
+    if (swed->sidd.sid_mode & SE_SIDBIT_ECL_T0) {
+      if (swi_trop_ra2sid_lon(swed, x2000, pdp->xreturn+6, pdp->xreturn+18, iflag) != OK)
 	return ERR;
     /* project onto solar system equator */
-    } else if (swed.sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
-      if (swi_trop_ra2sid_lon_sosy(x2000, pdp->xreturn+6, iflag) != OK)
+    } else if (swed->sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
+      if (swi_trop_ra2sid_lon_sosy(swed, x2000, pdp->xreturn+6, iflag) != OK)
 	return ERR;
     } else {
     /* traditional algorithm */
@@ -2974,7 +3052,7 @@ static int app_pos_rest(struct plan_data *pdp, int32 iflag,
        * Therefore current values are saved... */
       for (i = 0; i < 24; i++)
         xxsv[i] = pdp->xreturn[i];
-      if (swi_get_ayanamsa_with_speed(pdp->teval, iflag, daya, serr) == ERR)
+      if (swi_get_ayanamsa_with_speed(swed, pdp->teval, iflag, daya, serr) == ERR)
         return ERR;
       /* ... and restored */
       for (i = 0; i < 24; i++)
@@ -3007,10 +3085,10 @@ static int app_pos_rest(struct plan_data *pdp, int32 iflag,
   return OK;
 }
 
-void CALL_CONV swe_set_sid_mode(int32 sid_mode, double t0, double ayan_t0)
+void CALL_CONV swe_ctx_set_sid_mode(struct swe_data *swed, int32 sid_mode, double t0, double ayan_t0)
 {
-  struct sid_data *sip = &swed.sidd;
-  swi_init_swed_if_start();
+  struct sid_data *sip = &swed->sidd;
+  swi_init_swed_if_start(swed);
   if (sid_mode < 0)
     sid_mode = 0;
   sip->sid_mode = sid_mode;
@@ -3045,7 +3123,7 @@ void CALL_CONV swe_set_sid_mode(int32 sid_mode, double t0, double ayan_t0)
   // make sure that sid_mode is either SE_SIDM_USER or < SE_NSIDM_PREDEF
   if (sid_mode >= SE_NSIDM_PREDEF && sid_mode != SE_SIDM_USER)
     sip->sid_mode = sid_mode = SE_SIDM_FAGAN_BRADLEY;
-  swed.ayana_is_set = TRUE;
+  swed->ayana_is_set = TRUE;
   if (sid_mode == SE_SIDM_USER) {
     sip->t0 = t0;
     sip->ayan_t0 = ayan_t0;
@@ -3058,52 +3136,64 @@ void CALL_CONV swe_set_sid_mode(int32 sid_mode, double t0, double ayan_t0)
     sip->t0_is_UT = ayanamsa[sid_mode].t0_is_UT;
   }
   // models replaced by an earlier SE_SIDBIT_PREC_ORIG: restore them
-  if (prec_orig_active) {
-    swed.astro_models[SE_MODEL_PREC_LONGTERM] = prec_orig_saved[0];
-    swed.astro_models[SE_MODEL_PREC_SHORTTERM] = prec_orig_saved[1];
-    swed.astro_models[SE_MODEL_NUT] = prec_orig_saved[2];
-    prec_orig_active = FALSE;
+  if (swed->prec_orig_active) {
+    swed->astro_models[SE_MODEL_PREC_LONGTERM] = swed->prec_orig_saved[0];
+    swed->astro_models[SE_MODEL_PREC_SHORTTERM] = swed->prec_orig_saved[1];
+    swed->astro_models[SE_MODEL_NUT] = swed->prec_orig_saved[2];
+    swed->prec_orig_active = FALSE;
   }
   // test feature: ayanamsha using its original precession model
   if (sid_mode < SE_NSIDM_PREDEF && (sip->sid_mode & SE_SIDBIT_PREC_ORIG) && ayanamsa[sid_mode].prec_offset > 0) {
-    prec_orig_saved[0] = swed.astro_models[SE_MODEL_PREC_LONGTERM];
-    prec_orig_saved[1] = swed.astro_models[SE_MODEL_PREC_SHORTTERM];
-    prec_orig_saved[2] = swed.astro_models[SE_MODEL_NUT];
-    prec_orig_active = TRUE;
-    swed.astro_models[SE_MODEL_PREC_LONGTERM] = ayanamsa[sid_mode].prec_offset;
-    swed.astro_models[SE_MODEL_PREC_SHORTTERM] = ayanamsa[sid_mode].prec_offset;
+    swed->prec_orig_saved[0] = swed->astro_models[SE_MODEL_PREC_LONGTERM];
+    swed->prec_orig_saved[1] = swed->astro_models[SE_MODEL_PREC_SHORTTERM];
+    swed->prec_orig_saved[2] = swed->astro_models[SE_MODEL_NUT];
+    swed->prec_orig_active = TRUE;
+    swed->astro_models[SE_MODEL_PREC_LONGTERM] = ayanamsa[sid_mode].prec_offset;
+    swed->astro_models[SE_MODEL_PREC_SHORTTERM] = ayanamsa[sid_mode].prec_offset;
     // add a corresponding nutation model
     switch(ayanamsa[sid_mode].prec_offset) {
       case SEMOD_PREC_NEWCOMB:
-        swed.astro_models[SE_MODEL_NUT] = SEMOD_NUT_WOOLARD;
+        swed->astro_models[SE_MODEL_NUT] = SEMOD_NUT_WOOLARD;
 	break;
       case SEMOD_PREC_IAU_1976:
-        swed.astro_models[SE_MODEL_NUT] = SEMOD_NUT_IAU_1980;
+        swed->astro_models[SE_MODEL_NUT] = SEMOD_NUT_IAU_1980;
 	break;
       default:
         break;
     }
   }
-  swi_force_app_pos_etc();
+  swi_force_app_pos_etc(swed);
 }
 
-int32 CALL_CONV swe_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
+void CALL_CONV swe_set_sid_mode(int32 sid_mode, double t0, double ayan_t0)
+{
+  swe_ctx_set_sid_mode(&swed, sid_mode, t0, ayan_t0);
+}
+
+
+int32 CALL_CONV swe_ctx_get_ayanamsa_ex(struct swe_data *swed, double tjd_et, int32 iflag, double *daya, char *serr)
 {
   struct nut nuttmp;
   struct nut *nutp = &nuttmp;	/* dummy assign, to silence gcc warning */
-  int32 retval = swi_get_ayanamsa_ex(tjd_et, iflag, daya, serr);
+  int32 retval = swi_get_ayanamsa_ex(swed, tjd_et, iflag, daya, serr);
   if (!(iflag & SEFLG_NONUT)) {
-    if (tjd_et == swed.nut.tnut) {
-      nutp = &swed.nut;
+    if (tjd_et == swed->nut.tnut) {
+      nutp = &swed->nut;
     } else {
       nutp = &nuttmp;
-      swi_nutation(tjd_et, iflag, nutp->nutlo);
+      swi_nutation(swed, tjd_et, iflag, nutp->nutlo);
     }
     *daya += nutp->nutlo[0] * RADTODEG;
     retval &= (~SEFLG_NONUT); // must remove flag which was added internally in swi_get_ayanamsa_ex()
   }
   return retval;
 }
+
+int32 CALL_CONV swe_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
+{
+  return swe_ctx_get_ayanamsa_ex(&swed, tjd_et, iflag, daya, serr);
+}
+
 
 /*
  * Function calculates a correction for ayanamsha if the ayanamsha was
@@ -3117,11 +3207,11 @@ int32 CALL_CONV swe_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, ch
  * must be relative to J2000. Any future precession model should not
  * use a different starting epoch.
  */
-static int get_aya_correction(int iflag, double *corr, char *serr) {
+static int get_aya_correction(struct swe_data *swed, int iflag, double *corr, char *serr) {
   double x[6], eps, t0;
-  struct sid_data *sip = &swed.sidd;
-  int prec_model = swed.astro_models[SE_MODEL_PREC_LONGTERM];
-  int prec_model_short = swed.astro_models[SE_MODEL_PREC_SHORTTERM];
+  struct sid_data *sip = &swed->sidd;
+  int prec_model = swed->astro_models[SE_MODEL_PREC_LONGTERM];
+  int prec_model_short = swed->astro_models[SE_MODEL_PREC_SHORTTERM];
   int prec_offset = 0;
   int sid_mode = sip->sid_mode;
   sid_mode %= SE_SIDBITS;
@@ -3137,18 +3227,18 @@ static int get_aya_correction(int iflag, double *corr, char *serr) {
     return 0;
   t0 = sip->t0;
   if (sip->t0_is_UT)
-    t0 += swe_deltat_ex(t0, iflag, serr);
+    t0 += swe_ctx_deltat_ex(swed, t0, iflag, serr);
   /* vernal point (tjd), cartesian */
   x[0] = 1; 
   x[1] = x[2] = 0;
-  swi_precess(x, t0, 0, J_TO_J2000);
-  swed.astro_models[SE_MODEL_PREC_LONGTERM] = prec_offset;
-  swed.astro_models[SE_MODEL_PREC_SHORTTERM] = prec_offset;
-  swi_precess(x, t0, 0, J2000_TO_J);
-  swed.astro_models[SE_MODEL_PREC_LONGTERM] = prec_model;
-  swed.astro_models[SE_MODEL_PREC_SHORTTERM] = prec_model_short;
+  swi_precess(swed, x, t0, 0, J_TO_J2000);
+  swed->astro_models[SE_MODEL_PREC_LONGTERM] = prec_offset;
+  swed->astro_models[SE_MODEL_PREC_SHORTTERM] = prec_offset;
+  swi_precess(swed, x, t0, 0, J2000_TO_J);
+  swed->astro_models[SE_MODEL_PREC_LONGTERM] = prec_model;
+  swed->astro_models[SE_MODEL_PREC_SHORTTERM] = prec_model_short;
   /* to ecliptic */
-  eps = swi_epsiln(t0, 0);
+  eps = swi_epsiln(swed, t0, 0);
   swi_coortrf(x, x, eps);
   /* to polar */
   swi_cartpol(x, x);
@@ -3159,14 +3249,14 @@ static int get_aya_correction(int iflag, double *corr, char *serr) {
   return OK;
 }
 
-int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
+int32 swi_get_ayanamsa_ex(struct swe_data *swed, double tjd_et, int32 iflag, double *daya, char *serr)
 {
   double x[6], eps, t0, corr;
-  struct sid_data *sip = &swed.sidd;
+  struct sid_data *sip = &swed->sidd;
   char star[AS_MAXCH];
   int32 otherflag, retflag, iflag_true, iflag_galequ;
   int sid_mode = sip->sid_mode;
-  iflag = plaus_iflag(iflag, -1, tjd_et, serr);
+  iflag = plaus_iflag(swed, iflag, -1, tjd_et, serr);
   otherflag = iflag & ~SEFLG_EPHMASK;
   *daya = 0.0;
   iflag &= SEFLG_EPHMASK;
@@ -3185,7 +3275,7 @@ int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
   if (otherflag & SEFLG_NOGDEFL) iflag_true |= SEFLG_NOGDEFL;
   /* warning, if swe_set_ephe_path() or swe_set_jplfile() was not called yet,
    * although ephemeris files are required */
-  if (swi_init_swed_if_start() == 1
+  if (swi_init_swed_if_start(swed) == 1
      && (sid_mode ==  SE_SIDM_TRUE_CITRA 
       || sid_mode == SE_SIDM_TRUE_REVATI 
       || sid_mode == SE_SIDM_TRUE_PUSHYA 
@@ -3201,11 +3291,11 @@ int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
       && serr != NULL) {
     strcpy(serr, "Please call swe_set_ephe_path() or swe_set_jplfile() before calling swe_get_ayanamsa_ex()");
   }
-  if (!swed.ayana_is_set)
-    swe_set_sid_mode(SE_SIDM_FAGAN_BRADLEY, 0, 0);
+  if (!swed->ayana_is_set)
+    swe_ctx_set_sid_mode(swed, SE_SIDM_FAGAN_BRADLEY, 0, 0);
   if (sid_mode == SE_SIDM_TRUE_CITRA) {
     strcpy(star, "Spica"); /* Citra */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_true, x, serr)) == ERR) {
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_true, x, serr)) == ERR) {
       return ERR; 
     }
     /*fprintf(stderr, "serr=%s\n", serr);*/
@@ -3214,35 +3304,35 @@ int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
   }
   if (sid_mode == SE_SIDM_TRUE_REVATI) {
     strcpy(star, ",zePsc"); /* Revati */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_true, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_true, x, serr)) == ERR)
       return ERR;
     *daya = swe_degnorm(x[0] - 359.8333333333);
     return (retflag & SEFLG_EPHMASK);
   }
   if (sid_mode == SE_SIDM_TRUE_PUSHYA) {
     strcpy(star, ",deCnc"); /* Pushya = Asellus Australis */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_true, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_true, x, serr)) == ERR)
       return ERR;
     *daya = swe_degnorm(x[0] - 106);
     return (retflag & SEFLG_EPHMASK);
   }
   if (sid_mode == SE_SIDM_TRUE_SHEORAN) {
     strcpy(star, ",deCnc"); /* Asellus Australis */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_true, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_true, x, serr)) == ERR)
       return ERR;
     *daya = swe_degnorm(x[0] - 103.49264221625);
     return (retflag & SEFLG_EPHMASK);
   }
   if (sid_mode == SE_SIDM_TRUE_MULA) {
     strcpy(star, ",laSco"); /* Mula = lambda Scorpionis */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_true, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_true, x, serr)) == ERR)
       return ERR;
     *daya = swe_degnorm(x[0] - 240);
     return (retflag & SEFLG_EPHMASK);
   }
   if (sid_mode ==  SE_SIDM_GALCENT_0SAG) {
     strcpy(star, ",SgrA*"); /* Galactic Centre */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_true, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_true, x, serr)) == ERR)
       return ERR;
     *daya = swe_degnorm(x[0] - 240.0);
     return (retflag & SEFLG_EPHMASK);
@@ -3250,7 +3340,7 @@ int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
   }
   if (sid_mode ==  SE_SIDM_GALCENT_COCHRANE) {
     strcpy(star, ",SgrA*"); /* Galactic Centre */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_true, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_true, x, serr)) == ERR)
       return ERR;
     *daya = swe_degnorm(x[0] - 270.0);
     return (retflag & SEFLG_EPHMASK);
@@ -3258,7 +3348,7 @@ int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
   }
   if (sid_mode ==  SE_SIDM_GALCENT_RGILBRAND) {
     strcpy(star, ",SgrA*"); /* Galactic Centre */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_true, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_true, x, serr)) == ERR)
       return ERR;
     *daya = swe_degnorm(x[0] - 210.0 - 90.0 * 0.3819660113);
     return (retflag & SEFLG_EPHMASK);
@@ -3268,9 +3358,9 @@ int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
     strcpy(star, ",SgrA*"); /* Galactic Centre */
     /* right ascension in polar projection onto the ecliptic, 
      * and that point is put in the middle of Mula */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_true | SEFLG_EQUATORIAL, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_true | SEFLG_EQUATORIAL, x, serr)) == ERR)
       return ERR;
-    eps = swi_epsiln(tjd_et, iflag) * RADTODEG;
+    eps = swi_epsiln(swed, tjd_et, iflag) * RADTODEG;
     *daya = swi_armc_to_mc(x[0], eps);
     *daya = swe_degnorm(*daya - 246.6666666667);
     return (retflag & SEFLG_EPHMASK);
@@ -3278,21 +3368,21 @@ int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
   }
   if (sid_mode == SE_SIDM_GALEQU_IAU1958) {
     strcpy(star, ",GP1958"); /* Galactic Pole IAU 1958 */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_galequ, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_galequ, x, serr)) == ERR)
       return ERR;
     *daya = swe_degnorm(x[0] - 150);
     return (retflag & SEFLG_EPHMASK);
   }
   if (sid_mode == SE_SIDM_GALEQU_TRUE) {
     strcpy(star, ",GPol"); /* Galactic Pole modern, true */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_galequ, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_galequ, x, serr)) == ERR)
       return ERR;
     *daya = swe_degnorm(x[0] - 150);
     return (retflag & SEFLG_EPHMASK);
   }
   if (sid_mode == SE_SIDM_GALEQU_MULA) {
     strcpy(star, ",GPol"); /* Galactic Pole modern, true */
-    if ((retflag = swe_fixstar(star, tjd_et, iflag_galequ, x, serr)) == ERR)
+    if ((retflag = swe_ctx_fixstar(swed, star, tjd_et, iflag_galequ, x, serr)) == ERR)
       return ERR;
     *daya = swe_degnorm(x[0] - 150 - 6.6666666667);
     return (retflag & SEFLG_EPHMASK);
@@ -3315,14 +3405,14 @@ int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
     x[1] = x[2] = x[3] = x[4] = x[5] = 0;
     /* to J2000 */
     if (tjd_et != J2000)
-      swi_precess(x, tjd_et, 0, J_TO_J2000);
+      swi_precess(swed, x, tjd_et, 0, J_TO_J2000);
     /* to t0 */
     t0 = sip->t0;
     if (sip->t0_is_UT)
-      t0 += swe_deltat_ex(t0, iflag, serr);
-    swi_precess(x, t0, 0, J2000_TO_J);
+      t0 += swe_ctx_deltat_ex(swed, t0, iflag, serr);
+    swi_precess(swed, x, t0, 0, J2000_TO_J);
     /* to ecliptic t0 */
-    eps = swi_epsiln(t0, 0);
+    eps = swi_epsiln(swed, t0, 0);
     swi_coortrf(x, x, eps);
     /* to polar */
     swi_cartpol(x, x);
@@ -3340,40 +3430,40 @@ int32 swi_get_ayanamsa_ex(double tjd_et, int32 iflag, double *daya, char *serr)
     // get epsilon for t0
     t0 = sip->t0;
     if (sip->t0_is_UT)
-      t0 += swe_deltat_ex(t0, iflag, serr);
-    eps = swi_epsiln(t0, 0);
+      t0 += swe_ctx_deltat_ex(swed, t0, iflag, serr);
+    eps = swi_epsiln(swed, t0, 0);
     // to polar equatorial relative to equinox t0
     swi_polcart(x, x);
     swi_coortrf(x, x, -eps);
     // precess to J2000
     if (t0 != J2000)
-      swi_precess(x, t0, 0, J_TO_J2000);
+      swi_precess(swed, x, t0, 0, J_TO_J2000);
     // precess to date
-    swi_precess(x, tjd_et, 0, J2000_TO_J);
+    swi_precess(swed, x, tjd_et, 0, J2000_TO_J);
     // epsilon of date
-    eps = swi_epsiln(tjd_et, 0);
+    eps = swi_epsiln(swed, tjd_et, 0);
     // to polar
     swi_coortrf(x, x, eps);
     swi_cartpol(x, x);
     x[0] = swe_degnorm(x[0] * RADTODEG);
   }
-  get_aya_correction(iflag, &corr, serr);
+  get_aya_correction(swed, iflag, &corr, serr);
   /* get ayanamsa */
   *daya = swe_degnorm(x[0] - corr);
   //*daya = swe_degnorm(x[0]);
   return iflag;
 }
 
-int32 swi_get_ayanamsa_with_speed(double tjd_et, int32 iflag, double *daya, char *serr)
+int32 swi_get_ayanamsa_with_speed(struct swe_data *swed, double tjd_et, int32 iflag, double *daya, char *serr)
 {
   double daya_t2, t2;
   double tintv = 0.001;
   int32 retflag;
   t2 = tjd_et - tintv;
-  retflag = swi_get_ayanamsa_ex(t2, iflag, &daya_t2, serr);
+  retflag = swi_get_ayanamsa_ex(swed, t2, iflag, &daya_t2, serr);
   if (retflag == ERR) 
     return ERR;
-  retflag = swi_get_ayanamsa_ex(tjd_et, iflag, daya, serr);
+  retflag = swi_get_ayanamsa_ex(swed, tjd_et, iflag, daya, serr);
   if (retflag == ERR) 
     return ERR;
   daya[1] = (daya[0] - daya_t2) / tintv;
@@ -3381,7 +3471,7 @@ int32 swi_get_ayanamsa_with_speed(double tjd_et, int32 iflag, double *daya, char
   return retflag;
 }
 
-int32 CALL_CONV swe_get_ayanamsa_ex_ut(double tjd_ut, int32 iflag, double *daya, char *serr)
+int32 CALL_CONV swe_ctx_get_ayanamsa_ex_ut(struct swe_data *swed, double tjd_ut, int32 iflag, double *daya, char *serr)
 {
   double deltat;
   int32 retflag = OK;
@@ -3390,67 +3480,85 @@ int32 CALL_CONV swe_get_ayanamsa_ex_ut(double tjd_ut, int32 iflag, double *daya,
     epheflag = SEFLG_SWIEPH;
     iflag |= SEFLG_SWIEPH;
   }
-  deltat = swe_deltat_ex(tjd_ut, iflag, serr);
+  deltat = swe_ctx_deltat_ex(swed, tjd_ut, iflag, serr);
   // swe... includes nutation, unless SEFLG_NONUT
-  retflag = swe_get_ayanamsa_ex(tjd_ut + deltat, iflag, daya, serr);
+  retflag = swe_ctx_get_ayanamsa_ex(swed, tjd_ut + deltat, iflag, daya, serr);
   /* if ephe required is not ephe returned, adjust delta t: */
   if ((retflag & SEFLG_EPHMASK) != epheflag) {
-    deltat = swe_deltat_ex(tjd_ut, retflag, serr);
-    retflag = swe_get_ayanamsa_ex(tjd_ut + deltat, iflag, daya, serr);
+    deltat = swe_ctx_deltat_ex(swed, tjd_ut, retflag, serr);
+    retflag = swe_ctx_get_ayanamsa_ex(swed, tjd_ut + deltat, iflag, daya, serr);
   }
   return retflag;
 }
+
+int32 CALL_CONV swe_get_ayanamsa_ex_ut(double tjd_ut, int32 iflag, double *daya, char *serr)
+{
+  return swe_ctx_get_ayanamsa_ex_ut(&swed, tjd_ut, iflag, daya, serr);
+}
+
 
 /* the ayanamsa (precession in longitude) 
  * according to Newcomb's definition: 360 -
  * longitude of the vernal point of t referred to the
  * ecliptic of t0.
  */
-double CALL_CONV swe_get_ayanamsa(double tjd_et)
+double CALL_CONV swe_ctx_get_ayanamsa(struct swe_data *swed, double tjd_et)
 {
   double daya;
-  int32 iflag = swi_guess_ephe_flag();
+  int32 iflag = swi_guess_ephe_flag(swed);
   // swi... function never includes nutation
-  swi_get_ayanamsa_ex(tjd_et, iflag, &daya, NULL);
+  swi_get_ayanamsa_ex(swed, tjd_et, iflag, &daya, NULL);
+  return daya;
+}
+
+double CALL_CONV swe_get_ayanamsa(double tjd_et)
+{
+  return swe_ctx_get_ayanamsa(&swed, tjd_et);
+}
+
+
+double CALL_CONV swe_ctx_get_ayanamsa_ut(struct swe_data *swed, double tjd_ut)
+{
+  double daya;
+  int32 iflag = swi_guess_ephe_flag(swed);
+  swi_get_ayanamsa_ex(swed, tjd_ut + swe_ctx_deltat_ex(swed, tjd_ut, iflag, NULL), 0, &daya, NULL);
   return daya;
 }
 
 double CALL_CONV swe_get_ayanamsa_ut(double tjd_ut)
 {
-  double daya;
-  int32 iflag = swi_guess_ephe_flag();
-  swi_get_ayanamsa_ex(tjd_ut + swe_deltat_ex(tjd_ut, iflag, NULL), 0, &daya, NULL);
-  return daya;
+  return swe_ctx_get_ayanamsa_ut(&swed, tjd_ut);
 }
+
 
 /* 
  * input coordinates are J2000, cartesian.
  * xout 	ecliptical sidereal position (relative to ecliptic t0)
  * xoutr 	equatorial sidereal position (relative to equator t0)
  */
-int swi_trop_ra2sid_lon(double *xin, double *xout, double *xoutr, int32 iflag)
+int swi_trop_ra2sid_lon(struct swe_data *swed, double *xin, double *xout, double *xoutr, int32 iflag)
 {
   double x[6], corr;
   int i;
-  struct sid_data *sip = &swed.sidd;
+  struct sid_data *sip = &swed->sidd;
   struct epsilon oectmp;
   for (i = 0; i <= 5; i++)
     x[i] = xin[i];
   if (sip->t0 != J2000) {
     /* iflag must not contain SEFLG_JPLHOR here */
-    swi_precess(x, sip->t0, 0, J2000_TO_J);  
-    swi_precess(x+3, sip->t0, 0, J2000_TO_J);	/* speed */
+    swi_precess(swed, x, sip->t0, 0, J2000_TO_J);  
+    swi_precess(swed, x+3, sip->t0, 0, J2000_TO_J);	/* speed */
   }
   for (i = 0; i <= 5; i++)
     xoutr[i] = x[i];
-  calc_epsilon(swed.sidd.t0, iflag, &oectmp);
+  calc_epsilon(swed, swed->sidd.t0, iflag, &oectmp);
   swi_coortrf2(x, x, oectmp.seps, oectmp.ceps);
   if (iflag & SEFLG_SPEED)
     swi_coortrf2(x+3, x+3, oectmp.seps, oectmp.ceps);
   /* to polar coordinates */
   swi_cartpol_sp(x, x); 
   /* subtract ayan_t0 */
-  get_aya_correction(iflag, &corr, NULL);
+  get_aya_correction(swed, iflag, &corr, NULL);
   x[0] -= sip->ayan_t0 * DEGTORAD;
   x[0] = swe_radnorm(x[0] + corr * DEGTORAD);
   /* back to cartesian */
@@ -3463,12 +3571,12 @@ int swi_trop_ra2sid_lon(double *xin, double *xout, double *xoutr, int32 iflag)
  * xout 	ecliptical sidereal position
  * xoutr 	equatorial sidereal position
  */
-int swi_trop_ra2sid_lon_sosy(double *xin, double *xout, int32 iflag)
+int swi_trop_ra2sid_lon_sosy(struct swe_data *swed, double *xin, double *xout, int32 iflag)
 {
   double x[6], x0[6], corr;
   int i;
-  struct sid_data *sip = &swed.sidd;
-  struct epsilon *oe = &swed.oec2000;
+  struct sid_data *sip = &swed->sidd;
+  struct epsilon *oe = &swed->oec2000;
   double plane_node = SSY_PLANE_NODE_E2000;
   double plane_incl = SSY_PLANE_INCL;
   for (i = 0; i <= 5; i++)
@@ -3490,7 +3598,7 @@ int swi_trop_ra2sid_lon_sosy(double *xin, double *xout, int32 iflag)
   x0[1] = x0[2] = 0;
   if (sip->t0 != J2000) {
     /* iflag must not contain SEFLG_JPLHOR here */
-    swi_precess(x0, sip->t0, 0, J_TO_J2000);
+    swi_precess(swed, x0, sip->t0, 0, J_TO_J2000);
   }
   /* zero point to ecliptic 2000 */
   swi_coortrf2(x0, x0, oe->seps, oe->ceps);
@@ -3505,7 +3613,7 @@ int swi_trop_ra2sid_lon_sosy(double *xin, double *xout, int32 iflag)
   x[0] -= x0[0];
   x[0] *= RADTODEG;
   /* subtract ayan_t0 */
-  get_aya_correction(iflag, &corr, NULL);
+  get_aya_correction(swed, iflag, &corr, NULL);
   x[0] -= sip->ayan_t0;
   x[0] = swe_degnorm(x[0] + corr) * DEGTORAD;
   /* back to cartesian */
@@ -3520,17 +3628,17 @@ int swi_trop_ra2sid_lon_sosy(double *xin, double *xout, int32 iflag)
  * ipli		planet number
  * iflag	flags
  */
-static int app_pos_etc_plan_osc(int ipl, int ipli, int32 iflag, char *serr)
+static int app_pos_etc_plan_osc(struct swe_data *swed, int ipl, int ipli, int32 iflag, char *serr)
 {
   int i, j, niter, retc;
   double xx[6], dx[3], dt, dtsave_for_defl;
   double xearth[6], xsun[6], xmoon[6];
   double xxsv[6], xxsp[3]={0}, xobs[6], xobs2[6];
   double t;
-  struct plan_data *pdp = &swed.pldat[ipli];
-  struct plan_data *pedp = &swed.pldat[SEI_EARTH];
-  struct plan_data *psdp = &swed.pldat[SEI_SUNBARY];
-  struct epsilon *oe = &swed.oec2000;
+  struct plan_data *pdp = &swed->pldat[ipli];
+  struct plan_data *pedp = &swed->pldat[SEI_EARTH];
+  struct plan_data *psdp = &swed->pldat[SEI_SUNBARY];
+  struct epsilon *oe = &swed->oec2000;
   int32 epheflag = SEFLG_DEFAULTEPH;
   dt = dtsave_for_defl = 0;	/* dummy assign to silence gcc */
   if (iflag & SEFLG_SWIEPH) {
@@ -3549,13 +3657,13 @@ static int app_pos_etc_plan_osc(int ipl, int ipli, int32 iflag, char *serr)
    ************************************/
   /* if topocentric position is wanted  */
   if (iflag & SEFLG_TOPOCTR) { 
-    if (swed.topd.teval != pedp->teval
-      || swed.topd.teval == 0) {
-      if (swi_get_observer(pedp->teval, iflag | SEFLG_NONUT, DO_SAVE, xobs, serr) != OK)
+    if (swed->topd.teval != pedp->teval
+      || swed->topd.teval == 0) {
+      if (swi_get_observer(swed, pedp->teval, iflag | SEFLG_NONUT, DO_SAVE, xobs, serr) != OK)
         return ERR;
     } else {
       for (i = 0; i <= 5; i++)
-        xobs[i] = swed.topd.xobs[i];
+        xobs[i] = swed->topd.xobs[i];
     }
     /* barycentric position of observer */
     for (i = 0; i <= 5; i++)
@@ -3628,13 +3736,13 @@ static int app_pos_etc_plan_osc(int ipl, int ipli, int32 iflag, char *serr)
 	xxsp[i] = (pdp->x[i] - xx[i] - xxsp[i]) / LT_SPEED_INTV;
       t = pdp->teval - dt;
       /* for accuracy in speed, we will need earth as well */
-      retc = main_planet_bary(t, SEI_EARTH, epheflag, iflag, NO_SAVE, xearth, xearth, xsun, xmoon, serr);
-      if (swi_osc_el_plan(t, xx, ipl-SE_FICT_OFFSET, ipli, xearth, xsun, serr) != OK)
+      retc = main_planet_bary(swed, t, SEI_EARTH, epheflag, iflag, NO_SAVE, xearth, xearth, xsun, xmoon, serr);
+      if (swi_osc_el_plan(swed, t, xx, ipl-SE_FICT_OFFSET, ipli, xearth, xsun, serr) != OK)
 	return ERR;
       if (retc != OK)
 	return(retc);
       if (iflag & SEFLG_TOPOCTR) {
-        if (swi_get_observer(t, iflag | SEFLG_NONUT, NO_SAVE, xobs2, serr) != OK)
+        if (swi_get_observer(swed, t, iflag | SEFLG_NONUT, NO_SAVE, xobs2, serr) != OK)
           return ERR;
         for (i = 0; i <= 5; i++)
           xobs2[i] += xearth[i];
@@ -3667,7 +3775,7 @@ static int app_pos_etc_plan_osc(int ipl, int ipli, int32 iflag, char *serr)
    ************************************/
   if (!(iflag & SEFLG_TRUEPOS) && !(iflag & SEFLG_NOGDEFL)) 
 		/* SEFLG_NOGDEFL is on, if SEFLG_HELCTR or SEFLG_BARYCTR */
-    swi_deflect_light(xx, dtsave_for_defl, iflag);
+    swi_deflect_light(swed, xx, dtsave_for_defl, iflag);
   /**********************************
    * 'annual' aberration of light   *
    **********************************/
@@ -3689,31 +3797,31 @@ static int app_pos_etc_plan_osc(int ipl, int ipli, int32 iflag, char *serr)
    * precession, equator 2000 -> equator of date *
    ************************************************/
   if (!(iflag & SEFLG_J2000)) {
-    swi_precess(xx, pdp->teval, iflag, J2000_TO_J);
+    swi_precess(swed, xx, pdp->teval, iflag, J2000_TO_J);
     if (iflag & SEFLG_SPEED)
-      swi_precess_speed(xx, pdp->teval, iflag, J2000_TO_J);
-    oe = &swed.oec;
+      swi_precess_speed(swed, xx, pdp->teval, iflag, J2000_TO_J);
+    oe = &swed->oec;
   } else
-    oe = &swed.oec2000;
-  return app_pos_rest(pdp, iflag, xx, xxsv, oe, serr);
+    oe = &swed->oec2000;
+  return app_pos_rest(swed, pdp, iflag, xx, xxsv, oe, serr);
 }
 
 /* multiplies cartesian equatorial coordinates with previously
  * calculated nutation matrix. also corrects speed. 
  */
-void swi_nutate(double *xx, int32 iflag, AS_BOOL backward)
+void swi_nutate(struct swe_data *swed, double *xx, int32 iflag, AS_BOOL backward)
 {
   int i;
   double x[6], xv[6];
   for (i = 0; i <= 2; i++) {
     if (backward) {
-      x[i] = xx[0] * swed.nut.matrix[i][0] + 
-	     xx[1] * swed.nut.matrix[i][1] + 
-	     xx[2] * swed.nut.matrix[i][2];
+      x[i] = xx[0] * swed->nut.matrix[i][0] + 
+	     xx[1] * swed->nut.matrix[i][1] + 
+	     xx[2] * swed->nut.matrix[i][2];
     } else {
-      x[i] = xx[0] * swed.nut.matrix[0][i] + 
-	     xx[1] * swed.nut.matrix[1][i] + 
-	     xx[2] * swed.nut.matrix[2][i];
+      x[i] = xx[0] * swed->nut.matrix[0][i] + 
+	     xx[1] * swed->nut.matrix[1][i] + 
+	     xx[2] * swed->nut.matrix[2][i];
     }
   }
   if (iflag & SEFLG_SPEED) {
@@ -3721,26 +3829,26 @@ void swi_nutate(double *xx, int32 iflag, AS_BOOL backward)
      * first correct rotation */
     for (i = 0; i <= 2; i++) {
       if (backward) {
-	x[i+3] = xx[3] * swed.nut.matrix[i][0] + 
-		 xx[4] * swed.nut.matrix[i][1] + 
-		 xx[5] * swed.nut.matrix[i][2];
+	x[i+3] = xx[3] * swed->nut.matrix[i][0] + 
+		 xx[4] * swed->nut.matrix[i][1] + 
+		 xx[5] * swed->nut.matrix[i][2];
       } else {
-	x[i+3] = xx[3] * swed.nut.matrix[0][i] + 
-		 xx[4] * swed.nut.matrix[1][i] + 
-		 xx[5] * swed.nut.matrix[2][i];
+	x[i+3] = xx[3] * swed->nut.matrix[0][i] + 
+		 xx[4] * swed->nut.matrix[1][i] + 
+		 xx[5] * swed->nut.matrix[2][i];
       }
     }
     /* then apparent motion due to change of nutation during day.
      * this makes a difference of 0.01" */
     for (i = 0; i <= 2; i++) {
       if (backward) {
-	xv[i] = xx[0] * swed.nutv.matrix[i][0] + 
-	       xx[1] * swed.nutv.matrix[i][1] + 
-	       xx[2] * swed.nutv.matrix[i][2];
+	xv[i] = xx[0] * swed->nutv.matrix[i][0] + 
+	       xx[1] * swed->nutv.matrix[i][1] + 
+	       xx[2] * swed->nutv.matrix[i][2];
       } else {
-	xv[i] = xx[0] * swed.nutv.matrix[0][i] + 
-	       xx[1] * swed.nutv.matrix[1][i] + 
-	       xx[2] * swed.nutv.matrix[2][i];
+	xv[i] = xx[0] * swed->nutv.matrix[0][i] + 
+	       xx[1] * swed->nutv.matrix[1][i] + 
+	       xx[2] * swed->nutv.matrix[2][i];
       }
       /* new speed */
       xx[3+i] = x[3+i] + (x[i] - xv[i]) / NUT_SPEED_INTV;
@@ -3781,7 +3889,7 @@ static void aberr_light(double *xx, double *xe) {
  * xe_dt    	earth's position and speed at t - dt
  * dt    	time difference for which xe_dt is given
  */
-void swi_aberr_light_ex(double *xx, double *xe, double *xe_dt, double dt, int32 iflag) {
+static void swi_aberr_light_ex(double *xx, double *xe, double *xe_dt, double dt, int32 iflag) {
   int i;
   double xxs[6];
   double xx2[6];
@@ -3871,7 +3979,7 @@ void swi_aberr_light(double *xx, double *xe, int32 iflag) {
  * xx		planet's position accounted for light-time
  * dt		dt of light-time
  */
-void swi_deflect_light(double *xx, double dt, int32 iflag) 
+void swi_deflect_light(struct swe_data *swed, double *xx, double dt, int32 iflag) 
 {
   int i;
   double xx2[6];
@@ -3879,14 +3987,14 @@ void swi_deflect_light(double *xx, double dt, int32 iflag)
   double xx3[6], dx1, dx2, dtsp;
   double xsun[6], xearth[6];
   double sina, sin_sunr, meff_fact;
-  struct plan_data *pedp = &swed.pldat[SEI_EARTH];
-  struct plan_data *psdp = &swed.pldat[SEI_SUNBARY];
+  struct plan_data *pedp = &swed->pldat[SEI_EARTH];
+  struct plan_data *psdp = &swed->pldat[SEI_SUNBARY];
   int32 iephe = pedp->iephe;
   for (i = 0; i <= 5; i++)
     xearth[i] = pedp->x[i];
   if (iflag & SEFLG_TOPOCTR)
     for (i = 0; i <= 5; i++)
-      xearth[i] += swed.topd.xobs[i];
+      xearth[i] += swed->topd.xobs[i];
   /* U = planetbary(t-tau) - earthbary(t) = planetgeo */
   for (i = 0; i <= 2; i++) 
     u[i] = xx[i]; 
@@ -4028,15 +4136,15 @@ void swi_deflect_light(double *xx, double dt, int32 iflag)
  * iflag	flags
  * serr         error string
  */
-static int app_pos_etc_sun(int32 iflag, char *serr)
+static int app_pos_etc_sun(struct swe_data *swed, int32 iflag, char *serr)
 {
   int i, j, niter, retc = OK;
   int32 flg1, flg2;
   double xx[6], xxsv[6], dx[3], dt, t = 0;
   double xearth[6], xsun[6], xobs[6];
-  struct plan_data *pedp = &swed.pldat[SEI_EARTH];
-  struct plan_data *psdp = &swed.pldat[SEI_SUNBARY];
-  struct epsilon *oe = &swed.oec2000;
+  struct plan_data *pedp = &swed->pldat[SEI_EARTH];
+  struct plan_data *psdp = &swed->pldat[SEI_SUNBARY];
+  struct epsilon *oe = &swed->oec2000;
   /* if the same conversions have already been done for the same 
    * date, then return */
   flg1 = iflag & ~SEFLG_EQUATORIAL & ~SEFLG_XYZ;
@@ -4051,13 +4159,13 @@ static int app_pos_etc_sun(int32 iflag, char *serr)
    ************************************/
   /* if topocentric position is wanted  */
   if (iflag & SEFLG_TOPOCTR) { 
-    if (swed.topd.teval != pedp->teval
-      || swed.topd.teval == 0) {
-      if (swi_get_observer(pedp->teval, iflag | SEFLG_NONUT, DO_SAVE, xobs, serr) != OK)
+    if (swed->topd.teval != pedp->teval
+      || swed->topd.teval == 0) {
+      if (swi_get_observer(swed, pedp->teval, iflag | SEFLG_NONUT, DO_SAVE, xobs, serr) != OK)
         return ERR;
     } else {
       for (i = 0; i <= 5; i++)
-        xobs[i] = swed.topd.xobs[i];
+        xobs[i] = swed->topd.xobs[i];
     }
     /* barycentric position of observer */
     for (i = 0; i <= 5; i++)
@@ -4112,12 +4220,12 @@ static int app_pos_etc_sun(int32 iflag, char *serr)
 	   * if heliocentric or barycentric earth, new earth at t' */
 	  case SEFLG_JPLEPH:
 	    if ((iflag & SEFLG_HELCTR) || (iflag & SEFLG_BARYCTR))
-	      retc = swi_pleph(t, J_EARTH, J_SBARY, xearth, serr);
+	      retc = swi_pleph(swed, t, J_EARTH, J_SBARY, xearth, serr);
 	    else
-	      retc = swi_pleph(t, J_SUN, J_SBARY, xsun, serr);
+	      retc = swi_pleph(swed, t, J_SUN, J_SBARY, xsun, serr);
 	    if (retc != OK) {
-	      swi_close_jpl_file();
-	      swed.jpl_file_is_open = FALSE;
+	      swi_close_jpl_file(swed);
+	      swed->jpl_file_is_open = FALSE;
 	      return(retc);
 	    } 
 	    break;
@@ -4126,9 +4234,9 @@ static int app_pos_etc_sun(int32 iflag, char *serr)
 	      retc = sweph(t, SEI_SUN, SEI_FILE_PLANET, iflag, NULL, NO_SAVE, xearth, serr);
 	    */
 	    if ((iflag & SEFLG_HELCTR) || (iflag & SEFLG_BARYCTR)) {
-	      retc = sweplan(t, SEI_EARTH, SEI_FILE_PLANET, iflag, NO_SAVE, xearth, NULL, xsun, NULL, serr);
+	      retc = sweplan(swed, t, SEI_EARTH, SEI_FILE_PLANET, iflag, NO_SAVE, xearth, NULL, xsun, NULL, serr);
             } else {
-	      retc = sweph(t, SEI_SUNBARY, SEI_FILE_PLANET, iflag, NULL, NO_SAVE, xsun, serr);
+	      retc = sweph(swed, t, SEI_SUNBARY, SEI_FILE_PLANET, iflag, NULL, NO_SAVE, xsun, serr);
 	    }
 	    break;
           default:
@@ -4172,8 +4280,8 @@ static int app_pos_etc_sun(int32 iflag, char *serr)
     for (i = 3; i <= 5; i++)
       xx[i] = 0;
   /* ICRS to J2000 */
-  if (!(iflag & SEFLG_ICRS) && swi_get_denum(SEI_SUN, iflag) >= 403) {
-    swi_bias(xx, t, iflag, FALSE);
+  if (!(iflag & SEFLG_ICRS) && swi_get_denum(swed, SEI_SUN, iflag) >= 403) {
+    swi_bias(swed, xx, t, iflag, FALSE);
   }/**/
   /* save J2000 coordinates; required for sidereal positions */
   for (i = 0; i <= 5; i++)
@@ -4182,13 +4290,13 @@ static int app_pos_etc_sun(int32 iflag, char *serr)
    * precession, equator 2000 -> equator of date *
    ************************************************/
   if (!(iflag & SEFLG_J2000)) {
-    swi_precess(xx, pedp->teval, iflag, J2000_TO_J);/**/
+    swi_precess(swed, xx, pedp->teval, iflag, J2000_TO_J);/**/
     if (iflag & SEFLG_SPEED)
-      swi_precess_speed(xx, pedp->teval, iflag, J2000_TO_J);/**/ 
-    oe = &swed.oec;
+      swi_precess_speed(swed, xx, pedp->teval, iflag, J2000_TO_J);/**/ 
+    oe = &swed->oec;
   } else
-    oe = &swed.oec2000;
-  return app_pos_rest(pedp, iflag, xx, xxsv, oe, serr);
+    oe = &swed->oec2000;
+  return app_pos_rest(swed, pedp, iflag, xx, xxsv, oe, serr);
 }
 
 /* transforms the position of the moon:
@@ -4205,15 +4313,15 @@ static int app_pos_etc_sun(int32 iflag, char *serr)
  * consider the motions of the earth and the moon 
  * related to the solar system barycenter.
  */
-static int app_pos_etc_moon(int32 iflag, char *serr)
+static int app_pos_etc_moon(struct swe_data *swed, int32 iflag, char *serr)
 {
   int i;
   int32 flg1, flg2;
   double xx[6], xxsv[6], xobs[6], xxm[6], xs[6], xe[6], xobs2[6], dt;
-  struct plan_data *pedp = &swed.pldat[SEI_EARTH];
-  struct plan_data *psdp = &swed.pldat[SEI_SUNBARY];
-  struct plan_data *pdp = &swed.pldat[SEI_MOON];
-  struct epsilon *oe = &swed.oec;
+  struct plan_data *pedp = &swed->pldat[SEI_EARTH];
+  struct plan_data *psdp = &swed->pldat[SEI_SUNBARY];
+  struct plan_data *pdp = &swed->pldat[SEI_MOON];
+  struct epsilon *oe = &swed->oec;
   double t = 0; 
   int32 retc; 
   /* if the same conversions have already been done for the same 
@@ -4239,13 +4347,13 @@ static int app_pos_etc_moon(int32 iflag, char *serr)
    * observer
    *******************************/
   if (iflag & SEFLG_TOPOCTR) {
-    if (swed.topd.teval != pdp->teval
-      || swed.topd.teval == 0) {
-      if (swi_get_observer(pdp->teval, iflag | SEFLG_NONUT, DO_SAVE, xobs, serr) != OK)
+    if (swed->topd.teval != pdp->teval
+      || swed->topd.teval == 0) {
+      if (swi_get_observer(swed, pdp->teval, iflag | SEFLG_NONUT, DO_SAVE, xobs, serr) != OK)
         return ERR;
     } else {
       for (i = 0; i <= 5; i++)
-        xobs[i] = swed.topd.xobs[i];
+        xobs[i] = swed->topd.xobs[i];
     }
     for (i = 0; i <= 5; i++)
       xxm[i] -= xobs[i];
@@ -4284,14 +4392,14 @@ static int app_pos_etc_moon(int32 iflag, char *serr)
     t = pdp->teval - dt;
     switch(pdp->iephe) {
       case SEFLG_JPLEPH:
-        retc = swi_pleph(t, J_MOON, J_EARTH, xx, serr);
+        retc = swi_pleph(swed, t, J_MOON, J_EARTH, xx, serr);
         if (retc == OK)
-          retc = swi_pleph(t, J_EARTH, J_SBARY, xe, serr);
+          retc = swi_pleph(swed, t, J_EARTH, J_SBARY, xe, serr);
         if (retc == OK && (iflag & SEFLG_HELCTR))
-          retc = swi_pleph(t, J_SUN, J_SBARY, xs, serr);
+          retc = swi_pleph(swed, t, J_SUN, J_SBARY, xs, serr);
         if (retc != OK) {
-	      swi_close_jpl_file();
-	      swed.jpl_file_is_open = FALSE;
+	      swi_close_jpl_file(swed);
+	      swed->jpl_file_is_open = FALSE;
 	      /* light-time point outside the JPL file: error, as for the Sun
 	       * and the planets (before 2026-11-19 the Moon was computed
 	       * from unset xx[] and xe[]) */
@@ -4302,7 +4410,7 @@ static int app_pos_etc_moon(int32 iflag, char *serr)
 	}
 	break;
       case SEFLG_SWIEPH:
-        retc = sweplan(t, SEI_MOON, SEI_FILE_PLANET, iflag, NO_SAVE, xx, xe, xs, NULL, serr);
+        retc = sweplan(swed, t, SEI_MOON, SEI_FILE_PLANET, iflag, NO_SAVE, xx, xe, xs, NULL, serr);
         if (retc != OK)
           return(retc);
 	for (i = 0; i <= 5; i++) {
@@ -4323,7 +4431,7 @@ static int app_pos_etc_moon(int32 iflag, char *serr)
     }
     }
     if (iflag & SEFLG_TOPOCTR) {
-      if (swi_get_observer(t, iflag | SEFLG_NONUT, NO_SAVE, xobs2, NULL) != OK)
+      if (swi_get_observer(swed, t, iflag | SEFLG_NONUT, NO_SAVE, xobs2, NULL) != OK)
 	  return ERR;
       for (i = 0; i <= 5; i++)
 	xobs2[i] += xe[i];
@@ -4383,8 +4491,8 @@ static int app_pos_etc_moon(int32 iflag, char *serr)
     for (i = 3; i <= 5; i++)
       xx[i] = 0;
   /* ICRS to J2000 */
-  if (!(iflag & SEFLG_ICRS) && swi_get_denum(SEI_MOON, iflag) >= 403) {
-    swi_bias(xx, t, iflag, FALSE);
+  if (!(iflag & SEFLG_ICRS) && swi_get_denum(swed, SEI_MOON, iflag) >= 403) {
+    swi_bias(swed, xx, t, iflag, FALSE);
   }/**/
   /* save J2000 coordinates; required for sidereal positions */
   for (i = 0; i <= 5; i++)
@@ -4393,13 +4501,13 @@ static int app_pos_etc_moon(int32 iflag, char *serr)
    * precession, equator 2000 -> equator of date *
    ************************************************/
   if (!(iflag & SEFLG_J2000)) {
-    swi_precess(xx, pdp->teval, iflag, J2000_TO_J);
+    swi_precess(swed, xx, pdp->teval, iflag, J2000_TO_J);
     if (iflag & SEFLG_SPEED)
-      swi_precess_speed(xx, pdp->teval, iflag, J2000_TO_J); 
-    oe = &swed.oec;
+      swi_precess_speed(swed, xx, pdp->teval, iflag, J2000_TO_J); 
+    oe = &swed->oec;
   } else
-    oe = &swed.oec2000;
-  return app_pos_rest(pdp, iflag, xx, xxsv, oe, serr);
+    oe = &swed->oec2000;
+  return app_pos_rest(swed, pdp, iflag, xx, xxsv, oe, serr);
 }
 
 /* transforms the position of the barycentric sun:
@@ -4408,13 +4516,13 @@ static int app_pos_etc_moon(int32 iflag, char *serr)
  * iflag	flags
  * serr         error string
  */
-static int app_pos_etc_sbar(int32 iflag, char *serr)
+static int app_pos_etc_sbar(struct swe_data *swed, int32 iflag, char *serr)
 {
   int i;
   double xx[6], xxsv[6], dt;
-  struct plan_data *psdp = &swed.pldat[SEI_EARTH];
-  struct plan_data *psbdp = &swed.pldat[SEI_SUNBARY];
-  struct epsilon *oe = &swed.oec;
+  struct plan_data *psdp = &swed->pldat[SEI_EARTH];
+  struct plan_data *psbdp = &swed->pldat[SEI_SUNBARY];
+  struct epsilon *oe = &swed->oec;
   /* the conversions will be done with xx[]. */
   for (i = 0; i <= 5; i++) 
     xx[i] = psbdp->x[i];
@@ -4430,8 +4538,8 @@ static int app_pos_etc_sbar(int32 iflag, char *serr)
     for (i = 3; i <= 5; i++)
       xx[i] = 0;
   /* ICRS to J2000 */
-  if (!(iflag & SEFLG_ICRS) && swi_get_denum(SEI_SUN, iflag) >= 403) {
-    swi_bias(xx, psdp->teval, iflag, FALSE);
+  if (!(iflag & SEFLG_ICRS) && swi_get_denum(swed, SEI_SUN, iflag) >= 403) {
+    swi_bias(swed, xx, psdp->teval, iflag, FALSE);
   }/**/
   /* save J2000 coordinates; required for sidereal positions */
   for (i = 0; i <= 5; i++)
@@ -4440,13 +4548,13 @@ static int app_pos_etc_sbar(int32 iflag, char *serr)
    * precession, equator 2000 -> equator of date *
    ************************************************/
   if (!(iflag & SEFLG_J2000)) {
-    swi_precess(xx, psbdp->teval, iflag, J2000_TO_J);
+    swi_precess(swed, xx, psbdp->teval, iflag, J2000_TO_J);
     if (iflag & SEFLG_SPEED)
-      swi_precess_speed(xx, psbdp->teval, iflag, J2000_TO_J); 
-    oe = &swed.oec;
+      swi_precess_speed(swed, xx, psbdp->teval, iflag, J2000_TO_J); 
+    oe = &swed->oec;
   } else
-    oe = &swed.oec2000;
-  return app_pos_rest(psdp, iflag, xx, xxsv, oe, serr);
+    oe = &swed->oec2000;
+  return app_pos_rest(swed, psdp, iflag, xx, xxsv, oe, serr);
 }
 
 /* transforms position of mean lunar node or apogee:
@@ -4464,12 +4572,12 @@ static int app_pos_etc_sbar(int32 iflag, char *serr)
  * iflag	flags
  * serr         error string
  */
-static int app_pos_etc_mean(int ipl, int32 iflag, char *serr) 
+static int app_pos_etc_mean(struct swe_data *swed, int ipl, int32 iflag, char *serr) 
 {
   int i;
   int32 flg1, flg2;
   double xx[6], xxsv[6];
-  struct plan_data *pdp = &swed.nddat[ipl];
+  struct plan_data *pdp = &swed->nddat[ipl];
   struct epsilon *oe;
   /* if the same conversions have already been done for the same 
    * date, then return */
@@ -4484,35 +4592,35 @@ static int app_pos_etc_mean(int ipl, int32 iflag, char *serr)
     xx[i] = pdp->x[i];
   /* cartesian equatorial coordinates */
   swi_polcart_sp(xx, xx);
-  swi_coortrf2(xx, xx, -swed.oec.seps, swed.oec.ceps);
-  swi_coortrf2(xx+3, xx+3, -swed.oec.seps, swed.oec.ceps);
+  swi_coortrf2(xx, xx, -swed->oec.seps, swed->oec.ceps);
+  swi_coortrf2(xx+3, xx+3, -swed->oec.seps, swed->oec.ceps);
   if (!(iflag & SEFLG_SPEED))
     for (i = 3; i <= 5; i++)
       xx[i] = 0;
   /* J2000 coordinates; required for sidereal positions */
   if (((iflag & SEFLG_SIDEREAL) 
-    && (swed.sidd.sid_mode & SE_SIDBIT_ECL_T0))
-      || (swed.sidd.sid_mode & SE_SIDBIT_SSY_PLANE)) {
+    && (swed->sidd.sid_mode & SE_SIDBIT_ECL_T0))
+      || (swed->sidd.sid_mode & SE_SIDBIT_SSY_PLANE)) {
     for (i = 0; i <= 5; i++)
       xxsv[i] = xx[i];
     /* xxsv is not J2000 yet! */
     if (pdp->teval != J2000) {
-      swi_precess(xxsv, pdp->teval, iflag, J_TO_J2000);
+      swi_precess(swed, xxsv, pdp->teval, iflag, J_TO_J2000);
       if (iflag & SEFLG_SPEED)
-        swi_precess_speed(xxsv, pdp->teval, iflag, J_TO_J2000); 
+        swi_precess_speed(swed, xxsv, pdp->teval, iflag, J_TO_J2000); 
     }
   }
   /*****************************************************
    * if no precession, equator of date -> equator 2000 *
    *****************************************************/
   if (iflag & SEFLG_J2000) {
-    swi_precess(xx, pdp->teval, iflag, J_TO_J2000); 
+    swi_precess(swed, xx, pdp->teval, iflag, J_TO_J2000); 
     if (iflag & SEFLG_SPEED)
-      swi_precess_speed(xx, pdp->teval, iflag, J_TO_J2000); 
-    oe = &swed.oec2000;
+      swi_precess_speed(swed, xx, pdp->teval, iflag, J_TO_J2000); 
+    oe = &swed->oec2000;
   } else
-    oe = &swed.oec;
-  return app_pos_rest(pdp, iflag, xx, xxsv, oe, serr);
+    oe = &swed->oec;
+  return app_pos_rest(swed, pdp, iflag, xx, xxsv, oe, serr);
 }
 
 /* name of a body for error messages: SEI_ number of a body in a planet
@@ -4534,7 +4642,7 @@ static void body_name_for_msg(int ibdy, char *s)
  * ifno		file number
  * serr		error string
  */
-static int get_new_segment(double tjd, int ipli, int ifno, char *serr) 
+static int get_new_segment(struct swe_data *swed, double tjd, int ipli, int ifno, char *serr) 
 {
   int i, j, k, m, n, o, icoord, retc;
   int32 iseg;
@@ -4543,8 +4651,8 @@ static int get_new_segment(double tjd, int ipli, int ifno, char *serr)
   int nco;
   int idbl;
   unsigned char c[4];
-  struct plan_data *pdp = &swed.pldat[ipli];
-  struct file_data *fdp = &swed.fidat[ifno];
+  struct plan_data *pdp = &swed->pldat[ipli];
+  struct file_data *fdp = &swed->fidat[ifno];
   FILE *fp = fdp->fptr;
   int freord  = (int) fdp->iflg & SEI_FILE_REORD;
   int fendian = (int) fdp->iflg & SEI_FILE_LITENDIAN;
@@ -4562,7 +4670,7 @@ static int get_new_segment(double tjd, int ipli, int ifno, char *serr)
       char snam[AS_MAXCH], sd0[60], sd1[60], sd2[60];
       body_name_for_msg(pdp->ibdy, snam);
       sprintf(serr, "%s not available at %s; restricted to %s - %s", snam,
-	      jd_and_date(tjd, sd0), jd_and_date(pdp->tfstart, sd1), jd_and_date(pdp->tfend, sd2));
+	      jd_and_date(swed, tjd, sd0), jd_and_date(swed, pdp->tfstart, sd1), jd_and_date(swed, pdp->tfend, sd2));
     }
     return(NOT_AVAILABLE);
   } // end of new code from 6 March 2026
@@ -4574,7 +4682,7 @@ static int get_new_segment(double tjd, int ipli, int ifno, char *serr)
       char snam[AS_MAXCH], sd0[60], sd1[60], sd2[60];
       body_name_for_msg(pdp->ibdy, snam);
       sprintf(serr, "%s not available at %s; restricted to %s - %s", snam,
-	      jd_and_date(tjd, sd0), jd_and_date(pdp->tfstart, sd1), jd_and_date(pdp->tfend, sd2));
+	      jd_and_date(swed, tjd, sd0), jd_and_date(swed, pdp->tfstart, sd1), jd_and_date(swed, pdp->tfend, sd2));
     }
     return(NOT_AVAILABLE);
   }
@@ -4590,7 +4698,7 @@ static int get_new_segment(double tjd, int ipli, int ifno, char *serr)
   pdp->tseg1 = pdp->tseg0 + pdp->dseg;
   /* get file position of coefficients from file */
   fpos = pdp->lndx0 + iseg * 3;
-  retc = do_fread((void *) &fpos, 3, 1, 4, fp, fpos, freord, fendian, ifno, serr);
+  retc = do_fread(swed, (void *) &fpos, 3, 1, 4, fp, fpos, freord, fendian, ifno, serr);
   if (retc != OK)
     goto return_error_gns;
   fseek(fp, fpos, SEEK_SET);
@@ -4603,12 +4711,12 @@ static int get_new_segment(double tjd, int ipli, int ifno, char *serr)
     idbl = icoord * pdp->ncoe;
     /* first read header */
     /* first bit indicates number of sizes of packed coefficients */
-    retc = do_fread((void *) &c[0], 1, 2, 1, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
+    retc = do_fread(swed, (void *) &c[0], 1, 2, 1, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
     if (retc != OK)
       goto return_error_gns;
     if (c[0] & 128) {
       nsizes = 6;
-      retc = do_fread((void *) (c+2), 1, 2, 1, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
+      retc = do_fread(swed, (void *) (c+2), 1, 2, 1, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
       if (retc != OK)
 	goto return_error_gns;
       nsize[0] = (int) c[1] / 16;
@@ -4646,7 +4754,7 @@ static int get_new_segment(double tjd, int ipli, int ifno, char *serr)
       if (i < 4) {
 	j = (4 - i);
 	k = nsize[i];
-	retc = do_fread((void *) &longs[0], j, k, 4, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
+	retc = do_fread(swed, (void *) &longs[0], j, k, 4, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
 	if (retc != OK)
 	  goto return_error_gns;
 	for (m = 0; m < k; m++, idbl++) {
@@ -4658,7 +4766,7 @@ static int get_new_segment(double tjd, int ipli, int ifno, char *serr)
       } else if (i == 4) {		/* half byte packing */
 	j = 1;
 	k = (nsize[i] + 1) / 2;
-	retc = do_fread((void *) longs, j, k, 4, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
+	retc = do_fread(swed, (void *) longs, j, k, 4, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
 	if (retc != OK)
 	  goto return_error_gns;
 	for (m = 0, j = 0; 
@@ -4677,7 +4785,7 @@ static int get_new_segment(double tjd, int ipli, int ifno, char *serr)
       } else if (i == 5) {		/* quarter byte packing */
 	j = 1;
 	k = (nsize[i] + 3) / 4;
-	retc = do_fread((void *) longs, j, k, 4, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
+	retc = do_fread(swed, (void *) longs, j, k, 4, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
 	if (retc != OK)
 	  goto return_error_gns;
 	for (m = 0, j = 0; 
@@ -4698,7 +4806,7 @@ static int get_new_segment(double tjd, int ipli, int ifno, char *serr)
   }
   return(OK);
 return_error_gns:
-  swe_close();
+  swe_ctx_close(swed);
   return ERR;
 }
 
@@ -4707,7 +4815,7 @@ return_error_gns:
  * ifno         file #
  * serr         error string
  */
-static int read_const(int ifno, char *serr) 
+static int read_const(struct swe_data *swed, int ifno, char *serr) 
 { 
   char *c, c2, *sp;
   char s[AS_MAXCH*2], s2[AS_MAXCH];
@@ -4724,7 +4832,7 @@ static int read_const(int ifno, char *serr)
   int32 testendian;
   double doubles[20];
   struct plan_data *pdp;
-  struct file_data *fdp = &swed.fidat[ifno];
+  struct file_data *fdp = &swed->fidat[ifno];
   char *serr_file_damage = "Ephemeris file %s is damaged (0%s). ";
   char *smsg = "";
   int nbytes_ipl = 2;
@@ -4806,18 +4914,18 @@ static int read_const(int ifno, char *serr)
     strncpy(sastnam, s, lastnam+i);	// fixed 19-nov-19
     *(sastnam+lastnam+i) = '\0';
     /* save elements, they are required for swe_plan_pheno() */
-    strcpy(swed.astelem, s);
+    strcpy(swed->astelem, s);
     /* required for magnitude */
-    swed.ast_H = atof(s + 35 + i);
-    swed.ast_G = atof(s + 42 + i);
-    if (swed.ast_G == 0) swed.ast_G = 0.15;
+    swed->ast_H = atof(s + 35 + i);
+    swed->ast_G = atof(s + 42 + i);
+    if (swed->ast_G == 0) swed->ast_G = 0.15;
     /* diameter in kilometers, not always given: */
     strncpy(s2, s+51+i, 7);
     *(s2 + 7) = '\0';
-    swed.ast_diam = atof(s2);
-    if (swed.ast_diam == 0) {
+    swed->ast_diam = atof(s2);
+    if (swed->ast_diam == 0) {
       /* estimate the diameter from magnitude; assume albedo = 0.15 */
-      swed.ast_diam = 1329/sqrt(0.15) * pow(10, -0.2 * swed.ast_H);
+      swed->ast_diam = 1329/sqrt(0.15) * pow(10, -0.2 * swed->ast_H);
     }
   }
   /************************************* 
@@ -4854,7 +4962,7 @@ static int read_const(int ifno, char *serr)
   /************************************* 
    * length of file correct?           * 
    *************************************/
-  retc = do_fread((void *) &lng, 4, 1, 4, fp, SEI_CURR_FPOS, freord,
+  retc = do_fread(swed, (void *) &lng, 4, 1, 4, fp, SEI_CURR_FPOS, freord,
 fendian, ifno, serr);
   if (retc != OK)
     goto return_error;
@@ -4871,18 +4979,18 @@ fendian, ifno, serr);
   /********************************************************** 
    * DE number of JPL ephemeris which this file is based on * 
    **********************************************************/
-  retc = do_fread((void *) &fdp->sweph_denum, 4, 1, 4, fp, fpos, freord,
+  retc = do_fread(swed, (void *) &fdp->sweph_denum, 4, 1, 4, fp, fpos, freord,
 fendian, ifno, serr);
   if (retc != OK)
     goto return_error;
   /************************************* 
    * start and end epoch of file       * 
    *************************************/
-  retc = do_fread((void *) &fdp->tfstart, 8, 1, 8, fp, SEI_CURR_FPOS,
+  retc = do_fread(swed, (void *) &fdp->tfstart, 8, 1, 8, fp, SEI_CURR_FPOS,
 freord, fendian, ifno, serr);
   if (retc != OK)
     goto return_error;
-  retc = do_fread((void *) &fdp->tfend, 8, 1, 8, fp, SEI_CURR_FPOS, freord,
+  retc = do_fread(swed, (void *) &fdp->tfend, 8, 1, 8, fp, SEI_CURR_FPOS, freord,
 fendian, ifno, serr);
   if (retc != OK)
     goto return_error;
@@ -4890,7 +4998,7 @@ fendian, ifno, serr);
   /************************************* 
    * how many planets are in file?     * 
    *************************************/
-  retc = do_fread((void *) &nplan, 2, 1, 2, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
+  retc = do_fread(swed, (void *) &nplan, 2, 1, 2, fp, SEI_CURR_FPOS, freord, fendian, ifno, serr);
   if (retc != OK)
     goto return_error;
   if (nplan > 256) {
@@ -4903,7 +5011,7 @@ fendian, ifno, serr);
   }
   fdp->npl = nplan;
   /* which ones?                       */
-  retc = do_fread((void *) fdp->ipl, nbytes_ipl, (int) nplan, sizeof(int), fp, SEI_CURR_FPOS,
+  retc = do_fread(swed, (void *) fdp->ipl, nbytes_ipl, (int) nplan, sizeof(int), fp, SEI_CURR_FPOS,
 freord, fendian, ifno, serr);
   if (retc != OK)
     goto return_error;
@@ -4957,7 +5065,7 @@ freord, fendian, ifno, serr);
    *************************************/
   fpos = ftell(fp);
   /* read CRC from file */
-  retc = do_fread((void *) &ulng, 4, 1, 4, fp, SEI_CURR_FPOS, freord,
+  retc = do_fread(swed, (void *) &ulng, 4, 1, 4, fp, SEI_CURR_FPOS, freord,
 fendian, ifno, serr);
   if (retc != OK)
     goto return_error;
@@ -4982,15 +5090,15 @@ fendian, ifno, serr);
    *************************************/
   /* clight, aunit, helgravconst, ratme, sunradius 
    * these constants are currently not in use */
-  retc = do_fread((void *) &doubles[0], 8, 5, 8, fp, SEI_CURR_FPOS, freord,
+  retc = do_fread(swed, (void *) &doubles[0], 8, 5, 8, fp, SEI_CURR_FPOS, freord,
 fendian, ifno, serr);
   if (retc != OK)
     goto return_error;
-  swed.gcdat.clight       = doubles[0];
-  swed.gcdat.aunit        = doubles[1];
-  swed.gcdat.helgravconst = doubles[2];
-  swed.gcdat.ratme        = doubles[3];
-  swed.gcdat.sunradius    = doubles[4];
+  swed->gcdat.clight       = doubles[0];
+  swed->gcdat.aunit        = doubles[1];
+  swed->gcdat.helgravconst = doubles[2];
+  swed->gcdat.ratme        = doubles[3];
+  swed->gcdat.sunradius    = doubles[4];
   /************************************* 
    * read constants of planets         * 
    *************************************/
@@ -4998,31 +5106,31 @@ fendian, ifno, serr);
     /* get SEI_ planet number */
     ipli = fdp->ipl[kpl];
     if (ipli >= SE_AST_OFFSET) {
-      pdp = &swed.pldat[SEI_ANYBODY];
+      pdp = &swed->pldat[SEI_ANYBODY];
     } else if (ipli >= SE_PLMOON_OFFSET) {
-      pdp = &swed.pldat[SEI_ANYBODY];
+      pdp = &swed->pldat[SEI_ANYBODY];
     } else {
-      pdp = &swed.pldat[ipli];
+      pdp = &swed->pldat[ipli];
     }
     pdp->ibdy = ipli;
     /* file position of planet's index */
-    retc = do_fread((void *) &pdp->lndx0, 4, 1, 4, fp, SEI_CURR_FPOS,
+    retc = do_fread(swed, (void *) &pdp->lndx0, 4, 1, 4, fp, SEI_CURR_FPOS,
 freord, fendian, ifno, serr);
     if (retc != OK)
       goto return_error;
     /* flags: helio/geocentric, rotation, reference ellipse */
-    retc = do_fread((void *) &pdp->iflg, 1, 1, sizeof(int32), fp,
+    retc = do_fread(swed, (void *) &pdp->iflg, 1, 1, sizeof(int32), fp,
 SEI_CURR_FPOS, freord, fendian, ifno, serr);
     if (retc != OK)
       goto return_error;
     /* number of chebyshew coefficients / segment  */
     /* = interpolation order +1                    */
-    retc = do_fread((void *) &pdp->ncoe, 1, 1, sizeof(int), fp,
+    retc = do_fread(swed, (void *) &pdp->ncoe, 1, 1, sizeof(int), fp,
 SEI_CURR_FPOS, freord, fendian, ifno, serr);
     if (retc != OK)
       goto return_error;
     /* rmax = normalisation factor */
-    retc = do_fread((void *) &lng, 4, 1, 4, fp, SEI_CURR_FPOS, freord,
+    retc = do_fread(swed, (void *) &lng, 4, 1, 4, fp, SEI_CURR_FPOS, freord,
 fendian, ifno, serr);
     if (retc != OK)
       goto return_error;
@@ -5034,7 +5142,7 @@ fendian, ifno, serr);
     }
     /* start and end epoch of planetary ephemeris,   */
     /* segment length, and orbital elements          */
-    retc = do_fread((void *) doubles, 8, 10, 8, fp, SEI_CURR_FPOS, freord,
+    retc = do_fread(swed, (void *) doubles, 8, 10, 8, fp, SEI_CURR_FPOS, freord,
 fendian, ifno, serr);
     if (retc != OK)
       goto return_error;
@@ -5071,7 +5179,7 @@ fendian, ifno, serr);
         }
       }
       pdp->refep = (double *) malloc((size_t) pdp->ncoe * 2 * 8); 
-      retc = do_fread((void *) pdp->refep, 8, 2*pdp->ncoe, 8, fp,
+      retc = do_fread(swed, (void *) pdp->refep, 8, 2*pdp->ncoe, 8, fp,
 SEI_CURR_FPOS, freord, fendian, ifno, serr); 
       if (retc != OK) {
 	free(pdp->refep);  /* 2015-may-5 */
@@ -5089,7 +5197,7 @@ file_damage:
     }
   }
 return_error:
-  swe_close();
+  swe_ctx_close(swed);
   return(ERR);
 }
 
@@ -5107,7 +5215,7 @@ return_error:
  * ifno		file number
  * serr		error string
  */
-static int do_fread(void *trg, int size, int count, int corrsize, FILE *fp, int32 fpos, int freord, int fendian, int ifno, char *serr)
+static int do_fread(struct swe_data *swed, void *trg, int size, int count, int corrsize, FILE *fp, int32 fpos, int freord, int fendian, int ifno, char *serr)
 {
   int i, j, k; 
   int totsize;
@@ -5121,8 +5229,8 @@ static int do_fread(void *trg, int size, int count, int corrsize, FILE *fp, int3
     if (fread((void *) targ, (size_t) totsize, 1, fp) == 0) {
       if (serr != NULL) {
 	strcpy(serr, "Ephemeris file is damaged (1). ");
-	if (strlen(serr) + strlen(swed.fidat[ifno].fnam) < AS_MAXCH - 1) {
-	  sprintf(serr, "Ephemeris file %s is damaged (2).", swed.fidat[ifno].fnam);
+	if (strlen(serr) + strlen(swed->fidat[ifno].fnam) < AS_MAXCH - 1) {
+	  sprintf(serr, "Ephemeris file %s is damaged (2).", swed->fidat[ifno].fnam);
 	}
       }
       return(ERR);
@@ -5132,8 +5240,8 @@ static int do_fread(void *trg, int size, int count, int corrsize, FILE *fp, int3
     if (fread((void *) &space[0], (size_t) totsize, 1, fp) == 0) {
       if (serr != NULL) {
 	strcpy(serr, "Ephemeris file is damaged (3). ");
-	if (strlen(serr) + strlen(swed.fidat[ifno].fnam) < AS_MAXCH - 1) {
-	  sprintf(serr, "Ephemeris file %s is damaged (4).", swed.fidat[ifno].fnam);
+	if (strlen(serr) + strlen(swed->fidat[ifno].fnam) < AS_MAXCH - 1) {
+	  sprintf(serr, "Ephemeris file %s is damaged (4).", swed->fidat[ifno].fnam);
 	}
       }
       return(ERR);
@@ -5166,7 +5274,7 @@ static int do_fread(void *trg, int size, int count, int corrsize, FILE *fp, int3
  *
  * ipli		planet number
  */
-static void rot_back(int ipli)
+static void rot_back(struct swe_data *swed, int ipli)
 {
   int i;
   double t, tdiff;
@@ -5181,7 +5289,7 @@ static void rot_back(int ipli)
   // double eps2000 = 0.409092804;       	// eps 2000 in radians 
   double seps2000 = 0.39777715572793088;  	// sin(eps2000) 
   double ceps2000 = 0.91748206215761929;	// cos(eps2000) 
-  struct plan_data *pdp = &swed.pldat[ipli];
+  struct plan_data *pdp = &swed->pldat[ipli];
   int nco = pdp->ncoe;
   t = pdp->tseg0 + pdp->dseg / 2;
   chcfx = pdp->segp;
@@ -5371,7 +5479,7 @@ static void nut_matrix(struct nut *nu, struct epsilon *oe)
  * of t0(ayanamsa) or J2000. it is excluded by
  * #ifdef SID_TNODE_FROM_ECL_T0
  */ 
-static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr) 
+static int lunar_osc_elem(struct swe_data *swed, double tjd, int ipl, int32 iflag, char *serr) 
 {
   int i, j, istart;
   int ipli = SEI_MOON;
@@ -5390,19 +5498,19 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
   double uu, ny, sema, ecce, Gmsm, c2, v2, pp;
   int32 speedf1, speedf2;
 #ifdef SID_TNODE_FROM_ECL_T0
-  struct sid_data *sip = &swed.sidd;
+  struct sid_data *sip = &swed->sidd;
   struct epsilon oectmp;
 #endif
-  oe = &swed.oec;
+  oe = &swed->oec;
 #ifdef SID_TNODE_FROM_ECL_T0
   if (iflag & SEFLG_SIDEREAL) {
-    calc_epsilon(sip->t0, iflag, &oectmp);
+    calc_epsilon(swed, sip->t0, iflag, &oectmp);
     oe = &oectmp;
   } else if (iflag & SEFLG_J2000) {
-    oe = &swed.oec2000;
+    oe = &swed->oec2000;
   }
 #endif
-  ndp = &swed.nddat[ipl];
+  ndp = &swed->nddat[ipl];
   /* if elements have already been computed for this date, return 
    * if speed flag has been turned on, recompute */
   flg1 = iflag & ~SEFLG_EQUATORIAL & ~SEFLG_XYZ;
@@ -5440,7 +5548,7 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
   }
   /* there may be a moon of wrong ephemeris in save area
    * force new computation: */
-  swed.pldat[SEI_MOON].teval = 0;
+  swed->pldat[SEI_MOON].teval = 0;
   if (iflag & SEFLG_SPEED) {
     istart = 0;
   } else {
@@ -5461,7 +5569,7 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
 	  t = tjd;
 	}
 	xp = xpos[i];
-	retc = jplplan(t, ipli, iflag, NO_SAVE, xp, NULL, NULL, serr);
+	retc = jplplan(swed, t, ipli, iflag, NO_SAVE, xp, NULL, NULL, serr);
 	/* read error or corrupt file */
 	if (retc == ERR)
 	  return(ERR);
@@ -5473,7 +5581,7 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
 	 * of computation speed. */
 	if ((iflag & SEFLG_TRUEPOS) == 0 && retc >= OK) { 
 	  dt = sqrt(square_sum(xpos[i])) * AUNIT / CLIGHT / 86400.0;     
-	  retc = jplplan(t-dt, ipli, iflag, NO_SAVE, xpos[i], NULL, NULL, serr);/**/
+	  retc = jplplan(swed, t-dt, ipli, iflag, NO_SAVE, xpos[i], NULL, NULL, serr);/**/
 	  /* read error or corrupt file */
 	  if (retc == ERR)
 	    return(ERR);
@@ -5483,7 +5591,7 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
 	if (retc == NOT_AVAILABLE || retc == BEYOND_EPH_LIMITS) 
 	  return ERR;
 	/* precession and nutation etc. */
-	retc = swi_plan_for_osc_elem(iflag|SEFLG_SPEED, t, xpos[i]); /* retc is always ok */
+	retc = swi_plan_for_osc_elem(swed, iflag|SEFLG_SPEED, t, xpos[i]); /* retc is always ok */
       }
       break;
     case SEFLG_SWIEPH:
@@ -5496,20 +5604,20 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
         } else  {
 	  t = tjd;
 	}
-	retc = swemoon(t, iflag | SEFLG_SPEED, NO_SAVE, xpos[i], serr);/**/
+	retc = swemoon(swed, t, iflag | SEFLG_SPEED, NO_SAVE, xpos[i], serr);/**/
 	if (retc == ERR)
 	  return(ERR);
 	/* light-time-corrected moon for apparent node (~ 0.006") */
 	if ((iflag & SEFLG_TRUEPOS) == 0 && retc >= OK) { 
 	  dt = sqrt(square_sum(xpos[i])) * AUNIT / CLIGHT / 86400.0;     
-	  retc = swemoon(t-dt, iflag | SEFLG_SPEED, NO_SAVE, xpos[i], serr);/**/
+	  retc = swemoon(swed, t-dt, iflag | SEFLG_SPEED, NO_SAVE, xpos[i], serr);/**/
 	  if (retc == ERR)
 	    return(ERR);
         }
 	if (retc == NOT_AVAILABLE) 
 	  return ERR;
 	/* precession and nutation etc. */
-	retc = swi_plan_for_osc_elem(iflag|SEFLG_SPEED, t, xpos[i]); /* retc is always ok */
+	retc = swi_plan_for_osc_elem(swed, iflag|SEFLG_SPEED, t, xpos[i]); /* retc is always ok */
       }
       break;
     default:
@@ -5521,7 +5629,7 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
    * node with speed                           * 
    *********************************************/
   /* node is always needed, even if apogee is wanted */
-  ndnp = &swed.nddat[SEI_TRUE_NODE];
+  ndnp = &swed->nddat[SEI_TRUE_NODE];
   /* three nodes */
   for (i = istart; i <= 2; i++) {
     if (fabs(xpos[i][5]) < 1e-15)
@@ -5555,7 +5663,7 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
    * apogee with speed                                        * 
    * must be computed anyway to get the node's distance       *
    ************************************************************/
-  ndap = &swed.nddat[SEI_OSCU_APOG];
+  ndap = &swed->nddat[SEI_OSCU_APOG];
   Gmsm = GEOGCONST * (1 + 1 / EARTH_MOON_MRAT) /AUNIT/AUNIT/AUNIT*86400.0*86400.0;
   /* three apogees */
   for (i = istart; i <= 2; i++) {
@@ -5640,9 +5748,9 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
   for (j = 0; j <= 1; j++) {
     double x[6];
     if (j == 0) {
-      ndp = &swed.nddat[SEI_TRUE_NODE];
+      ndp = &swed->nddat[SEI_TRUE_NODE];
     } else {
-      ndp = &swed.nddat[SEI_OSCU_APOG];
+      ndp = &swed->nddat[SEI_OSCU_APOG];
     }
     memset((void *) ndp->xreturn, 0, 24 * sizeof(double));
     /* cartesian ecliptic */
@@ -5659,24 +5767,24 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
      * sidereal ones */
     if (iflag & SEFLG_SIDEREAL) {
       /* to J2000 */
-      swi_precess(ndp->xreturn+18, sip->t0, iflag, J_TO_J2000);
+      swi_precess(swed, ndp->xreturn+18, sip->t0, iflag, J_TO_J2000);
       if (iflag & SEFLG_SPEED)
-	swi_precess_speed(ndp->xreturn+21, sip->t0, iflag, J_TO_J2000);
+	swi_precess_speed(swed, ndp->xreturn+21, sip->t0, iflag, J_TO_J2000);
       if (!(iflag & SEFLG_J2000)) {
 	/* to tjd */
-	swi_precess(ndp->xreturn+18, tjd, iflag, J2000_TO_J);
+	swi_precess(swed, ndp->xreturn+18, tjd, iflag, J2000_TO_J);
 	if (iflag & SEFLG_SPEED)
-	  swi_precess_speed(ndp->xreturn+21, tjd, iflag, J2000_TO_J);
+	  swi_precess_speed(swed, ndp->xreturn+21, tjd, iflag, J2000_TO_J);
       }
     }
 #endif
     if (!(iflag & SEFLG_NONUT)) {
-      swi_coortrf2(ndp->xreturn+18, ndp->xreturn+18, -swed.nut.snut, swed.nut.cnut);
+      swi_coortrf2(ndp->xreturn+18, ndp->xreturn+18, -swed->nut.snut, swed->nut.cnut);
       if (iflag & SEFLG_SPEED)
-	swi_coortrf2(ndp->xreturn+21, ndp->xreturn+21, -swed.nut.snut, swed.nut.cnut);
+	swi_coortrf2(ndp->xreturn+21, ndp->xreturn+21, -swed->nut.snut, swed->nut.cnut);
     }
     if (iflag & SEFLG_SPEED)
-      equ_speed_obliquity_rate(ndp->xreturn+18, oe, iflag);
+      equ_speed_obliquity_rate(swed, ndp->xreturn+18, oe, iflag);
     /* polar equatorial */
     swi_cartpol_sp(ndp->xreturn+18, ndp->xreturn+12);
     ndp->xflgs = iflag;
@@ -5689,22 +5797,22 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
       /* node and apogee are referred to t; 
        * the ecliptic position must be transformed to t0 */
       /* rigorous algorithm */
-      if ((swed.sidd.sid_mode & SE_SIDBIT_ECL_T0) 
-        || (swed.sidd.sid_mode & SE_SIDBIT_SSY_PLANE)) {
+      if ((swed->sidd.sid_mode & SE_SIDBIT_ECL_T0) 
+        || (swed->sidd.sid_mode & SE_SIDBIT_SSY_PLANE)) {
 	for (i = 0; i <= 5; i++)
 	  x[i] = ndp->xreturn[18+i];
 	/* remove nutation */
 	if (!(iflag & SEFLG_NONUT))
-	  swi_nutate(x, iflag, TRUE);
+	  swi_nutate(swed, x, iflag, TRUE);
 	/* precess to J2000 */
-	swi_precess(x, tjd, iflag, J_TO_J2000);
+	swi_precess(swed, x, tjd, iflag, J_TO_J2000);
 	if (iflag & SEFLG_SPEED)
-	  swi_precess_speed(x, tjd, iflag, J_TO_J2000);
-        if (swed.sidd.sid_mode & SE_SIDBIT_ECL_T0) {
-	  swi_trop_ra2sid_lon(x, ndp->xreturn+6, ndp->xreturn+18, iflag);
+	  swi_precess_speed(swed, x, tjd, iflag, J_TO_J2000);
+        if (swed->sidd.sid_mode & SE_SIDBIT_ECL_T0) {
+	  swi_trop_ra2sid_lon(swed, x, ndp->xreturn+6, ndp->xreturn+18, iflag);
 	  /* project onto solar system equator */
-        } else if (swed.sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
-          swi_trop_ra2sid_lon_sosy(x, ndp->xreturn+6, iflag);
+        } else if (swed->sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
+          swi_trop_ra2sid_lon_sosy(swed, x, ndp->xreturn+6, iflag);
 	}
 	/* to polar */
 	swi_cartpol_sp(ndp->xreturn+6, ndp->xreturn);
@@ -5714,7 +5822,7 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
        * sidereal code together */
       } else {
 	swi_cartpol_sp(ndp->xreturn+6, ndp->xreturn); 
-	if (swi_get_ayanamsa_with_speed(ndp->teval, iflag, daya, serr) == ERR)
+	if (swi_get_ayanamsa_with_speed(swed, ndp->teval, iflag, daya, serr) == ERR)
 	  return ERR;
 	ndp->xreturn[0] -= daya[0] * DEGTORAD;
 	ndp->xreturn[3] -= daya[1] * DEGTORAD;
@@ -5726,15 +5834,15 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
       for (i = 0; i <= 5; i++)
         x[i] = ndp->xreturn[18+i];
       /* precess to J2000 */
-      swi_precess(x, tjd, iflag, J_TO_J2000);
+      swi_precess(swed, x, tjd, iflag, J_TO_J2000);
       if (iflag & SEFLG_SPEED)
-        swi_precess_speed(x, tjd, iflag, J_TO_J2000);
+        swi_precess_speed(swed, x, tjd, iflag, J_TO_J2000);
       for (i = 0; i <= 5; i++)
         ndp->xreturn[18+i] = x[i];
       swi_cartpol_sp(ndp->xreturn+18, ndp->xreturn+12);
-      swi_coortrf2(ndp->xreturn+18, ndp->xreturn+6, swed.oec2000.seps, swed.oec2000.ceps);
+      swi_coortrf2(ndp->xreturn+18, ndp->xreturn+6, swed->oec2000.seps, swed->oec2000.ceps);
       if (iflag & SEFLG_SPEED)
-        swi_coortrf2(ndp->xreturn+21, ndp->xreturn+9, swed.oec2000.seps, swed.oec2000.ceps);
+        swi_coortrf2(ndp->xreturn+21, ndp->xreturn+9, swed->oec2000.seps, swed->oec2000.ceps);
       swi_cartpol_sp(ndp->xreturn+6, ndp->xreturn);
     }
 #endif
@@ -5757,7 +5865,7 @@ static int lunar_osc_elem(double tjd, int ipl, int32 iflag, char *serr)
 
 /* lunar osculating elements, i.e.
  */ 
-static int intp_apsides(double tjd, int ipl, int32 iflag, char *serr) 
+static int intp_apsides(struct swe_data *swed, double tjd, int ipl, int32 iflag, char *serr) 
 {
   int i;
   int32 flg1, flg2;
@@ -5769,9 +5877,9 @@ static int intp_apsides(double tjd, int ipl, int32 iflag, char *serr)
   double t, dt;
   double xpos[3][6], xx[6], x[6];
   int32 speedf1, speedf2;
-  oe = &swed.oec;
-  nut = &swed.nut;
-  ndp = &swed.nddat[ipl];
+  oe = &swed->oec;
+  nut = &swed->nut;
+  ndp = &swed->nddat[ipl];
   /* if same calculation was done before, return
    * if speed flag has been turned on, recompute */
   flg1 = iflag & ~SEFLG_EQUATORIAL & ~SEFLG_XYZ;
@@ -5828,19 +5936,19 @@ static int intp_apsides(double tjd, int ipl, int32 iflag, char *serr)
     /* apogee is referred to t; 
      * the ecliptic position must be transformed to t0 */
     /* rigorous algorithm */
-    if ((swed.sidd.sid_mode & SE_SIDBIT_ECL_T0) 
-	|| (swed.sidd.sid_mode & SE_SIDBIT_SSY_PLANE)) {
+    if ((swed->sidd.sid_mode & SE_SIDBIT_ECL_T0) 
+	|| (swed->sidd.sid_mode & SE_SIDBIT_SSY_PLANE)) {
       for (i = 0; i <= 5; i++)
 	x[i] = ndp->xreturn[18+i];
       /* precess to J2000 */
-      swi_precess(x, tjd, iflag, J_TO_J2000);
+      swi_precess(swed, x, tjd, iflag, J_TO_J2000);
       if (iflag & SEFLG_SPEED)
-	swi_precess_speed(x, tjd, iflag, J_TO_J2000);
-      if (swed.sidd.sid_mode & SE_SIDBIT_ECL_T0) {
-	swi_trop_ra2sid_lon(x, ndp->xreturn+6, ndp->xreturn+18, iflag);
+	swi_precess_speed(swed, x, tjd, iflag, J_TO_J2000);
+      if (swed->sidd.sid_mode & SE_SIDBIT_ECL_T0) {
+	swi_trop_ra2sid_lon(swed, x, ndp->xreturn+6, ndp->xreturn+18, iflag);
       /* project onto solar system equator */
-      } else if (swed.sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
-	swi_trop_ra2sid_lon_sosy(x, ndp->xreturn+6, iflag);
+      } else if (swed->sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
+	swi_trop_ra2sid_lon_sosy(swed, x, ndp->xreturn+6, iflag);
       }
       /* to polar */
       swi_cartpol_sp(ndp->xreturn+6, ndp->xreturn);
@@ -5848,7 +5956,7 @@ static int intp_apsides(double tjd, int ipl, int32 iflag, char *serr)
     } else {
     /* traditional algorithm */
       swi_cartpol_sp(ndp->xreturn+6, ndp->xreturn); 
-      if (swi_get_ayanamsa_with_speed(ndp->teval, iflag, daya, serr) == ERR)
+      if (swi_get_ayanamsa_with_speed(swed, ndp->teval, iflag, daya, serr) == ERR)
         return ERR;
       ndp->xreturn[0] -= daya[0] * DEGTORAD;
       ndp->xreturn[3] -= daya[1] * DEGTORAD;
@@ -5861,21 +5969,21 @@ static int intp_apsides(double tjd, int ipl, int32 iflag, char *serr)
     for (i = 0; i <= 5; i++)
       x[i] = ndp->xreturn[18+i];
     /* precess to J2000 */
-    swi_precess(x, tjd, iflag, J_TO_J2000);
+    swi_precess(swed, x, tjd, iflag, J_TO_J2000);
     if (iflag & SEFLG_SPEED)
-      swi_precess_speed(x, tjd, iflag, J_TO_J2000);
+      swi_precess_speed(swed, x, tjd, iflag, J_TO_J2000);
     for (i = 0; i <= 5; i++)
       ndp->xreturn[18+i] = x[i];
     swi_cartpol_sp(ndp->xreturn+18, ndp->xreturn+12);
-    swi_coortrf2(ndp->xreturn+18, ndp->xreturn+6, swed.oec2000.seps, swed.oec2000.ceps);
+    swi_coortrf2(ndp->xreturn+18, ndp->xreturn+6, swed->oec2000.seps, swed->oec2000.ceps);
     if (iflag & SEFLG_SPEED)
-      swi_coortrf2(ndp->xreturn+21, ndp->xreturn+9, swed.oec2000.seps, swed.oec2000.ceps);
+      swi_coortrf2(ndp->xreturn+21, ndp->xreturn+9, swed->oec2000.seps, swed->oec2000.ceps);
     swi_cartpol_sp(ndp->xreturn+6, ndp->xreturn);
   } else {
     /* tropical ecliptic positions */
     /* precession has already been taken into account, but not nutation */
     if (!(iflag & SEFLG_NONUT)) {
-      swi_nutate(ndp->xreturn+18, iflag, FALSE);
+      swi_nutate(swed, ndp->xreturn+18, iflag, FALSE);
     }
     /* equatorial polar */
     swi_cartpol_sp(ndp->xreturn+18, ndp->xreturn+12);
@@ -5917,49 +6025,49 @@ static int intp_apsides(double tjd, int ipl, int32 iflag, char *serr)
  * xx           array equatorial cartesian position and speed
  * serr         error string
  */
-int swi_plan_for_osc_elem(int32 iflag, double tjd, double *xx)
+int swi_plan_for_osc_elem(struct swe_data *swed, int32 iflag, double tjd, double *xx)
 {
   int i;
   double x[6];
   struct nut nuttmp;
   struct nut *nutp = &nuttmp;	/* dummy assign, to silence gcc warning */
-  struct epsilon *oe = &swed.oec;
+  struct epsilon *oe = &swed->oec;
   struct epsilon oectmp;
   /* ICRS to J2000 */
-  if (!(iflag & SEFLG_ICRS) && swi_get_denum(SEI_SUN, iflag) >= 403) {
-    swi_bias(xx, tjd, iflag, FALSE);
+  if (!(iflag & SEFLG_ICRS) && swi_get_denum(swed, SEI_SUN, iflag) >= 403) {
+    swi_bias(swed, xx, tjd, iflag, FALSE);
   }/**/
   /************************************************
    * precession, equator 2000 -> equator of date  *
    * attention: speed vector has to be rotated,   *
    * but daily precession 0.137" may not be added!*/
 #ifdef SID_TNODE_FROM_ECL_T0
-  struct sid_data *sip = &swed.sidd;
+  struct sid_data *sip = &swed->sidd;
   /* For sidereal calculation we need node refered*
    * to ecliptic of t0 of ayanamsa                *
    ************************************************/
   if (iflag & SEFLG_SIDEREAL) {
     tjd = sip->t0;
-    swi_precess(xx, tjd, iflag, J2000_TO_J);
-    swi_precess(xx+3, tjd, iflag, J2000_TO_J); 
-    calc_epsilon(tjd, iflag, &oectmp);
+    swi_precess(swed, xx, tjd, iflag, J2000_TO_J);
+    swi_precess(swed, xx+3, tjd, iflag, J2000_TO_J); 
+    calc_epsilon(swed, tjd, iflag, &oectmp);
     oe = &oectmp;
   } else if (!(iflag & SEFLG_J2000)) {
 #endif
-    swi_precess(xx, tjd, iflag, J2000_TO_J);
-    swi_precess(xx+3, tjd, iflag, J2000_TO_J); 
+    swi_precess(swed, xx, tjd, iflag, J2000_TO_J);
+    swi_precess(swed, xx+3, tjd, iflag, J2000_TO_J); 
     /* epsilon */
-    if (tjd == swed.oec.teps) {
-      oe = &swed.oec;
+    if (tjd == swed->oec.teps) {
+      oe = &swed->oec;
     } else if (tjd == J2000) {
-      oe = &swed.oec2000;
+      oe = &swed->oec2000;
     } else {
-      calc_epsilon(tjd, iflag, &oectmp);
+      calc_epsilon(swed, tjd, iflag, &oectmp);
       oe = &oectmp;
     }
 #ifdef SID_TNODE_FROM_ECL_T0
   } else {	/* if SEFLG_J2000 */
-    oe = &swed.oec2000;
+    oe = &swed->oec2000;
   }
 #endif
   /************************************************
@@ -5968,15 +6076,15 @@ int swi_plan_for_osc_elem(int32 iflag, double tjd, double *xx)
    * added 'speed' of nutation                    *
    ************************************************/
   if (!(iflag & SEFLG_NONUT)) {
-    if (tjd == swed.nut.tnut) {
-      nutp = &swed.nut;
+    if (tjd == swed->nut.tnut) {
+      nutp = &swed->nut;
     } else if (tjd == J2000) {
-      nutp = &swed.nut2000;
-    } else if (tjd == swed.nutv.tnut) {
-      nutp = &swed.nutv;
+      nutp = &swed->nut2000;
+    } else if (tjd == swed->nutv.tnut) {
+      nutp = &swed->nutv;
     } else {
       nutp = &nuttmp;
-      swi_nutation(tjd, iflag, nutp->nutlo);
+      swi_nutation(swed, tjd, iflag, nutp->nutlo);
       nutp->tnut = tjd;
       nutp->snut = sin(nutp->nutlo[1]);
       nutp->cnut = cos(nutp->nutlo[1]);
@@ -6174,66 +6282,63 @@ static void calc_speed(double *x0, double *x1, double *x2, double dt)
   }
 }
 
-void swi_check_ecliptic(double tjd, int32 iflag)
+void swi_check_ecliptic(struct swe_data *swed, double tjd, int32 iflag)
 {
   /* the obliquity depends on SEFLG_JPLHOR, SEFLG_JPLHOR_APPROX; recompute if they change */
-  static TLS int32 hor_save = -1;
   int32 hor = iflag & (SEFLG_JPLHOR | SEFLG_JPLHOR_APPROX);
-  if (hor != hor_save) {
-    swed.oec.teps = 0;
-    swed.oec2000.teps = 0;
-    hor_save = hor;
+  if (hor != swed->ecl_hor_save) {
+    swed->oec.teps = 0;
+    swed->oec2000.teps = 0;
+    swed->ecl_hor_save = hor;
   }
-  if (swed.oec2000.teps != J2000) {
-    calc_epsilon(J2000, iflag, &swed.oec2000);
+  if (swed->oec2000.teps != J2000) {
+    calc_epsilon(swed, J2000, iflag, &swed->oec2000);
   }
   if (tjd == J2000) {
-    swed.oec.teps = swed.oec2000.teps;
-    swed.oec.eps = swed.oec2000.eps;
-    swed.oec.seps = swed.oec2000.seps;
-    swed.oec.ceps = swed.oec2000.ceps;
+    swed->oec.teps = swed->oec2000.teps;
+    swed->oec.eps = swed->oec2000.eps;
+    swed->oec.seps = swed->oec2000.seps;
+    swed->oec.ceps = swed->oec2000.ceps;
     return;
   }
-  if (swed.oec.teps != tjd || tjd == 0) {
-    calc_epsilon(tjd, iflag, &swed.oec);
+  if (swed->oec.teps != tjd || tjd == 0) {
+    calc_epsilon(swed, tjd, iflag, &swed->oec);
   }
 }
 
 /* computes nutation, if it is wanted and has not yet been computed.
  * if speed flag has been turned on since last computation, 
  * nutation is recomputed */
-void swi_check_nutation(double tjd, int32 iflag)
+void swi_check_nutation(struct swe_data *swed, double tjd, int32 iflag)
 {
   int32 speedf1, speedf2;
-  static TLS int32 nutflag = 0;
   double t;
   /* nutation depends on SEFLG_JPLHOR, SEFLG_JPLHOR_APPROX; recompute if they change */
-  static TLS int32 hor_save = -1;
   int32 hor = iflag & (SEFLG_JPLHOR | SEFLG_JPLHOR_APPROX);
-  if (hor != hor_save) {
-    swed.nut.tnut = 0;
-    hor_save = hor;
+  if (hor != swed->nut_hor_save) {
+    swed->nut.tnut = 0;
+    swed->nut_hor_save = hor;
   }
-  speedf1 = nutflag & SEFLG_SPEED;
+  speedf1 = swed->nutflag & SEFLG_SPEED;
   speedf2 = iflag & SEFLG_SPEED;
   if (!(iflag & SEFLG_NONUT)
-	&& (tjd != swed.nut.tnut || tjd == 0
+	&& (tjd != swed->nut.tnut || tjd == 0
 	|| (!speedf1 && speedf2))) {
-    swi_nutation(tjd, iflag, swed.nut.nutlo);
-    swed.nut.tnut = tjd;
-    swed.nut.snut = sin(swed.nut.nutlo[1]);
-    swed.nut.cnut = cos(swed.nut.nutlo[1]);
-    nutflag = iflag;
-    nut_matrix(&swed.nut, &swed.oec);
+    swi_nutation(swed, tjd, iflag, swed->nut.nutlo);
+    swed->nut.tnut = tjd;
+    swed->nut.snut = sin(swed->nut.nutlo[1]);
+    swed->nut.cnut = cos(swed->nut.nutlo[1]);
+    swed->nutflag = iflag;
+    nut_matrix(&swed->nut, &swed->oec);
     if (iflag & SEFLG_SPEED) {
       /* once more for 'speed' of nutation, which is needed for 
        * planetary speeds */
       t = tjd - NUT_SPEED_INTV;
-      swi_nutation(t, iflag, swed.nutv.nutlo);
-      swed.nutv.tnut = t;
-      swed.nutv.snut = sin(swed.nutv.nutlo[1]);
-      swed.nutv.cnut = cos(swed.nutv.nutlo[1]);
-      nut_matrix(&swed.nutv, &swed.oec);
+      swi_nutation(swed, t, iflag, swed->nutv.nutlo);
+      swed->nutv.tnut = t;
+      swed->nutv.snut = sin(swed->nutv.nutlo[1]);
+      swed->nutv.cnut = cos(swed->nutv.nutlo[1]);
+      nut_matrix(&swed->nutv, &swed->oec);
     } 
   } 
 } 
@@ -6242,11 +6347,11 @@ void swi_check_nutation(double tjd, int32 iflag)
  * - corrects nonsensical iflags
  * - completes incomplete iflags
  */
-static int32 plaus_iflag(int32 iflag, int32 ipl, double tjd, char *serr)
+static int32 plaus_iflag(struct swe_data *swed, int32 iflag, int32 ipl, double tjd, char *serr)
 {
   int32 epheflag = 0;
-  int jplhor_model = swed.astro_models[SE_MODEL_JPLHOR_MODE];
-  int jplhora_model = swed.astro_models[SE_MODEL_JPLHORA_MODE];
+  int jplhor_model = swed->astro_models[SE_MODEL_JPLHOR_MODE];
+  int jplhora_model = swed->astro_models[SE_MODEL_JPLHORA_MODE];
   if (jplhor_model == 0) jplhor_model = SEMOD_JPLHOR_DEFAULT;
   if (jplhora_model == 0) jplhora_model = SEMOD_JPLHORA_DEFAULT;
   /* either Horizons mode or simplified Horizons mode, not both */
@@ -6317,9 +6422,9 @@ static int32 plaus_iflag(int32 iflag, int32 ipl, double tjd, char *serr)
     iflag = iflag & ~(SEFLG_JPLHOR | SEFLG_JPLHOR_APPROX);
   /* SEFLG_JPLHOR requires SEFLG_ICRS, if calculated with * precession/nutation IAU 1980 and corrections dpsi, deps */
   if (iflag & SEFLG_JPLHOR) {
-    if (swed.eop_dpsi_loaded <= 0) {
+    if (swed->eop_dpsi_loaded <= 0) {
       if (serr != NULL) {
-	switch (swed.eop_dpsi_loaded) {
+	switch (swed->eop_dpsi_loaded) {
 	  case 0:
 	    strcpy(serr, "you did not call swe_set_jpl_file(); default to SEFLG_JPLHOR_APPROX");
 	    break;
@@ -6373,16 +6478,16 @@ static int32 fixstar_format_search_name(char *star, char *sstar, char *serr)
 
 /* function saves a fixstar in fixed stars list
  */
-static int32 save_star_in_struct(int nrecs, struct fixed_star *fstp, char *serr)
+static int32 save_star_in_struct(struct swe_data *swed, int nrecs, struct fixed_star *fstp, char *serr)
 {
   int sizestru = sizeof(struct fixed_star);
   struct fixed_star *ftarget;
   char *serr_alloc = "error in function load_all_fixed_stars(): could not resize fixed stars array";
-  if ((swed.fixed_stars = (struct fixed_star *) realloc(swed.fixed_stars, nrecs * sizestru)) == NULL) {
+  if ((swed->fixed_stars = (struct fixed_star *) realloc(swed->fixed_stars, nrecs * sizestru)) == NULL) {
     if (serr != NULL) strcpy(serr, serr_alloc);
     return ERR;
   }
-  ftarget = swed.fixed_stars + (nrecs - 1);
+  ftarget = swed->fixed_stars + (nrecs - 1);
   memcpy((void *) ftarget, (void *) fstp, sizestru);
   ftarget->recno = nrecs;
   return OK;
@@ -6413,7 +6518,7 @@ static int CMP_CALL_CONV fstar_node_compare(const void *node1, const void *node2
 /* function cuts a comma-separated fixed star data record from sefstars.txt 
  * and fills it into a struct fixed_star.
  */
-int32 fixstar_cut_string(char *srecord, char *star, struct fixed_star *stardata, char *serr)
+static int32 fixstar_cut_string(struct swe_data *swed, char *srecord, char *star, struct fixed_star *stardata, char *serr)
 {
   int i;
   char s[AS_MAXCH + 20];
@@ -6475,7 +6580,7 @@ int32 fixstar_cut_string(char *srecord, char *star, struct fixed_star *stardata,
     de = -de_s / 3600.0 - de_m / 60.0 + de_d;
   }
   /* speed in ra and de, degrees per century */
-  if (swed.is_old_starfile == TRUE) {
+  if (swed->is_old_starfile == TRUE) {
     ra_pm = ra_pm * 15 / 3600.0;
     de_pm = de_pm / 3600.0;
   } else {
@@ -6526,7 +6631,7 @@ int32 fixstar_cut_string(char *srecord, char *star, struct fixed_star *stardata,
  * value -2, without doing anything and without error string.
  * On success, the function returns value OK.
  * */
-static int32 load_all_fixed_stars(char *serr) 
+static int32 load_all_fixed_stars(struct swe_data *swed, char *serr) 
 {
   int32 retc = OK;
   int nstars = 0, nrecs = 0, nnamed = 0;
@@ -6535,29 +6640,29 @@ static int32 load_all_fixed_stars(char *serr)
   struct fixed_star fstdata;
   char last_starbayer[SWI_STAR_LENGTH + 1];
   *last_starbayer = '\0';
-  if (swed.n_fixstars_records > 0) {
+  if (swed->n_fixstars_records > 0) {
     return -2;
   }
-  if (swed.fixfp == NULL) {
-    if ((swed.fixfp = swi_fopen(SEI_FILE_FIXSTAR, SE_STARFILE, swed.ephepath, serr)) == NULL) {
-      swed.is_old_starfile = TRUE;
-      if ((swed.fixfp = swi_fopen(SEI_FILE_FIXSTAR, SE_STARFILE_OLD, swed.ephepath, NULL)) == NULL) {
-	swed.is_old_starfile = FALSE;
+  if (swed->fixfp == NULL) {
+    if ((swed->fixfp = swi_fopen(swed, SEI_FILE_FIXSTAR, SE_STARFILE, swed->ephepath, serr)) == NULL) {
+      swed->is_old_starfile = TRUE;
+      if ((swed->fixfp = swi_fopen(swed, SEI_FILE_FIXSTAR, SE_STARFILE_OLD, swed->ephepath, NULL)) == NULL) {
+	swed->is_old_starfile = FALSE;
 	/* no fixed star file available, error message is already in serr. */
 	return ERR;
       }
     }
   }
-  rewind(swed.fixfp);
-  swed.fixed_stars = NULL;
-  while (fgets(s, AS_MAXCH, swed.fixfp) != NULL) {
+  rewind(swed->fixfp);
+  swed->fixed_stars = NULL;
+  while (fgets(s, AS_MAXCH, swed->fixfp) != NULL) {
     // skip comment lines
     if (*s == '#') continue;
     if (*s == '\n') continue;
     if (*s == '\r') continue;
     if (*s == '\0') continue;
     strcpy(srecord, s);
-    retc = fixstar_cut_string(srecord, NULL, &fstdata, serr);
+    retc = fixstar_cut_string(swed, srecord, NULL, &fstdata, serr);
     if (retc == ERR) return ERR;
     // if star has a traditional name, save it with that name as its search key
     if (*fstdata.starname != '\0') {
@@ -6570,7 +6675,7 @@ static int32 load_all_fixed_stars(char *serr)
       // star name to lowercase and compare with search string
       for (sp = fstdata.skey; *sp != '\0'; sp++) 
 	*sp = tolower((int) *sp);
-      if ((retc = save_star_in_struct(nrecs, &fstdata, serr)) == ERR) return ERR;
+      if ((retc = save_star_in_struct(swed, nrecs, &fstdata, serr)) == ERR) return ERR;
     }
     // also save it with Bayer designation as search key;
     // only if it has not been saved already
@@ -6584,17 +6689,17 @@ static int32 load_all_fixed_stars(char *serr)
     while ((sp = strchr(fstdata.skey, ' ')) != NULL)
       swi_strcpy(sp, sp+1);
     strcpy(last_starbayer, fstdata.starbayer);
-    if ((retc = save_star_in_struct(nrecs, &fstdata, serr)) == ERR) return ERR;
+    if ((retc = save_star_in_struct(swed, nrecs, &fstdata, serr)) == ERR) return ERR;
     // also save it with sequential star number as search key (NO!!!!)
     // nrecs++;
     // sprintf(fstdata.skey, "%07d", nstars);
     // if ((retc = save_star_in_struct(nrecs, &fstdata, serr)) == ERR) return ERR;
   }
-  swed.n_fixstars_real = nstars;
-  swed.n_fixstars_named = nnamed;
-  swed.n_fixstars_records = nrecs;
+  swed->n_fixstars_real = nstars;
+  swed->n_fixstars_named = nnamed;
+  swed->n_fixstars_records = nrecs;
   // fprintf(stderr, "nstars=%d, nrecords=%d\n", nstars, nrecs);	
-  (void) qsort ((void *) swed.fixed_stars, (size_t) nrecs, sizeof (struct fixed_star),
+  (void) qsort ((void *) swed->fixed_stars, (size_t) nrecs, sizeof (struct fixed_star),
                     (int (CMP_CALL_CONV *)(const void *,const void *))(fixedstar_name_compare));
   return retc;
 }
@@ -6609,7 +6714,7 @@ static int32 load_all_fixed_stars(char *serr)
  * double xx[6]      position and speed
  * char *serr        error return string
  */
-static int32 fixstar_calc_from_struct(struct fixed_star *stardata, double tjd, int32 iflag, char *star, double *xx, char *serr)
+static int32 fixstar_calc_from_struct(struct swe_data *swed, struct fixed_star *stardata, double tjd, int32 iflag, char *star, double *xx, char *serr)
 {
   int i;
   int32 retc = OK;
@@ -6617,43 +6722,43 @@ static int32 fixstar_calc_from_struct(struct fixed_star *stardata, double tjd, i
   double ra_pm, de_pm, ra, de, t;
   double daya[2], rdist, rdot, r, vr, *v;
   double x[6], xxsv[6], xobs[6], xobs_dt[6], *xpo = NULL, *xpo_dt = NULL;
-  static TLS double xearth[6], xearth_dt[6], xsun[6], xsun_dt[6];
+  double xearth[6], xearth_dt[6], xsun[6], xsun_dt[6];
   double dt = PLAN_SPEED_INTV * 0.1;
   int32 epheflag, iflgsave;
-  struct epsilon *oe = &swed.oec2000;
+  struct epsilon *oe = &swed->oec2000;
   iflgsave = iflag;
   iflag |= SEFLG_SPEED; /* we need this in order to work correctly */
   if (serr != NULL)
     *serr = '\0';
-  iflag = plaus_iflag(iflag, -1, tjd, serr);
+  iflag = plaus_iflag(swed, iflag, -1, tjd, serr);
   epheflag = iflag & SEFLG_EPHMASK;
-  if (swi_init_swed_if_start() == 1 && serr != NULL) {
+  if (swi_init_swed_if_start(swed) == 1 && serr != NULL) {
     strcpy(serr, "Please call swe_set_ephe_path() or swe_set_jplfile() before calling swe_fixstar() or swe_fixstar_ut()");
   }
-  if (swed.last_epheflag != epheflag) {
-    free_planets();
+  if (swed->last_epheflag != epheflag) {
+    free_planets(swed);
     /* close and free ephemeris files */
-    if (swed.jpl_file_is_open) {
-      swi_close_jpl_file();
-      swed.jpl_file_is_open = FALSE;
+    if (swed->jpl_file_is_open) {
+      swi_close_jpl_file(swed);
+      swed->jpl_file_is_open = FALSE;
     }
     for (i = 0; i < SEI_NEPHFILES; i ++) {
-      swed_fclose(i);
+      swed_fclose(swed, i);
     }
-    swed.last_epheflag = epheflag;
+    swed->last_epheflag = epheflag;
   }
   /* high precision speed prevails fast speed */
   /* JPL Horizons is only reproduced with SEFLG_JPLEPH */
-  if (iflag & SEFLG_SIDEREAL && !swed.ayana_is_set)
-    swe_set_sid_mode(SE_SIDM_FAGAN_BRADLEY, 0, 0);
+  if (iflag & SEFLG_SIDEREAL && !swed->ayana_is_set)
+    swe_ctx_set_sid_mode(swed, SE_SIDM_FAGAN_BRADLEY, 0, 0);
   /****************************************** 
    * obliquity of ecliptic 2000 and of date * 
    ******************************************/
-  swi_check_ecliptic(tjd, iflag);
+  swi_check_ecliptic(swed, tjd, iflag);
   /******************************************
    * nutation                               * 
    ******************************************/
-  swi_check_nutation(tjd, iflag);
+  swi_check_nutation(swed, tjd, iflag);
   sprintf(star, "%s,%s", stardata->starname, stardata->starbayer);
   epoch = stardata->epoch;
   ra_pm = stardata->ramot; de_pm = stardata->demot;
@@ -6685,27 +6790,29 @@ static int32 fixstar_calc_from_struct(struct fixed_star *stardata, double tjd, i
    ******************************************/
   if (epoch == 1950) {
     swi_FK4_FK5(x, B1950);
-    swi_precess(x, B1950, 0, J_TO_J2000);
-    swi_precess(x+3, B1950, 0, J_TO_J2000);
+    swi_precess(swed, x, B1950, 0, J_TO_J2000);
+    swi_precess(swed, x+3, B1950, 0, J_TO_J2000);
   } 
   /* FK5 to ICRF, if jpl ephemeris is referred to ICRF.
    * With data that are already ICRF, epoch = 0 */
   if (epoch != 0) {
     swi_icrs2fk5(x, iflag, TRUE); /* backward, i. e. to icrf */
     /* with ephemerides < DE403, we now convert to J2000 */
-    if (swi_get_denum(SEI_SUN, iflag) >= 403) {
-      swi_bias(x, J2000, SEFLG_SPEED, FALSE);
+    if (swi_get_denum(swed, SEI_SUN, iflag) >= 403) {
+      swi_bias(swed, x, J2000, SEFLG_SPEED, FALSE);
     }
   }
   /**************************************************** 
    * earth/sun 
    * for parallax, light deflection, and aberration,
    ****************************************************/
-  if (!(iflag & SEFLG_BARYCTR) && (!(iflag & SEFLG_HELCTR))) {
-    if ((retc =  main_planet_bary(tjd - dt, SEI_EARTH, epheflag, iflag, NO_SAVE, xearth_dt, xearth_dt, xsun_dt, NULL, serr)) != OK) {
+  /* also with SEFLG_HELCTR, which needs the Sun for the parallax (until
+   * 11-dec-2026 not computed then: the Sun of an earlier call was used) */
+  if (!(iflag & SEFLG_BARYCTR)) {
+    if ((retc =  main_planet_bary(swed, tjd - dt, SEI_EARTH, epheflag, iflag, NO_SAVE, xearth_dt, xearth_dt, xsun_dt, NULL, serr)) != OK) {
       return ERR;
     }
-    if ((retc =  main_planet_bary(tjd, SEI_EARTH, epheflag, iflag, DO_SAVE, xearth, xearth, xsun, NULL, serr)) != OK) {
+    if ((retc =  main_planet_bary(swed, tjd, SEI_EARTH, epheflag, iflag, DO_SAVE, xearth, xearth, xsun, NULL, serr)) != OK) {
       return ERR;
     }
   }
@@ -6714,9 +6821,9 @@ static int32 fixstar_calc_from_struct(struct fixed_star *stardata, double tjd, i
    ************************************/
   /* if topocentric position is wanted  */
   if (iflag & SEFLG_TOPOCTR) { 
-    if (swi_get_observer(tjd - dt, iflag | SEFLG_NONUT, NO_SAVE, xobs_dt, serr) != OK)
+    if (swi_get_observer(swed, tjd - dt, iflag | SEFLG_NONUT, NO_SAVE, xobs_dt, serr) != OK)
       return ERR;
-    if (swi_get_observer(tjd, iflag | SEFLG_NONUT, NO_SAVE, xobs, serr) != OK)
+    if (swi_get_observer(swed, tjd, iflag | SEFLG_NONUT, NO_SAVE, xobs, serr) != OK)
       return ERR;
     /* barycentric position of observer */
     for (i = 0; i <= 5; i++) {
@@ -6767,7 +6874,7 @@ static int32 fixstar_calc_from_struct(struct fixed_star *stardata, double tjd, i
    * relativistic deflection of light *
    ************************************/
   if ((iflag & SEFLG_TRUEPOS) == 0 && (iflag & SEFLG_NOGDEFL) == 0) {
-    swi_deflect_light(x, 0, iflag & SEFLG_SPEED);
+    swi_deflect_light(swed, x, 0, iflag & SEFLG_SPEED);
   }
   /**********************************
    * 'annual' aberration of light   *
@@ -6776,8 +6883,8 @@ static int32 fixstar_calc_from_struct(struct fixed_star *stardata, double tjd, i
   if ((iflag & SEFLG_TRUEPOS) == 0 && (iflag & SEFLG_NOABERR) == 0)
     swi_aberr_light_ex(x, xpo, xpo_dt, dt, iflag & SEFLG_SPEED);
   /* ICRS to J2000 */
-  if (!(iflag & SEFLG_ICRS) && (swi_get_denum(SEI_SUN, iflag) >= 403 || (iflag & SEFLG_BARYCTR))) {
-    swi_bias(x, tjd, iflag, FALSE);
+  if (!(iflag & SEFLG_ICRS) && (swi_get_denum(swed, SEI_SUN, iflag) >= 403 || (iflag & SEFLG_BARYCTR))) {
+    swi_bias(swed, x, tjd, iflag, FALSE);
   }/**/
   /* save J2000 coordinates; required for sidereal positions */
   for (i = 0; i <= 5; i++)
@@ -6787,17 +6894,17 @@ static int32 fixstar_calc_from_struct(struct fixed_star *stardata, double tjd, i
    ************************************************/
   /*x[0] = -0.374018403; x[1] = -0.312548592; x[2] = -0.873168719;*/
   if ((iflag & SEFLG_J2000) == 0) {
-    swi_precess(x, tjd, iflag, J2000_TO_J);
+    swi_precess(swed, x, tjd, iflag, J2000_TO_J);
     if (iflag & SEFLG_SPEED)
-      swi_precess_speed(x, tjd, iflag, J2000_TO_J);
-    oe = &swed.oec;
+      swi_precess_speed(swed, x, tjd, iflag, J2000_TO_J);
+    oe = &swed->oec;
   } else
-    oe = &swed.oec2000;
+    oe = &swed->oec2000;
   /************************************************
    * nutation                                     *
    ************************************************/
   if (!(iflag & SEFLG_NONUT))
-    swi_nutate(x, iflag, FALSE);
+    swi_nutate(swed, x, iflag, FALSE);
 if ((0)) {
   double r = sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
   printf("%.17f %.17f %f\n", x[0]/r, x[1]/r, x[2]/r);
@@ -6812,12 +6919,12 @@ if ((0)) {
     if (iflag & SEFLG_SPEED)
       swi_coortrf2(x+3, x+3, oe->seps, oe->ceps);
     if (!(iflag & SEFLG_NONUT)) {
-      swi_coortrf2(x, x, swed.nut.snut, swed.nut.cnut);
+      swi_coortrf2(x, x, swed->nut.snut, swed->nut.cnut);
       if (iflag & SEFLG_SPEED)
-	swi_coortrf2(x+3, x+3, swed.nut.snut, swed.nut.cnut);
+	swi_coortrf2(x+3, x+3, swed->nut.snut, swed->nut.cnut);
     }
     if (iflag & SEFLG_SPEED)
-      ecl_speed_obliquity_rate(x, oe, iflag);
+      ecl_speed_obliquity_rate(swed, x, oe, iflag);
   }
 //  printf("%.17f, %.17f\n", x[0], x[3]);
   /************************************
@@ -6825,16 +6932,16 @@ if ((0)) {
    ************************************/
   if (iflag & SEFLG_SIDEREAL) {
     /* rigorous algorithm */
-    if (swed.sidd.sid_mode & SE_SIDBIT_ECL_T0) {
-      if (swi_trop_ra2sid_lon(xxsv, x, xxsv, iflag) != OK)
+    if (swed->sidd.sid_mode & SE_SIDBIT_ECL_T0) {
+      if (swi_trop_ra2sid_lon(swed, xxsv, x, xxsv, iflag) != OK)
         return ERR;
       if (iflag & SEFLG_EQUATORIAL) {
         for (i = 0; i <= 5; i++)
           x[i] = xxsv[i];
       }
     /* project onto solar system equator */
-    } else if (swed.sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
-      if (swi_trop_ra2sid_lon_sosy(xxsv, x, iflag) != OK)
+    } else if (swed->sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
+      if (swi_trop_ra2sid_lon_sosy(swed, xxsv, x, iflag) != OK)
 	return ERR;
       if (iflag & SEFLG_EQUATORIAL) {
         for (i = 0; i <= 5; i++)
@@ -6844,7 +6951,7 @@ if ((0)) {
     } else {
       swi_cartpol_sp(x, x); 
       // ACHTUNG: siehe Z. 2770!!!!!
-      if (swi_get_ayanamsa_with_speed(tjd, iflag, daya, serr) == ERR)
+      if (swi_get_ayanamsa_with_speed(swed, tjd, iflag, daya, serr) == ERR)
         return ERR;
       x[0] -= daya[0] * DEGTORAD;
       x[3] -= daya[1] * DEGTORAD;
@@ -6887,7 +6994,7 @@ if ((0)) {
 /* function searches a star in fixed stars list, i.e. the data loaded from file 
  * sefstars.txt
  */
-static int32 search_star_in_list(char *sstar, struct fixed_star *stardata, char *serr)
+static int32 search_star_in_list(struct swe_data *swed, char *sstar, struct fixed_star *stardata, char *serr)
 {
   int i, star_nr = 0, ndata = 0, len;
   char *sp;
@@ -6906,18 +7013,18 @@ static int32 search_star_in_list(char *sstar, struct fixed_star *stardata, char 
     }
   }
   if (star_nr > 0) {
-    if (star_nr > swed.n_fixstars_real) {
+    if (star_nr > swed->n_fixstars_real) {
       if (serr != NULL) 
 	sprintf(serr, "error, swe_fixstar(): sequential fixed star number %d is not available", star_nr);
       return ERR;
     }
-    *stardata = swed.fixed_stars[star_nr - 1]; // keys start from 1
+    *stardata = swed->fixed_stars[star_nr - 1]; // keys start from 1
     //printf("seq.number: %s, %s, %s, %f\n", stardata.skey, stardata.starname, stardata.starbayer, stardata.mag);
     return OK;
   /* traditional name with wildcard '%' at end of string */
   } else if (!is_bayer && (sp = strchr(sstar, '%')) != NULL) {
-    stardatabegp = &(swed.fixed_stars[swed.n_fixstars_real]);
-    ndata = swed.n_fixstars_named;
+    stardatabegp = &(swed->fixed_stars[swed->n_fixstars_real]);
+    ndata = swed->n_fixstars_named;
     if (sp - sstar != strlen(sstar) - 1) {
       if (serr != NULL)
 	sprintf(serr, "error, swe_fixstar(): invalid search string %s", sstar);
@@ -6942,11 +7049,11 @@ static int32 search_star_in_list(char *sstar, struct fixed_star *stardata, char 
       //*searchkey = '~';
       //stardatabegp = &(swed.fixed_stars[swed.n_fixstars_real + swed.n_fixstars_named]);
       //stardatabegp = &(swed.fixed_stars[0]);
-      stardatabegp = swed.fixed_stars;
-      ndata = swed.n_fixstars_real;
+      stardatabegp = swed->fixed_stars;
+      ndata = swed->n_fixstars_real;
     } else {
-      stardatabegp = &(swed.fixed_stars[swed.n_fixstars_real]);
-      ndata = swed.n_fixstars_named;
+      stardatabegp = &(swed->fixed_stars[swed->n_fixstars_real]);
+      ndata = swed->n_fixstars_named;
     }
     stardatap = (struct fixed_star *) bsearch((void *) searchkey, 
 	       (void *) stardatabegp, (size_t) ndata,
@@ -7035,48 +7142,49 @@ static AS_BOOL get_builtin_star(char *star, char *sstar, char *srecord)
  * x		pointer to 6 doubles for returning position coordinates
  * serr		error return string
 **********************************************************/
-int32 CALL_CONV swe_fixstar2(char *star, double tjd, int32 iflag, 
+int32 CALL_CONV swe_ctx_fixstar2(struct swe_data *swed, char *star, double tjd, int32 iflag, 
   double *xx, char *serr)
 {
   int i;
   AS_BOOL is_builtin_star = FALSE;
   char sstar[SWI_STAR_LENGTH + 1];
   //static TLS char slast_stardata[AS_MAXCH];
-  static TLS char slast_starname[AS_MAXCH];
-  static TLS struct fixed_star last_stardata;
   char srecord[AS_MAXCH + 20];	/* 20 byte for SE_STARFILE */
   int retc;
   struct fixed_star stardata;
   if (serr != NULL)
     *serr = '\0';
-  load_all_fixed_stars(serr); // loads stars unless loaded with an earlier call of function
+  /* first: the first initialisation, later in this call, erased the star
+   * file and the stars read below (until 11-dec-2026) */
+  swi_init_swed_if_start(swed);
+  load_all_fixed_stars(swed, serr); // loads stars unless loaded with an earlier call of function
   retc = fixstar_format_search_name(star, sstar, serr);
   if (retc == ERR)
     goto return_err;
   /* star elements from last call: */
-  if (swed.n_fixstars_records > 0 && strcmp(slast_starname, sstar) == 0) {
+  if (swed->n_fixstars_records > 0 && strcmp(swed->fsc.fs2_name, sstar) == 0) {
  //   strcpy(srecord, slast_stardata);
-    stardata = last_stardata;
+    stardata = swed->fsc.fs2_data;
     goto found;
   }
   if (get_builtin_star(star, sstar, srecord)) {
     is_builtin_star = TRUE;
   }
   if (is_builtin_star) {
-    retc = fixstar_cut_string(srecord, star, &stardata, serr);
+    retc = fixstar_cut_string(swed, srecord, star, &stardata, serr);
     //printf("builtin: %s, %s, %s, %f\n", stardata.skey, stardata.starname, stardata.starbayer, stardata.mag);
     goto found;
   /* sequential fixed star number: get it from array directly */
   } 
-  retc = search_star_in_list(sstar, &stardata, serr);
+  retc = search_star_in_list(swed, sstar, &stardata, serr);
   if (retc == ERR)
     goto return_err;
   /******************************************************/
   found:
   //strcpy(slast_stardata, srecord);
-  last_stardata = stardata;
-  strcpy(slast_starname, sstar);
-  if ((retc = fixstar_calc_from_struct(&stardata, tjd, iflag, star, xx, serr)) == ERR)
+  swed->fsc.fs2_data = stardata;
+  strcpy(swed->fsc.fs2_name, sstar);
+  if ((retc = fixstar_calc_from_struct(swed, &stardata, tjd, iflag, star, xx, serr)) == ERR)
     goto return_err;
   return iflag;
   return_err:
@@ -7085,27 +7193,41 @@ int32 CALL_CONV swe_fixstar2(char *star, double tjd, int32 iflag,
   return retc;
 }
 
-int32 CALL_CONV swe_fixstar2_ut(char *star, double tjd_ut, int32 iflag, 
+int32 CALL_CONV swe_fixstar2(char *star, double tjd, int32 iflag, 
+  double *xx, char *serr)
+{
+  return swe_ctx_fixstar2(&swed, star, tjd, iflag, xx, serr);
+}
+
+
+int32 CALL_CONV swe_ctx_fixstar2_ut(struct swe_data *swed, char *star, double tjd_ut, int32 iflag, 
   double *xx, char *serr)
 {
   double deltat;
   int32 retflag;
   int32 epheflag = 0;
-  iflag = plaus_iflag(iflag, -1, tjd_ut, serr);
+  iflag = plaus_iflag(swed, iflag, -1, tjd_ut, serr);
   epheflag = iflag & SEFLG_EPHMASK;
   if (epheflag == 0) {
     epheflag = SEFLG_SWIEPH;
     iflag |= SEFLG_SWIEPH;
   }
-  deltat = swe_deltat_ex(tjd_ut, iflag, serr);
+  deltat = swe_ctx_deltat_ex(swed, tjd_ut, iflag, serr);
   /* if ephe required is not ephe returned, adjust delta t: */
-  retflag = swe_fixstar2(star, tjd_ut + deltat, iflag, xx, serr);
+  retflag = swe_ctx_fixstar2(swed, star, tjd_ut + deltat, iflag, xx, serr);
   if (retflag != ERR && (retflag & SEFLG_EPHMASK) != epheflag) {
-    deltat = swe_deltat_ex(tjd_ut, retflag, NULL);
-    retflag = swe_fixstar2(star, tjd_ut + deltat, iflag, xx, NULL);
+    deltat = swe_ctx_deltat_ex(swed, tjd_ut, retflag, NULL);
+    retflag = swe_ctx_fixstar2(swed, star, tjd_ut + deltat, iflag, xx, NULL);
   }
   return retflag;
 }
+
+int32 CALL_CONV swe_fixstar2_ut(char *star, double tjd_ut, int32 iflag, 
+  double *xx, char *serr)
+{
+  return swe_ctx_fixstar2_ut(&swed, star, tjd_ut, iflag, xx, serr);
+}
+
 
 /**********************************************************
  * get fixstar magnitude
@@ -7118,33 +7240,34 @@ int32 CALL_CONV swe_fixstar2_ut(char *star, double tjd_ut, int32 iflag,
  * mag 		pointer to a double, for star magnitude
  * serr		error return string
 **********************************************************/
-int32 CALL_CONV swe_fixstar2_mag(char *star, double *mag, char *serr)
+int32 CALL_CONV swe_ctx_fixstar2_mag(struct swe_data *swed, char *star, double *mag, char *serr)
 {
   char sstar[SWI_STAR_LENGTH + 1];
   //static TLS char slast_stardata[AS_MAXCH];
-  static TLS char slast_starname[AS_MAXCH];
-  static TLS struct fixed_star last_stardata;
   int retc;
   struct fixed_star stardata;
   if (serr != NULL)
     *serr = '\0';
-  load_all_fixed_stars(serr); // loads stars unless loaded with an earlier call of function
+  /* first: the first initialisation, later in this call, erased the star
+   * file and the stars read below (until 11-dec-2026) */
+  swi_init_swed_if_start(swed);
+  load_all_fixed_stars(swed, serr); // loads stars unless loaded with an earlier call of function
   retc = fixstar_format_search_name(star, sstar, serr);
   if (retc == ERR)
     goto return_err;
   /* star elements from last call: */
-  if (swed.n_fixstars_records > 0 && strcmp(slast_starname, sstar) == 0) {
+  if (swed->n_fixstars_records > 0 && strcmp(swed->fsc.fs2mag_name, sstar) == 0) {
  //   strcpy(srecord, slast_stardata);
-    stardata = last_stardata;
+    stardata = swed->fsc.fs2mag_data;
     goto found;
   }
-  retc = search_star_in_list(sstar, &stardata, serr);
+  retc = search_star_in_list(swed, sstar, &stardata, serr);
   if (retc == ERR)
     goto return_err;
   /******************************************************/
   found:
-  last_stardata = stardata;
-  strcpy(slast_starname, sstar);
+  swed->fsc.fs2mag_data = stardata;
+  strcpy(swed->fsc.fs2mag_name, sstar);
   *mag = stardata.mag;
   sprintf(star, "%s,%s", stardata.starname, stardata.starbayer);
   return OK;
@@ -7152,6 +7275,12 @@ int32 CALL_CONV swe_fixstar2_mag(char *star, double *mag, char *serr)
   *mag = 0;
   return retc;
 }
+
+int32 CALL_CONV swe_fixstar2_mag(char *star, double *mag, char *serr)
+{
+  return swe_ctx_fixstar2_mag(&swed, star, mag, serr);
+}
+
 
 /* catalog number at the start of a seasnam.txt line, or -1 for comment
  * and empty lines (the number may be in brackets) */
@@ -7202,18 +7331,18 @@ static void seasnam_seek(FILE *fp, int ipli)
   fseek(fp, lo, SEEK_SET);
 }
 
-char *CALL_CONV swe_get_planet_name(int ipl, char *s) 
+char *CALL_CONV swe_ctx_get_planet_name(struct swe_data *swed, int ipl, char *s) 
 {
   int i;
   int32 retc;
   double xp[6];
-  swi_init_swed_if_start();
+  swi_init_swed_if_start(swed);
   /* function calls for Pluto with asteroid number 134340
    * are treated as calls for Pluto as main body SE_PLUTO */
   if (ipl == SE_AST_OFFSET + 134340)
     ipl = SE_PLUTO;
-  if (ipl != 0 && ipl == swed.i_saved_planet_name) {
-    strcpy(s, swed.saved_planet_name);
+  if (ipl != 0 && ipl == swed->i_saved_planet_name) {
+    strcpy(s, swed->saved_planet_name);
     return s;
   }
   switch(ipl) {
@@ -7295,19 +7424,19 @@ char *CALL_CONV swe_get_planet_name(int ipl, char *s)
     default: 
       /* fictitious planets */
       if (ipl >= SE_FICT_OFFSET && ipl <= SE_FICT_MAX) {
-        swi_get_fict_name(ipl - SE_FICT_OFFSET, s);
+        swi_get_fict_name(swed, ipl - SE_FICT_OFFSET, s);
         break;
       }
       /* asteroids */
       if (ipl > SE_PLMOON_OFFSET || ipl > SE_AST_OFFSET) { // 2nd condition obsolete
 	/* if name is already available */
-	if (ipl == swed.fidat[SEI_FILE_ANY_AST].ipl[0]) {
-	  strcpy(s, swed.fidat[SEI_FILE_ANY_AST].astnam);
+	if (ipl == swed->fidat[SEI_FILE_ANY_AST].ipl[0]) {
+	  strcpy(s, swed->fidat[SEI_FILE_ANY_AST].astnam);
         /* else try to get it from ephemeris file */
 	} else {
-	  retc = sweph(J2000, ipl, SEI_FILE_ANY_AST, 0, NULL, NO_SAVE, xp, NULL);
+	  retc = sweph(swed, J2000, ipl, SEI_FILE_ANY_AST, 0, NULL, NO_SAVE, xp, NULL);
 	  if (retc != ERR && retc != NOT_AVAILABLE) {
-	    strcpy(s, swed.fidat[SEI_FILE_ANY_AST].astnam);
+	    strcpy(s, swed->fidat[SEI_FILE_ANY_AST].astnam);
 	  } else {
 	    if (ipl > SE_AST_OFFSET) {
 	      sprintf(s, "%d: not found (asteroid)", ipl - SE_AST_OFFSET);
@@ -7334,7 +7463,7 @@ char *CALL_CONV swe_get_planet_name(int ipl, char *s)
           int ipli = (int) (ipl - SE_AST_OFFSET), iplf = 0;
           FILE *fp;
           char si[AS_MAXCH], *sp, *sp2;
-          if ((fp = swi_fopen(-1, SE_ASTNAMFILE, swed.ephepath, NULL)) != NULL) {
+          if ((fp = swi_fopen(swed, -1, SE_ASTNAMFILE, swed->ephepath, NULL)) != NULL) {
            /* pass 0: binary search (sorted file); pass 1, only if the
             * number was not found: whole file, as before (unsorted file) */
            int pass, found = FALSE;
@@ -7382,11 +7511,17 @@ char *CALL_CONV swe_get_planet_name(int ipl, char *s)
       break;
   }
   if (strlen(s) < 80) {
-    swed.i_saved_planet_name = ipl;
-    strcpy(swed.saved_planet_name, s);
+    swed->i_saved_planet_name = ipl;
+    strcpy(swed->saved_planet_name, s);
   }
   return s;
 }
+
+char *CALL_CONV swe_get_planet_name(int ipl, char *s)
+{
+  return swe_ctx_get_planet_name(&swed, ipl, s);
+}
+
 
 const char *CALL_CONV swe_get_ayanamsa_name(int32 isidmode) 
 {
@@ -7397,40 +7532,79 @@ const char *CALL_CONV swe_get_ayanamsa_name(int32 isidmode)
 }
 
 /* set geographic position and altitude of observer */
-void CALL_CONV swe_set_topo(double geolon, double geolat, double geoalt)
+void CALL_CONV swe_ctx_set_topo(struct swe_data *swed, double geolon, double geolat, double geoalt)
 {
-  swi_init_swed_if_start();
-  if (swed.geopos_is_set == TRUE
-    && swed.topd.geolon == geolon
-    && swed.topd.geolat == geolat
-    && swed.topd.geoalt == geoalt) {
+  swi_init_swed_if_start(swed);
+  if (swed->geopos_is_set == TRUE
+    && swed->topd.geolon == geolon
+    && swed->topd.geolat == geolat
+    && swed->topd.geoalt == geoalt) {
     return;
   }
-  swed.topd.geolon = geolon;
-  swed.topd.geolat = geolat;
-  swed.topd.geoalt = geoalt;
-  swed.geopos_is_set = TRUE;
+  swed->topd.geolon = geolon;
+  swed->topd.geolat = geolat;
+  swed->topd.geoalt = geoalt;
+  swed->geopos_is_set = TRUE;
   /* to force new calculation of observer position vector */
-  swed.topd.teval = 0;
+  swed->topd.teval = 0;
   /* to force new calculation of light-time etc. 
    */
-  swi_force_app_pos_etc();
+  swi_force_app_pos_etc(swed);
 }
 
-void swi_force_app_pos_etc(void)
+void CALL_CONV swe_set_topo(double geolon, double geolat, double geoalt)
+{
+  swe_ctx_set_topo(&swed, geolon, geolat, geoalt);
+}
+
+/* the functions that compute for a place of their own (geopos: eclipses,
+ * occultations, rise and set, Gauquelin sectors, heliacal events) set it
+ * with swe_ctx_set_topo() for their calculations; since 3.01.00 they keep the
+ * geographic position of the caller: swi_topo_save() at the start,
+ * swi_topo_restore() at the end. Until 3.00.0x, topocentric positions
+ * referred to the place of the last such call. */
+void swi_topo_save(struct swe_data *swed, struct topo_save *ts)
+{
+  ts->geolon = swed->topd.geolon;
+  ts->geolat = swed->topd.geolat;
+  ts->geoalt = swed->topd.geoalt;
+  ts->is_set = swed->geopos_is_set;
+}
+
+void swi_topo_restore(struct swe_data *swed, struct topo_save *ts)
+{
+  if (ts->is_set) {
+    swe_ctx_set_topo(swed, ts->geolon, ts->geolat, ts->geoalt);
+    return;
+  }
+  /* no position was set before the call */
+  if (!swed->geopos_is_set
+    && swed->topd.geolon == ts->geolon
+    && swed->topd.geolat == ts->geolat
+    && swed->topd.geoalt == ts->geoalt)
+    return;
+  swed->topd.geolon = ts->geolon;
+  swed->topd.geolat = ts->geolat;
+  swed->topd.geoalt = ts->geoalt;
+  swed->geopos_is_set = FALSE;
+  swed->topd.teval = 0;
+  swi_force_app_pos_etc(swed);
+}
+
+void swi_force_app_pos_etc(struct swe_data *swed)
 {
   int i;
   for (i = 0; i < SEI_NPLANETS; i++)
-    swed.pldat[i].xflgs = -1;
+    swed->pldat[i].xflgs = -1;
   for (i = 0; i < SEI_NNODE_ETC; i++)
-    swed.nddat[i].xflgs = -1;
+    swed->nddat[i].xflgs = -1;
   for (i = 0; i <= SE_NPLANETS; i++) { // "=" because save area for asteroids > SE_AST_OFFSET is at i == SE_NPLANETS
-    swed.savedat[i].tsave = 0;
-    swed.savedat[i].iflgsave = -1;
+    swed->savedat[i].tsave = 0;
+    swed->savedat[i].iflgsave = -1;
   }
 }
 
-int swi_get_observer(double tjd, int32 iflag, 
+int swi_get_observer(struct swe_data *swed, double tjd, int32 iflag, 
 	AS_BOOL do_save, double *xobs, char *serr)
 {
   int i;
@@ -7439,7 +7613,7 @@ int swi_get_observer(double tjd, int32 iflag,
   double f = EARTH_OBLATENESS;
   double re = EARTH_RADIUS; 
   double cosfi, sinfi, cc, ss, cosl, sinl, h;
-  if (!swed.geopos_is_set) {
+  if (!swed->geopos_is_set) {
     if (serr != NULL)
       strcpy(serr, "geographic position has not been set");
     return ERR;
@@ -7449,18 +7623,18 @@ int swi_get_observer(double tjd, int32 iflag,
    * compute UT from ET. this UT will be slightly different
    * from the user's UT, but this difference is extremely small.
    */
-  delt = swe_deltat_ex(tjd, iflag, serr);
+  delt = swe_ctx_deltat_ex(swed, tjd, iflag, serr);
   tjd_ut = tjd - delt;
   /* the observer is fixed to the true pole and the true equator: apparent
    * sidereal time and true obliquity, also with SEFLG_NONUT; the vector is
    * rotated to the mean equator of date below (until 27-nov-2026 mean
    * sidereal time on the mean equator, which misplaced the observer by up to
    * the nutation, 9 arcsec, and the topocentric Moon by up to 0.16 arcsec) */
-  epsm = swi_epsiln(tjd, iflag);
-  swi_nutation(tjd, iflag & ~SEFLG_NONUT, nutlo);
+  epsm = swi_epsiln(swed, tjd, iflag);
+  swi_nutation(swed, tjd, iflag & ~SEFLG_NONUT, nutlo);
   eps = epsm + nutlo[1];
   nut = nutlo[0];
-  sidt = swe_sidtime0(tjd_ut, eps * RADTODEG, nut * RADTODEG);
+  sidt = swe_ctx_sidtime0(swed, tjd_ut, eps * RADTODEG, nut * RADTODEG);
   sidt *= 15;	/* in degrees */
   /* length of position and speed vectors;
    * The height above sea level must be taken into account.
@@ -7481,14 +7655,14 @@ int swi_get_observer(double tjd, int32 iflag,
    * The resulting error in position is roughly 0.1 arcsec 
    * with the Moon and a lot smaller with the planets.
    */
-  cosfi = cos(swed.topd.geolat * DEGTORAD);
-  sinfi = sin(swed.topd.geolat * DEGTORAD);
+  cosfi = cos(swed->topd.geolat * DEGTORAD);
+  sinfi = sin(swed->topd.geolat * DEGTORAD);
   cc= 1 / sqrt(cosfi * cosfi + (1-f) * (1-f) * sinfi * sinfi); 
   ss= (1-f) * (1-f) * cc; 
   /* add sidereal time */
-  cosl = cos((swed.topd.geolon + sidt) * DEGTORAD);
-  sinl = sin((swed.topd.geolon + sidt) * DEGTORAD);
-  h = swed.topd.geoalt;
+  cosl = cos((swed->topd.geolon + sidt) * DEGTORAD);
+  sinl = sin((swed->topd.geolon + sidt) * DEGTORAD);
+  h = swed->topd.geoalt;
   xobs[0] = (re * cc + h) * cosfi * cosl;
   xobs[1] = (re * cc + h) * cosfi * sinl;
   xobs[2] = (re * ss + h) * sinfi;
@@ -7515,20 +7689,20 @@ int swi_get_observer(double tjd, int32 iflag,
     xobs[i+1] = y; xobs[i+2] = z;
   }
   /* precess to J2000 */
-  swi_precess(xobs, tjd, iflag, J_TO_J2000);
+  swi_precess(swed, xobs, tjd, iflag, J_TO_J2000);
   /*if (iflag & SEFLG_SPEED)*/
-    swi_precess_speed(xobs, tjd, iflag, J_TO_J2000);
+    swi_precess_speed(swed, xobs, tjd, iflag, J_TO_J2000);
   /* J2000 to ICRS: the observer is added to positions in the ICRS, which
    * get the frame bias only afterwards (app_pos_etc_*, "ICRS to J2000");
    * neglected until 27-nov-2026: up to 0.7 m, topocentric Moon 0.4 mas */
-  if (!(iflag & SEFLG_ICRS) && swi_get_denum(SEI_EARTH, iflag) >= 403)
-    swi_bias(xobs, tjd, iflag | SEFLG_SPEED, TRUE);
+  if (!(iflag & SEFLG_ICRS) && swi_get_denum(swed, SEI_EARTH, iflag) >= 403)
+    swi_bias(swed, xobs, tjd, iflag | SEFLG_SPEED, TRUE);
   /* save */
   if (do_save) {
     for (i = 0; i <= 5; i++)
-      swed.topd.xobs[i] = xobs[i];
-    swed.topd.teval = tjd;
-    swed.topd.tjd_ut = tjd_ut;	/* -> save area */
+      swed->topd.xobs[i] = xobs[i];
+    swed->topd.teval = tjd;
+    swed->topd.tjd_ut = tjd_ut;	/* -> save area */
   }
   return OK;
 }
@@ -7540,23 +7714,23 @@ int swi_get_observer(double tjd, int32 iflag,
  * E = LAT - LMT
  * Input variable tjd is UT.
  */
-int32 CALL_CONV swe_time_equ(double tjd_ut, double *E, char *serr)
+int32 CALL_CONV swe_ctx_time_equ(struct swe_data *swed, double tjd_ut, double *E, char *serr)
 {
   int32 retval;
   double t, dt, x[6];
-  double sidt = swe_sidtime(tjd_ut);
+  double sidt = swe_ctx_sidtime(swed, tjd_ut);
   int32 iflag = SEFLG_EQUATORIAL;
-  iflag = plaus_iflag(iflag, -1, tjd_ut, serr);
-  if (swi_init_swed_if_start() == 1 && serr != NULL) {
+  iflag = plaus_iflag(swed, iflag, -1, tjd_ut, serr);
+  if (swi_init_swed_if_start(swed) == 1 && serr != NULL) {
     strcpy(serr, "Please call swe_set_ephe_path() or swe_set_jplfile() before calling swe_time_equ(), swe_lmt_to_lat() or swe_lat_to_lmt()");
   }
-  if (swed.jpl_file_is_open)
+  if (swed->jpl_file_is_open)
     iflag |= SEFLG_JPLEPH;
   t = tjd_ut + 0.5;
   dt = t - floor(t);
   sidt -= dt * 24;
   sidt *= 15;
-  if ((retval = swe_calc_ut(tjd_ut, SE_SUN, iflag, x, serr)) == ERR) {
+  if ((retval = swe_ctx_calc_ut(swed, tjd_ut, SE_SUN, iflag, x, serr)) == ERR) {
     *E = 0;
     return ERR;
   }
@@ -7568,42 +7742,60 @@ int32 CALL_CONV swe_time_equ(double tjd_ut, double *E, char *serr)
   return OK;
 }
 
-int32 CALL_CONV swe_lmt_to_lat(double tjd_lmt, double geolon, double *tjd_lat, char *serr)
+int32 CALL_CONV swe_time_equ(double tjd_ut, double *E, char *serr)
+{
+  return swe_ctx_time_equ(&swed, tjd_ut, E, serr);
+}
+
+
+int32 CALL_CONV swe_ctx_lmt_to_lat(struct swe_data *swed, double tjd_lmt, double geolon, double *tjd_lat, char *serr)
 {
   int32 retval;
   double E, tjd_lmt0;
   tjd_lmt0 = tjd_lmt - geolon / 360.0;
-  retval = swe_time_equ(tjd_lmt0, &E, serr);
+  retval = swe_ctx_time_equ(swed, tjd_lmt0, &E, serr);
   *tjd_lat = tjd_lmt + E;
+  return retval;
+}
+
+int32 CALL_CONV swe_lmt_to_lat(double tjd_lmt, double geolon, double *tjd_lat, char *serr)
+{
+  return swe_ctx_lmt_to_lat(&swed, tjd_lmt, geolon, tjd_lat, serr);
+}
+
+
+int32 CALL_CONV swe_ctx_lat_to_lmt(struct swe_data *swed, double tjd_lat, double geolon, double *tjd_lmt, char *serr)
+{
+  int32 retval;
+  double E, tjd_lmt0;
+  tjd_lmt0 = tjd_lat - geolon / 360.0;
+  retval = swe_ctx_time_equ(swed, tjd_lmt0, &E, serr);
+  /* iteration */
+  retval = swe_ctx_time_equ(swed, tjd_lmt0 - E, &E, serr);
+  retval = swe_ctx_time_equ(swed, tjd_lmt0 - E, &E, serr);
+  *tjd_lmt = tjd_lat - E;
   return retval;
 }
 
 int32 CALL_CONV swe_lat_to_lmt(double tjd_lat, double geolon, double *tjd_lmt, char *serr)
 {
-  int32 retval;
-  double E, tjd_lmt0;
-  tjd_lmt0 = tjd_lat - geolon / 360.0;
-  retval = swe_time_equ(tjd_lmt0, &E, serr);
-  /* iteration */
-  retval = swe_time_equ(tjd_lmt0 - E, &E, serr);
-  retval = swe_time_equ(tjd_lmt0 - E, &E, serr);
-  *tjd_lmt = tjd_lat - E;
-  return retval;
+  return swe_ctx_lat_to_lmt(&swed, tjd_lat, geolon, tjd_lmt, serr);
 }
 
-static int open_jpl_file(double *ss, char *fname, char *fpath, char *serr)
+
+static int open_jpl_file(struct swe_data *swed, double *ss, char *fname, char *fpath, char *serr)
 {
   int retc;
-  retc = swi_open_jpl_file(ss, fname, fpath, serr);
+  retc = swi_open_jpl_file(swed, ss, fname, fpath, serr);
   if (retc == OK) {
-    swed.jpldenum = swi_get_jpl_denum();
-    swed.jpl_file_is_open = TRUE;
-    swi_set_tid_acc(0, 0, swed.jpldenum, serr);
+    swed->jpldenum = swi_get_jpl_denum(swed);
+    swed->jpl_file_is_open = TRUE;
+    swi_set_tid_acc(swed, 0, 0, swed->jpldenum, serr);
   }
   return retc;
 }
 
-static int32 swi_fixstar_load_record(char *star, char *srecord, char *sname, char *sbayer, double *dparams, char *serr)
+static int32 swi_fixstar_load_record(struct swe_data *swed, char *star, char *srecord, char *sname, char *sbayer, double *dparams, char *serr)
 {
   char s[AS_MAXCH + 20], *sp, *sp2;	/* 20 byte for SE_STARFILE */
   char sstar[SWI_STAR_LENGTH + 1];
@@ -7642,18 +7834,18 @@ static int32 swi_fixstar_load_record(char *star, char *srecord, char *sname, cha
    * All other stars can be accessed by name.
    * Comment lines start with # and are ignored.
    ******************************************************/
-  if (swed.fixfp == NULL) {
-    if ((swed.fixfp = swi_fopen(SEI_FILE_FIXSTAR, SE_STARFILE, swed.ephepath, serr)) == NULL) {
-      swed.is_old_starfile = TRUE;
-      if ((swed.fixfp = swi_fopen(SEI_FILE_FIXSTAR, SE_STARFILE_OLD, swed.ephepath, NULL)) == NULL) {
-	swed.is_old_starfile = FALSE;
+  if (swed->fixfp == NULL) {
+    if ((swed->fixfp = swi_fopen(swed, SEI_FILE_FIXSTAR, SE_STARFILE, swed->ephepath, serr)) == NULL) {
+      swed->is_old_starfile = TRUE;
+      if ((swed->fixfp = swi_fopen(swed, SEI_FILE_FIXSTAR, SE_STARFILE_OLD, swed->ephepath, NULL)) == NULL) {
+	swed->is_old_starfile = FALSE;
 	/* no fixed star file available, error message is already in serr. */
 	return ERR;
       }
     }
   }
-  rewind(swed.fixfp);
-  while (fgets(s, AS_MAXCH, swed.fixfp) != NULL) {
+  rewind(swed->fixfp);
+  while (fgets(s, AS_MAXCH, swed->fixfp) != NULL) {
     fline++;	
     // skip comment lines
     if (*s == '#') continue;
@@ -7711,7 +7903,7 @@ static int32 swi_fixstar_load_record(char *star, char *srecord, char *sname, cha
   }
   found:
   strcpy(srecord, s);
-  retc = fixstar_cut_string(srecord, star, &stardata, serr);
+  retc = fixstar_cut_string(swed, srecord, star, &stardata, serr);
   if (retc == ERR) return ERR;
   if (dparams != NULL) {
     dparams[0] = stardata.epoch; // epoch
@@ -7743,7 +7935,7 @@ static int32 swi_fixstar_load_record(char *star, char *srecord, char *sname, cha
  * double xx[6]      position and speed
  * char *serr        error return string
  */
-static int32 swi_fixstar_calc_from_record(char *srecord, double tjd, int32 iflag, char *star, double *xx, char *serr)
+static int32 swi_fixstar_calc_from_record(struct swe_data *swed, char *srecord, double tjd, int32 iflag, char *star, double *xx, char *serr)
 {
   int i;
   int32 retc = OK;
@@ -7752,45 +7944,45 @@ static int32 swi_fixstar_calc_from_record(char *srecord, double tjd, int32 iflag
   struct fixed_star stardata;
   double daya[2], rdist, rdot, r, vr, *v;
   double x[6], xxsv[6], xobs[6], xobs_dt[6], *xpo = NULL, *xpo_dt = NULL;
-  static TLS double xearth[6], xearth_dt[6], xsun[6], xsun_dt[6];
+  double xearth[6], xearth_dt[6], xsun[6], xsun_dt[6];
   double dt = PLAN_SPEED_INTV * 0.1;
   int32 epheflag, iflgsave;
   // char s[AS_MAXCH];
-  struct epsilon *oe = &swed.oec2000;
+  struct epsilon *oe = &swed->oec2000;
   iflgsave = iflag;
   iflag |= SEFLG_SPEED; /* we need this in order to work correctly */
   if (serr != NULL)
     *serr = '\0';
-  iflag = plaus_iflag(iflag, -1, tjd, serr);
+  iflag = plaus_iflag(swed, iflag, -1, tjd, serr);
   epheflag = iflag & SEFLG_EPHMASK;
-  if (swi_init_swed_if_start() == 1 && serr != NULL) {
+  if (swi_init_swed_if_start(swed) == 1 && serr != NULL) {
     strcpy(serr, "Please call swe_set_ephe_path() or swe_set_jplfile() before calling swe_fixstar() or swe_fixstar_ut()");
   }
-  if (swed.last_epheflag != epheflag) {
-    free_planets();
+  if (swed->last_epheflag != epheflag) {
+    free_planets(swed);
     /* close and free ephemeris files */
-    if (swed.jpl_file_is_open) {
-      swi_close_jpl_file();
-      swed.jpl_file_is_open = FALSE;
+    if (swed->jpl_file_is_open) {
+      swi_close_jpl_file(swed);
+      swed->jpl_file_is_open = FALSE;
     }
     for (i = 0; i < SEI_NEPHFILES; i ++) {
-      swed_fclose(i);
+      swed_fclose(swed, i);
     }
-    swed.last_epheflag = epheflag;
+    swed->last_epheflag = epheflag;
   }
   /* high precision speed prevails fast speed */
   /* JPL Horizons is only reproduced with SEFLG_JPLEPH */
-  if (iflag & SEFLG_SIDEREAL && !swed.ayana_is_set)
-    swe_set_sid_mode(SE_SIDM_FAGAN_BRADLEY, 0, 0);
+  if (iflag & SEFLG_SIDEREAL && !swed->ayana_is_set)
+    swe_ctx_set_sid_mode(swed, SE_SIDM_FAGAN_BRADLEY, 0, 0);
   /****************************************** 
    * obliquity of ecliptic 2000 and of date * 
    ******************************************/
-  swi_check_ecliptic(tjd, iflag);
+  swi_check_ecliptic(swed, tjd, iflag);
   /******************************************
    * nutation                               * 
    ******************************************/
-  swi_check_nutation(tjd, iflag);
-  retc = fixstar_cut_string(srecord, star, &stardata, serr);
+  swi_check_nutation(swed, tjd, iflag);
+  retc = fixstar_cut_string(swed, srecord, star, &stardata, serr);
   if (retc == ERR) return ERR;
   epoch = stardata.epoch;
   ra_pm = stardata.ramot; de_pm = stardata.demot;
@@ -7822,27 +8014,29 @@ static int32 swi_fixstar_calc_from_record(char *srecord, double tjd, int32 iflag
    ******************************************/
   if (epoch == 1950) {
     swi_FK4_FK5(x, B1950);
-    swi_precess(x, B1950, 0, J_TO_J2000);
-    swi_precess(x+3, B1950, 0, J_TO_J2000);
+    swi_precess(swed, x, B1950, 0, J_TO_J2000);
+    swi_precess(swed, x+3, B1950, 0, J_TO_J2000);
   } 
   /* FK5 to ICRF, if jpl ephemeris is referred to ICRF.
    * With data that are already ICRF, epoch = 0 */
   if (epoch != 0) {
     swi_icrs2fk5(x, iflag, TRUE); /* backward, i. e. to icrf */
     /* with ephemerides < DE403, we now convert to J2000 */
-    if (swi_get_denum(SEI_SUN, iflag) >= 403) {
-      swi_bias(x, J2000, SEFLG_SPEED, FALSE);
+    if (swi_get_denum(swed, SEI_SUN, iflag) >= 403) {
+      swi_bias(swed, x, J2000, SEFLG_SPEED, FALSE);
     }
   }
   /**************************************************** 
    * earth/sun 
    * for parallax, light deflection, and aberration,
    ****************************************************/
-  if (!(iflag & SEFLG_BARYCTR) && !(iflag & SEFLG_HELCTR)) {
-    if ((retc =  main_planet_bary(tjd - dt, SEI_EARTH, epheflag, iflag, NO_SAVE, xearth_dt, xearth_dt, xsun_dt, NULL, serr)) != OK) {
+  /* also with SEFLG_HELCTR, which needs the Sun for the parallax (until
+   * 11-dec-2026 not computed then: the Sun of an earlier call was used) */
+  if (!(iflag & SEFLG_BARYCTR)) {
+    if ((retc =  main_planet_bary(swed, tjd - dt, SEI_EARTH, epheflag, iflag, NO_SAVE, xearth_dt, xearth_dt, xsun_dt, NULL, serr)) != OK) {
       return ERR;
     }
-    if ((retc =  main_planet_bary(tjd, SEI_EARTH, epheflag, iflag, DO_SAVE, xearth, xearth, xsun, NULL, serr)) != OK) {
+    if ((retc =  main_planet_bary(swed, tjd, SEI_EARTH, epheflag, iflag, DO_SAVE, xearth, xearth, xsun, NULL, serr)) != OK) {
       return ERR;
     }
   }
@@ -7851,9 +8045,9 @@ static int32 swi_fixstar_calc_from_record(char *srecord, double tjd, int32 iflag
    ************************************/
   /* if topocentric position is wanted  */
   if (iflag & SEFLG_TOPOCTR) { 
-    if (swi_get_observer(tjd - dt, iflag | SEFLG_NONUT, NO_SAVE, xobs_dt, serr) != OK)
+    if (swi_get_observer(swed, tjd - dt, iflag | SEFLG_NONUT, NO_SAVE, xobs_dt, serr) != OK)
       return ERR;
-    if (swi_get_observer(tjd, iflag | SEFLG_NONUT, NO_SAVE, xobs, serr) != OK)
+    if (swi_get_observer(swed, tjd, iflag | SEFLG_NONUT, NO_SAVE, xobs, serr) != OK)
       return ERR;
     /* barycentric position of observer */
     for (i = 0; i <= 5; i++) {
@@ -7908,7 +8102,7 @@ static int32 swi_fixstar_calc_from_record(char *srecord, double tjd, int32 iflag
    * relativistic deflection of light *
    ************************************/
   if ((iflag & SEFLG_TRUEPOS) == 0 && (iflag & SEFLG_NOGDEFL) == 0) {
-    swi_deflect_light(x, 0, iflag & SEFLG_SPEED);
+    swi_deflect_light(swed, x, 0, iflag & SEFLG_SPEED);
   }
   /**********************************
    * 'annual' aberration of light   *
@@ -7917,8 +8111,8 @@ static int32 swi_fixstar_calc_from_record(char *srecord, double tjd, int32 iflag
   if ((iflag & SEFLG_TRUEPOS) == 0 && (iflag & SEFLG_NOABERR) == 0)
     swi_aberr_light_ex(x, xpo, xpo_dt, dt, iflag & SEFLG_SPEED);
   /* ICRS to J2000 */
-  if (!(iflag & SEFLG_ICRS) && (swi_get_denum(SEI_SUN, iflag) >= 403 || (iflag & SEFLG_BARYCTR))) {
-    swi_bias(x, tjd, iflag, FALSE);
+  if (!(iflag & SEFLG_ICRS) && (swi_get_denum(swed, SEI_SUN, iflag) >= 403 || (iflag & SEFLG_BARYCTR))) {
+    swi_bias(swed, x, tjd, iflag, FALSE);
   }/**/
   /* save J2000 coordinates; required for sidereal positions */
   for (i = 0; i <= 5; i++)
@@ -7928,19 +8122,19 @@ static int32 swi_fixstar_calc_from_record(char *srecord, double tjd, int32 iflag
    ************************************************/
   /*x[0] = -0.374018403; x[1] = -0.312548592; x[2] = -0.873168719;*/
   if ((iflag & SEFLG_J2000) == 0) {
-    swi_precess(x, tjd, iflag, J2000_TO_J);
+    swi_precess(swed, x, tjd, iflag, J2000_TO_J);
     if (iflag & SEFLG_SPEED) {
-      swi_precess_speed(x, tjd, iflag, J2000_TO_J);
+      swi_precess_speed(swed, x, tjd, iflag, J2000_TO_J);
     }
-    oe = &swed.oec;
+    oe = &swed->oec;
   } else {
-    oe = &swed.oec2000;
+    oe = &swed->oec2000;
   }
   /************************************************
    * nutation                                     *
    ************************************************/
   if (!(iflag & SEFLG_NONUT))
-    swi_nutate(x, iflag, FALSE);
+    swi_nutate(swed, x, iflag, FALSE);
 if ((0)) {
   double r = sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
   printf("%.17f %.17f %f\n", x[0]/r, x[1]/r, x[2]/r);
@@ -7955,28 +8149,28 @@ if ((0)) {
     if (iflag & SEFLG_SPEED)
       swi_coortrf2(x+3, x+3, oe->seps, oe->ceps);
     if (!(iflag & SEFLG_NONUT)) {
-      swi_coortrf2(x, x, swed.nut.snut, swed.nut.cnut);
+      swi_coortrf2(x, x, swed->nut.snut, swed->nut.cnut);
       if (iflag & SEFLG_SPEED)
-	swi_coortrf2(x+3, x+3, swed.nut.snut, swed.nut.cnut);
+	swi_coortrf2(x+3, x+3, swed->nut.snut, swed->nut.cnut);
     }
     if (iflag & SEFLG_SPEED)
-      ecl_speed_obliquity_rate(x, oe, iflag);
+      ecl_speed_obliquity_rate(swed, x, oe, iflag);
   }
   /************************************
    * sidereal positions               *
    ************************************/
   if (iflag & SEFLG_SIDEREAL) {
     /* rigorous algorithm */
-    if (swed.sidd.sid_mode & SE_SIDBIT_ECL_T0) {
-      if (swi_trop_ra2sid_lon(xxsv, x, xxsv, iflag) != OK)
+    if (swed->sidd.sid_mode & SE_SIDBIT_ECL_T0) {
+      if (swi_trop_ra2sid_lon(swed, xxsv, x, xxsv, iflag) != OK)
         return ERR;
       if (iflag & SEFLG_EQUATORIAL) {
         for (i = 0; i <= 5; i++)
           x[i] = xxsv[i];
       }
     /* project onto solar system equator */
-    } else if (swed.sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
-      if (swi_trop_ra2sid_lon_sosy(xxsv, x, iflag) != OK)
+    } else if (swed->sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
+      if (swi_trop_ra2sid_lon_sosy(swed, xxsv, x, iflag) != OK)
 	return ERR;
       if (iflag & SEFLG_EQUATORIAL) {
         for (i = 0; i <= 5; i++)
@@ -7986,7 +8180,7 @@ if ((0)) {
     } else {
       swi_cartpol_sp(x, x); 
       // Dieter 21-mar-2026, fixing sidereal speed of star
-      if (swi_get_ayanamsa_with_speed(tjd, iflag, daya, serr) == ERR)  
+      if (swi_get_ayanamsa_with_speed(swed, tjd, iflag, daya, serr) == ERR)  
         return ERR;
       x[0] -= daya[0] * DEGTORAD;
       x[3] -= daya[1] * DEGTORAD;
@@ -8039,17 +8233,18 @@ if ((0)) {
  * x		pointer for returning the ecliptic coordinates
  * serr		error return string
 **********************************************************/
-int32 CALL_CONV swe_fixstar(char *star, double tjd, int32 iflag, 
+int32 CALL_CONV swe_ctx_fixstar(struct swe_data *swed, char *star, double tjd, int32 iflag, 
   double *xx, char *serr)
 {
   int i;
   char sstar[SWI_STAR_LENGTH + 1];
-  static TLS char slast_stardata[AS_MAXCH];
-  static TLS char slast_starname[AS_MAXCH];
   char srecord[AS_MAXCH + 20], *sp;	/* 20 byte for SE_STARFILE */
   int retc;
   if (serr != NULL)
     *serr = '\0';
+  /* first: the first initialisation, later in this call, erased the star
+   * file and the stars read below (until 11-dec-2026) */
+  swi_init_swed_if_start(swed);
   retc = fixstar_format_search_name(star, sstar, serr);
   if (retc == ERR)
     goto return_err;
@@ -8062,8 +8257,8 @@ int32 CALL_CONV swe_fixstar(char *star, double tjd, int32 iflag,
       *sp = '\0';
   }
   /* star elements from last call: */
-  if (*slast_stardata != '\0' && strcmp(slast_starname, sstar) == 0) {
-    strcpy(srecord, slast_stardata);
+  if (*swed->fsc.fs_record != '\0' && strcmp(swed->fsc.fs_name, sstar) == 0) {
+    strcpy(srecord, swed->fsc.fs_record);
     goto found;
   }
   if (get_builtin_star(star, sstar, srecord)) {
@@ -8076,12 +8271,12 @@ int32 CALL_CONV swe_fixstar(char *star, double tjd, int32 iflag,
    * All other stars can be accessed by name.
    * Comment lines start with # and are ignored.
    ******************************************************/
-  if ((retc = swi_fixstar_load_record(star, srecord, NULL, NULL, NULL, serr)) != OK)
+  if ((retc = swi_fixstar_load_record(swed, star, srecord, NULL, NULL, NULL, serr)) != OK)
     goto return_err;
   found:
-  strcpy(slast_stardata, srecord);
-  strcpy(slast_starname, sstar);
-  if ((retc = swi_fixstar_calc_from_record(srecord, tjd, iflag, star, xx, serr)) == ERR)
+  strcpy(swed->fsc.fs_record, srecord);
+  strcpy(swed->fsc.fs_name, sstar);
+  if ((retc = swi_fixstar_calc_from_record(swed, srecord, tjd, iflag, star, xx, serr)) == ERR)
     goto return_err;
   return iflag;
   return_err:
@@ -8090,27 +8285,41 @@ int32 CALL_CONV swe_fixstar(char *star, double tjd, int32 iflag,
   return retc;
 }
 
-int32 CALL_CONV swe_fixstar_ut(char *star, double tjd_ut, int32 iflag, 
+int32 CALL_CONV swe_fixstar(char *star, double tjd, int32 iflag, 
+  double *xx, char *serr)
+{
+  return swe_ctx_fixstar(&swed, star, tjd, iflag, xx, serr);
+}
+
+
+int32 CALL_CONV swe_ctx_fixstar_ut(struct swe_data *swed, char *star, double tjd_ut, int32 iflag, 
   double *xx, char *serr)
 {
   double deltat;
   int32 retflag;
   int32 epheflag = 0;
-  iflag = plaus_iflag(iflag, -1, tjd_ut, serr);
+  iflag = plaus_iflag(swed, iflag, -1, tjd_ut, serr);
   epheflag = iflag & SEFLG_EPHMASK;
   if (epheflag == 0) {
     epheflag = SEFLG_SWIEPH;
     iflag |= SEFLG_SWIEPH;
   }
-  deltat = swe_deltat_ex(tjd_ut, iflag, serr);
+  deltat = swe_ctx_deltat_ex(swed, tjd_ut, iflag, serr);
   /* if ephe required is not ephe returned, adjust delta t: */
-  retflag = swe_fixstar(star, tjd_ut + deltat, iflag, xx, serr);
+  retflag = swe_ctx_fixstar(swed, star, tjd_ut + deltat, iflag, xx, serr);
   if (retflag != ERR && (retflag & SEFLG_EPHMASK) != epheflag) {
-    deltat = swe_deltat_ex(tjd_ut, retflag, NULL);
-    retflag = swe_fixstar(star, tjd_ut + deltat, iflag, xx, NULL);
+    deltat = swe_ctx_deltat_ex(swed, tjd_ut, retflag, NULL);
+    retflag = swe_ctx_fixstar(swed, star, tjd_ut + deltat, iflag, xx, NULL);
   }
   return retflag;
 }
+
+int32 CALL_CONV swe_fixstar_ut(char *star, double tjd_ut, int32 iflag, 
+  double *xx, char *serr)
+{
+  return swe_ctx_fixstar_ut(&swed, star, tjd_ut, iflag, xx, serr);
+}
+
 
 /**********************************************************
  * get fixstar magnitude
@@ -8123,17 +8332,18 @@ int32 CALL_CONV swe_fixstar_ut(char *star, double tjd_ut, int32 iflag,
  * mag 		pointer to a double, for star magnitude
  * serr		error return string
 **********************************************************/
-int32 CALL_CONV swe_fixstar_mag(char *star, double *mag, char *serr)
+int32 CALL_CONV swe_ctx_fixstar_mag(struct swe_data *swed, char *star, double *mag, char *serr)
 {
   char sstar[SWI_STAR_LENGTH + 1];
-  static TLS char slast_stardata[AS_MAXCH];
-  static TLS char slast_starname[AS_MAXCH];
   char srecord[AS_MAXCH + 20], *sp;	/* 20 byte for SE_STARFILE */
   struct fixed_star stardata;
   int retc;
   double dparams[20];
   if (serr != NULL)
     *serr = '\0';
+  /* first: the first initialisation, later in this call, erased the star
+   * file and the stars read below (until 11-dec-2026) */
+  swi_init_swed_if_start(swed);
   retc = fixstar_format_search_name(star, sstar, serr);
   if (retc == ERR)
     goto return_err;
@@ -8146,9 +8356,9 @@ int32 CALL_CONV swe_fixstar_mag(char *star, double *mag, char *serr)
       *sp = '\0';
   }
   /* star elements from last call: */
-  if (*slast_stardata != '\0' && strcmp(slast_starname, sstar) == 0) {
-    strcpy(srecord, slast_stardata);
-    retc = fixstar_cut_string(srecord, star, &stardata, serr);
+  if (*swed->fsc.fsmag_record != '\0' && strcmp(swed->fsc.fsmag_name, sstar) == 0) {
+    strcpy(srecord, swed->fsc.fsmag_record);
+    retc = fixstar_cut_string(swed, srecord, star, &stardata, serr);
     if (retc == ERR) goto return_err;
     // magnitude V
     dparams[7] = stardata.mag;
@@ -8161,11 +8371,11 @@ int32 CALL_CONV swe_fixstar_mag(char *star, double *mag, char *serr)
    * All other stars can be accessed by name.
    * Comment lines start with # and are ignored.
    ******************************************************/
-  if ((retc = swi_fixstar_load_record(star, srecord, NULL, NULL, dparams, serr)) != OK)
+  if ((retc = swi_fixstar_load_record(swed, star, srecord, NULL, NULL, dparams, serr)) != OK)
     goto return_err;
   found:
-  strcpy(slast_stardata, srecord);
-  strcpy(slast_starname, sstar);
+  strcpy(swed->fsc.fsmag_record, srecord);
+  strcpy(swed->fsc.fsmag_name, sstar);
   *mag = dparams[7];
   return OK;
   return_err:
@@ -8173,8 +8383,14 @@ int32 CALL_CONV swe_fixstar_mag(char *star, double *mag, char *serr)
   return retc;
 }
 
+int32 CALL_CONV swe_fixstar_mag(char *star, double *mag, char *serr)
+{
+  return swe_ctx_fixstar_mag(&swed, star, mag, serr);
+}
 
-int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, double *xxret, char *serr) 
+
+
+int32 CALL_CONV swe_ctx_calc_pctr(struct swe_data *swed, double tjd, int32 ipl, int32 iplctr, int32 iflag, double *xxret, char *serr) 
 {
   double t = 0, dt, daya[2], dtsave_for_defl = 0;
   double xx[6], xxctr[6], xxctr2[6], xx0[6], xxsv[24], xxsp[6], dx[6], xreturn[24];
@@ -8187,18 +8403,18 @@ int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, 
 	  sprintf(serr, "ipl and iplctr (= %d) must not be identical\n", ipl);
 	return ERR;
   }
-  iflag = plaus_iflag(iflag, ipl, tjd, serr);
+  iflag = plaus_iflag(swed, iflag, ipl, tjd, serr);
   epheflag = iflag & SEFLG_EPHMASK;
   // this fills in obliquity and nutation values in swed
-  swe_calc(tjd + swe_deltat_ex(tjd, epheflag, serr), SE_ECL_NUT, iflag, xx, serr);
+  swe_ctx_calc(swed, tjd + swe_ctx_deltat_ex(swed, tjd, epheflag, serr), SE_ECL_NUT, iflag, xx, serr);
   iflag &= ~(SEFLG_HELCTR|SEFLG_BARYCTR);
   iflag2 = epheflag;
   iflag2 |= (SEFLG_BARYCTR|SEFLG_J2000|SEFLG_ICRS|SEFLG_TRUEPOS|SEFLG_EQUATORIAL|SEFLG_XYZ|SEFLG_SPEED);
   iflag2 |= (SEFLG_NOABERR|SEFLG_NOGDEFL);
-  retc = swe_calc(tjd, iplctr, iflag2, xxctr, serr);
+  retc = swe_ctx_calc(swed, tjd, iplctr, iflag2, xxctr, serr);
   if (retc == ERR) 
     return ERR;
-  retc = swe_calc(tjd, ipl, iflag2, xx, serr);
+  retc = swe_ctx_calc(swed, tjd, ipl, iflag2, xx, serr);
   if (retc == ERR) 
     return ERR;
   for (i = 0; i <= 5; i++) {
@@ -8255,8 +8471,8 @@ int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, 
       for (i = 0; i <= 2; i++) 
         xxsp[i] = (xx0[i] - xx[i] - xxsp[i]) / LT_SPEED_INTV;
     }
-    retc = swe_calc(t, iplctr, iflag2, xxctr2, serr);
-    retc = swe_calc(t, ipl, iflag2, xx, serr);
+    retc = swe_ctx_calc(swed, t, iplctr, iflag2, xxctr2, serr);
+    retc = swe_ctx_calc(swed, t, ipl, iflag2, xx, serr);
     /* t is tjd - dt rounded to a double: move the Moon to tjd - dt with its
      * speed, as app_pos_etc_moon() (up to 0.3 mas; for the planets a few
      * microarcseconds, not done, as in swe_calc()) */
@@ -8291,7 +8507,7 @@ int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, 
    ************************************/
   if (!(iflag & SEFLG_TRUEPOS) && !(iflag & SEFLG_NOGDEFL))
     	/* SEFLG_NOGDEFL is on, if SEFLG_HELCTR or SEFLG_BARYCTR */
-    swi_deflect_light(xx, dtsave_for_defl, iflag);
+    swi_deflect_light(swed, xx, dtsave_for_defl, iflag);
   /**********************************
    * 'annual' aberration of light   *
    **********************************/
@@ -8312,8 +8528,8 @@ int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, 
     for (i = 3; i <= 5; i++)
       xx[i] = 0;
   /* ICRS to J2000 */
-  if (!(iflag & SEFLG_ICRS) && swi_get_denum(ipl, epheflag) >= 403) {
-    swi_bias(xx, t, iflag, FALSE);
+  if (!(iflag & SEFLG_ICRS) && swi_get_denum(swed, ipl, epheflag) >= 403) {
+    swi_bias(swed, xx, t, iflag, FALSE);
   }/**/
   /* save J2000 coordinates; required for sidereal positions */
   for (i = 0; i <= 5; i++)
@@ -8322,18 +8538,18 @@ int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, 
    * precession, equator 2000 -> equator of date *
    ************************************************/
   if (!(iflag & SEFLG_J2000)) {
-    swi_precess(xx, tjd, iflag, J2000_TO_J);
+    swi_precess(swed, xx, tjd, iflag, J2000_TO_J);
     if (iflag & SEFLG_SPEED)
-      swi_precess_speed(xx, tjd, iflag, J2000_TO_J);
-    oe = &swed.oec;
+      swi_precess_speed(swed, xx, tjd, iflag, J2000_TO_J);
+    oe = &swed->oec;
   } else {
-    oe = &swed.oec2000;
+    oe = &swed->oec2000;
   }
   /************************************************
    * nutation                                     *
    ************************************************/
   if (!(iflag & SEFLG_NONUT))
-    swi_nutate(xx, iflag, FALSE);
+    swi_nutate(swed, xx, iflag, FALSE);
   /* now we have equatorial cartesian coordinates; save them */
   for (i = 0; i <= 5; i++)
     xreturn[18+i] = xx[i];
@@ -8346,12 +8562,12 @@ int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, 
   if (iflag & SEFLG_SPEED)
     swi_coortrf2(xx+3, xx+3, oe->seps, oe->ceps);
   if (!(iflag & SEFLG_NONUT)) {
-    swi_coortrf2(xx, xx, swed.nut.snut, swed.nut.cnut);
+    swi_coortrf2(xx, xx, swed->nut.snut, swed->nut.cnut);
     if (iflag & SEFLG_SPEED)
-      swi_coortrf2(xx+3, xx+3, swed.nut.snut, swed.nut.cnut);
+      swi_coortrf2(xx+3, xx+3, swed->nut.snut, swed->nut.cnut);
   }
   if (iflag & SEFLG_SPEED)
-    ecl_speed_obliquity_rate(xx, oe, iflag);
+    ecl_speed_obliquity_rate(swed, xx, oe, iflag);
   /* now we have ecliptic cartesian coordinates */
   for (i = 0; i <= 5; i++)
     xreturn[6+i] = xx[i];
@@ -8360,12 +8576,12 @@ int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, 
    ************************************/
   if (iflag & SEFLG_SIDEREAL) {
     /* project onto ecliptic t0 */
-    if (swed.sidd.sid_mode & SE_SIDBIT_ECL_T0) {
-      if (swi_trop_ra2sid_lon(xxsv, xreturn+6, xreturn+18, iflag) != OK)
+    if (swed->sidd.sid_mode & SE_SIDBIT_ECL_T0) {
+      if (swi_trop_ra2sid_lon(swed, xxsv, xreturn+6, xreturn+18, iflag) != OK)
 	return ERR;
     /* project onto solar system equator */
-    } else if (swed.sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
-      if (swi_trop_ra2sid_lon_sosy(xxsv, xreturn+6, iflag) != OK)
+    } else if (swed->sidd.sid_mode & SE_SIDBIT_SSY_PLANE) {
+      if (swi_trop_ra2sid_lon_sosy(swed, xxsv, xreturn+6, iflag) != OK)
         return ERR;
     } else {
     /* traditional algorithm */
@@ -8375,7 +8591,7 @@ int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, 
        * Therefore current values are saved... */
       for (i = 0; i < 24; i++)
         xxsv[i] = xreturn[i];
-      if (swi_get_ayanamsa_with_speed(tjd, iflag, daya, serr) == ERR)
+      if (swi_get_ayanamsa_with_speed(swed, tjd, iflag, daya, serr) == ERR)
         return ERR;
       /* ... and restored */
       for (i = 0; i < 24; i++)
@@ -8426,6 +8642,12 @@ int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, 
   return(iflag);
 }
 
+int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, double *xxret, char *serr)
+{
+  return swe_ctx_calc_pctr(&swed, tjd, ipl, iplctr, iflag, xxret, serr);
+}
+
+
 // returns data from internal file structures sweph.fidat
 // used in last call to swe_calc() or swe_fixstar()
 // ifno = 0     planet file sepl_xxx or jpl file
@@ -8438,16 +8660,22 @@ int32 CALL_CONV swe_calc_pctr(double tjd, int32 ipl, int32 iplctr, int32 iflag, 
 // tfend   = end data of fila,
 // denum   = jpl ephemeris number 406 or 431 from which file was derived
 // all three return values are zero for a jpl file or a star file.
-const char *CALL_CONV swe_get_current_file_data(int ifno, double *tfstart, double *tfend, int *denum)
+const char *CALL_CONV swe_ctx_get_current_file_data(struct swe_data *swed, int ifno, double *tfstart, double *tfend, int *denum)
 {
   if (ifno < 0 || ifno > 4) return NULL;
-  struct file_data *pfp = &swed.fidat[ifno];
+  struct file_data *pfp = &swed->fidat[ifno];
   if (strlen(pfp->fnam) == 0) return NULL;
   *tfstart = pfp->tfstart;
   *tfend = pfp->tfend;
   *denum = pfp->sweph_denum;
   return pfp->fnam;
 }
+
+const char *CALL_CONV swe_get_current_file_data(int ifno, double *tfstart, double *tfend, int *denum)
+{
+  return swe_ctx_get_current_file_data(&swed, ifno, tfstart, tfend, denum);
+}
+
 
 #define CROSS_PRECISION (1 / 3600000.0) 	// one milliarc sec
 
@@ -8462,7 +8690,7 @@ const char *CALL_CONV swe_get_current_file_data(int ifno, double *tfstart, doubl
  * jd_ut = jd - deltat(jd) or use swe_solcross_ut.
  * Errors are indicated by returning a jd < jd_et!
  *************************************************/
-double CALL_CONV swe_solcross(double x2cross, double jd_et, int flag, char *serr)
+double CALL_CONV swe_ctx_solcross(struct swe_data *swed, double x2cross, double jd_et, int flag, char *serr)
 {
   double x[6], xlp, dist;
   double jd;
@@ -8471,13 +8699,13 @@ double CALL_CONV swe_solcross(double x2cross, double jd_et, int flag, char *serr
    * compute the SUN at start date, and then estimate the crossing date
    */
   flag |= SEFLG_SPEED;
-  if (swe_calc(jd_et, ipl, flag, x, serr) < 0) 
+  if (swe_ctx_calc(swed, jd_et, ipl, flag, x, serr) < 0) 
     return jd_et - 1;
   xlp = 360.0 / 365.24;	/* mean solar speed */
   dist = swe_degnorm(x2cross - x[0]);
   jd = jd_et + dist / xlp;
   for(;;) {
-    if (swe_calc(jd, ipl, flag, x, serr) < 0) 
+    if (swe_ctx_calc(swed, jd, ipl, flag, x, serr) < 0) 
       return jd_et - 1;
     dist = swe_difdeg2n(x2cross, x[0]);
     jd += dist / x[3];
@@ -8485,6 +8713,12 @@ double CALL_CONV swe_solcross(double x2cross, double jd_et, int flag, char *serr
   } 
   return jd;
 }
+
+double CALL_CONV swe_solcross(double x2cross, double jd_et, int flag, char *serr)
+{
+  return swe_ctx_solcross(&swed, x2cross, jd_et, flag, serr);
+}
+
 
 /*************************************************
  * compute Sun'scrossing over some longitude, in UT
@@ -8496,7 +8730,7 @@ double CALL_CONV swe_solcross(double x2cross, double jd_et, int flag, char *serr
  * The returned time is universal time;
  * Errors are indicated by returning a jd < jd_ut!
  *************************************************/
-double CALL_CONV swe_solcross_ut(double x2cross, double jd_ut, int flag, char *serr)
+double CALL_CONV swe_ctx_solcross_ut(struct swe_data *swed, double x2cross, double jd_ut, int flag, char *serr)
 {
   double x[6], xlp, dist;
   double jd;
@@ -8505,13 +8739,13 @@ double CALL_CONV swe_solcross_ut(double x2cross, double jd_ut, int flag, char *s
    * compute the SUN at start date, and then estimate the crossing date
    */
   flag |= SEFLG_SPEED;
-  if (swe_calc_ut(jd_ut, ipl, flag, x, serr) < 0) 
+  if (swe_ctx_calc_ut(swed, jd_ut, ipl, flag, x, serr) < 0) 
     return jd_ut - 1;
   xlp = 360.0 / 365.24;	/* mean solar speed */
   dist = swe_degnorm(x2cross - x[0]);
   jd = jd_ut + dist / xlp;
   for(;;) {
-    if (swe_calc_ut(jd, ipl, flag, x, serr) < 0) 
+    if (swe_ctx_calc_ut(swed, jd, ipl, flag, x, serr) < 0) 
       return jd_ut - 1;
     dist = swe_difdeg2n(x2cross, x[0]);
     jd += dist / x[3];
@@ -8519,6 +8753,12 @@ double CALL_CONV swe_solcross_ut(double x2cross, double jd_ut, int flag, char *s
   } 
   return jd;
 }
+
+double CALL_CONV swe_solcross_ut(double x2cross, double jd_ut, int flag, char *serr)
+{
+  return swe_ctx_solcross_ut(&swed, x2cross, jd_ut, flag, serr);
+}
+
 
 /*************************************************
  * compute Moon's crossing over some longitude
@@ -8530,7 +8770,7 @@ double CALL_CONV swe_solcross_ut(double x2cross, double jd_ut, int flag, char *s
  * jd_ut = jd - deltat(jd);
  * Errors are indicated by returning a jd < jd_et!
  *************************************************/
-double CALL_CONV swe_mooncross(double x2cross, double jd_et, int flag, char *serr)
+double CALL_CONV swe_ctx_mooncross(struct swe_data *swed, double x2cross, double jd_et, int flag, char *serr)
 {
   double x[6], xlp, dist;
   double jd;
@@ -8539,13 +8779,13 @@ double CALL_CONV swe_mooncross(double x2cross, double jd_et, int flag, char *ser
    * compute the SUN at start date, and then estimate the crossing date
    */
   flag |= SEFLG_SPEED;
-  if (swe_calc(jd_et, ipl, flag, x, serr) < 0) 
+  if (swe_ctx_calc(swed, jd_et, ipl, flag, x, serr) < 0) 
     return jd_et - 1;
   xlp = 360.0 / 27.32;	/* mean lunar speed */
   dist = swe_degnorm(x2cross - x[0]);
   jd = jd_et + dist / xlp;
   for(;;) {
-    if (swe_calc(jd, ipl, flag, x, serr) < 0) 
+    if (swe_ctx_calc(swed, jd, ipl, flag, x, serr) < 0) 
       return jd_et - 1;
     dist = swe_difdeg2n(x2cross, x[0]);
     jd += dist / x[3];
@@ -8553,6 +8793,12 @@ double CALL_CONV swe_mooncross(double x2cross, double jd_et, int flag, char *ser
   } 
   return jd;
 }
+
+double CALL_CONV swe_mooncross(double x2cross, double jd_et, int flag, char *serr)
+{
+  return swe_ctx_mooncross(&swed, x2cross, jd_et, flag, serr);
+}
+
 
 /*************************************************
  * compute Moon's crossing over some longitude
@@ -8566,7 +8812,7 @@ double CALL_CONV swe_mooncross(double x2cross, double jd_et, int flag, char *ser
  * If sidereal is chosen, default mode is Fagan/Bradley. For different aynamshas,
  * swe_set_sid_mode() must be called first.
  *************************************************/
-double CALL_CONV swe_mooncross_ut(double x2cross, double jd_ut, int flag, char *serr)
+double CALL_CONV swe_ctx_mooncross_ut(struct swe_data *swed, double x2cross, double jd_ut, int flag, char *serr)
 {
   double x[6], xlp, dist;
   double jd;
@@ -8575,13 +8821,13 @@ double CALL_CONV swe_mooncross_ut(double x2cross, double jd_ut, int flag, char *
    * compute the SUN at start date, and then estimate the crossing date
    */
   flag |= SEFLG_SPEED;
-  if (swe_calc_ut(jd_ut, ipl, flag, x, serr) < 0) 
+  if (swe_ctx_calc_ut(swed, jd_ut, ipl, flag, x, serr) < 0) 
     return jd_ut - 1;
   xlp = 360.0 / 27.32;	/* mean lunar speed */
   dist = swe_degnorm(x2cross - x[0]);
   jd = jd_ut + dist / xlp;
   for(;;) {
-    if (swe_calc_ut(jd, ipl, flag, x, serr) < 0) 
+    if (swe_ctx_calc_ut(swed, jd, ipl, flag, x, serr) < 0) 
       return jd_ut - 1;
     dist = swe_difdeg2n(x2cross, x[0]);
     jd += dist / x[3];
@@ -8590,6 +8836,12 @@ double CALL_CONV swe_mooncross_ut(double x2cross, double jd_ut, int flag, char *
   return jd;
 }
 
+double CALL_CONV swe_mooncross_ut(double x2cross, double jd_ut, int flag, char *serr)
+{
+  return swe_ctx_mooncross_ut(&swed, x2cross, jd_ut, flag, serr);
+}
+
+
 /*************************************************
  * compute next Moon crossing over node, by finding zero latitude crossing
  * returns juldate of the next crossing, with jd > jd_et
@@ -8597,18 +8849,18 @@ double CALL_CONV swe_mooncross_ut(double x2cross, double jd_ut, int flag, char *
  * jd_ut = jd - deltat(jd);
  * Errors are indicated by returning a jd < jd_et!
  *************************************************/
-double CALL_CONV swe_mooncross_node(double jd_et, int flag, double *xlon, double *xla, char *serr)
+double CALL_CONV swe_ctx_mooncross_node(struct swe_data *swed, double jd_et, int flag, double *xlon, double *xla, char *serr)
 {
   double x[6], xlat, dist;
   double jd;
   int ipl = SE_MOON;
   flag |= SEFLG_SPEED;
-  if (swe_calc(jd_et, ipl, flag, x, serr) < 0) 
+  if (swe_ctx_calc(swed, jd_et, ipl, flag, x, serr) < 0) 
     return jd_et - 1;
   xlat = x[1];
   jd = jd_et + 1;
   for(;;) {	// get to sign change
-    if (swe_calc(jd, ipl, flag, x, serr) < 0) 
+    if (swe_ctx_calc(swed, jd, ipl, flag, x, serr) < 0) 
       return jd_et - 1;
     if ((x[1] >= 0 && xlat < 0) || (x[1] < 0 && xlat > 0)) 
       break;
@@ -8617,7 +8869,7 @@ double CALL_CONV swe_mooncross_node(double jd_et, int flag, double *xlon, double
   dist = x[1];
   for(;;) {
     jd -= dist / x[4];
-    if (swe_calc(jd, ipl, flag, x, serr) < 0) 
+    if (swe_ctx_calc(swed, jd, ipl, flag, x, serr) < 0) 
       return jd_et - 1;
     dist = x[1];
     if (fabs(dist) < CROSS_PRECISION) {
@@ -8628,24 +8880,30 @@ double CALL_CONV swe_mooncross_node(double jd_et, int flag, double *xlon, double
   } 
   return jd;
 }
+
+double CALL_CONV swe_mooncross_node(double jd_et, int flag, double *xlon, double *xla, char *serr)
+{
+  return swe_ctx_mooncross_node(&swed, jd_et, flag, xlon, xla, serr);
+}
+
 /*************************************************
  * compute next Moon crossing over node in UT, by finding zero latitude crossing
  * returns juldate of the next crossing, with jd > jd_ut
  * The returned time is universal time;
  * Errors are indicated by returning a jd < jd_ut!
  *************************************************/
-double CALL_CONV swe_mooncross_node_ut(double jd_ut, int flag, double *xlon, double *xla, char *serr)
+double CALL_CONV swe_ctx_mooncross_node_ut(struct swe_data *swed, double jd_ut, int flag, double *xlon, double *xla, char *serr)
 {
   double x[6], xlat, dist;
   double jd;
   int ipl = SE_MOON;
   flag |= SEFLG_SPEED;
-  if (swe_calc_ut(jd_ut, ipl, flag, x, serr) < 0) 
+  if (swe_ctx_calc_ut(swed, jd_ut, ipl, flag, x, serr) < 0) 
     return jd_ut - 1;
   xlat = x[1];
   jd = jd_ut + 1;
   for(;;) {	// get to sign change
-    if (swe_calc_ut(jd, ipl, flag, x, serr) < 0) 
+    if (swe_ctx_calc_ut(swed, jd, ipl, flag, x, serr) < 0) 
       return jd_ut - 1;
     if ((x[1] >= 0 && xlat < 0) || (x[1] < 0 && xlat > 0)) 
       break;
@@ -8654,7 +8912,7 @@ double CALL_CONV swe_mooncross_node_ut(double jd_ut, int flag, double *xlon, dou
   dist = x[1];
   for(;;) {
     jd -= dist / x[4];
-    if (swe_calc_ut(jd, ipl, flag, x, serr) < 0) 
+    if (swe_ctx_calc_ut(swed, jd, ipl, flag, x, serr) < 0) 
       return jd_ut - 1;
     dist = x[1];
     if (fabs(dist) < CROSS_PRECISION) {
@@ -8665,6 +8923,12 @@ double CALL_CONV swe_mooncross_node_ut(double jd_ut, int flag, double *xlon, dou
   } 
   return jd;
 }
+
+double CALL_CONV swe_mooncross_node_ut(double jd_ut, int flag, double *xlon, double *xla, char *serr)
+{
+  return swe_ctx_mooncross_node_ut(&swed, jd_ut, flag, xlon, xla, serr);
+}
+
 
 /*************************************************
  * compute a planets heliocentric crossing over some longitude
@@ -8674,7 +8938,7 @@ double CALL_CONV swe_mooncross_node_ut(double jd_ut, int flag, double *xlon, dou
  * Errors are indicated by returning ERR;
  * This should only be used for rought house entry or exit times.
  *************************************************/
-int32 CALL_CONV swe_helio_cross(int ipl, double x2cross, double jd_et, int iflag, int dir, double *jd_cross, char *serr)
+int32 CALL_CONV swe_ctx_helio_cross(struct swe_data *swed, int ipl, double x2cross, double jd_et, int iflag, int dir, double *jd_cross, char *serr)
 {
   double x[6], xlp, dist;
   double jd;
@@ -8685,11 +8949,11 @@ int32 CALL_CONV swe_helio_cross(int ipl, double x2cross, double jd_et, int iflag
     || (ipl >= SE_INTP_APOG && ipl < SE_NPLANETS)
   ) {
     char snam[AS_MAXCH];
-    swe_get_planet_name(ipl, snam);
+    swe_ctx_get_planet_name(swed, ipl, snam);
     if (serr != NULL) sprintf(serr, "swe_helio_cross: not possible for object %d = %s", ipl, snam);
     return ERR;
   }
-  if (swe_calc(jd_et, ipl, flag, x, serr) < 0) 
+  if (swe_ctx_calc(swed, jd_et, ipl, flag, x, serr) < 0) 
     return ERR;
   xlp = x[3];	
   if (ipl == SE_CHIRON)
@@ -8702,7 +8966,7 @@ int32 CALL_CONV swe_helio_cross(int ipl, double x2cross, double jd_et, int iflag
     jd = jd_et - dist / xlp;
   }
   for(;;) {
-    if (swe_calc(jd, ipl, flag, x, serr) < 0) 
+    if (swe_ctx_calc(swed, jd, ipl, flag, x, serr) < 0) 
       return ERR;
     dist = swe_difdeg2n(x2cross, x[0]);
     jd += dist / x[3];
@@ -8712,6 +8976,12 @@ int32 CALL_CONV swe_helio_cross(int ipl, double x2cross, double jd_et, int iflag
   return OK;
 }
 
+int32 CALL_CONV swe_helio_cross(int ipl, double x2cross, double jd_et, int iflag, int dir, double *jd_cross, char *serr)
+{
+  return swe_ctx_helio_cross(&swed, ipl, x2cross, jd_et, iflag, dir, jd_cross, serr);
+}
+
+
 /*************************************************
  * compute a planets heliocentric crossing over some longitude
  * returns juldate of the next crossing, with jd > jd_ut if dir >= 0,
@@ -8720,7 +8990,7 @@ int32 CALL_CONV swe_helio_cross(int ipl, double x2cross, double jd_et, int iflag
  * Errors are indicated by returning ERR;
  * This should only be used for rought house entry or exit times.
  *************************************************/
-int32 CALL_CONV swe_helio_cross_ut(int ipl, double x2cross, double jd_ut, int iflag, int dir, double *jd_cross, char *serr)
+int32 CALL_CONV swe_ctx_helio_cross_ut(struct swe_data *swed, int ipl, double x2cross, double jd_ut, int iflag, int dir, double *jd_cross, char *serr)
 {
   double x[6], xlp, dist;
   double jd;
@@ -8731,11 +9001,11 @@ int32 CALL_CONV swe_helio_cross_ut(int ipl, double x2cross, double jd_ut, int if
     || (ipl >= SE_INTP_APOG && ipl < SE_NPLANETS)
   ) {
     char snam[AS_MAXCH];
-    swe_get_planet_name(ipl, snam);
+    swe_ctx_get_planet_name(swed, ipl, snam);
     if (serr != NULL) sprintf(serr, "swe_helio_cross: not possible for object %d = %s", ipl, snam);
     return ERR;
   }
-  if (swe_calc_ut(jd_ut, ipl, flag, x, serr) < 0) 
+  if (swe_ctx_calc_ut(swed, jd_ut, ipl, flag, x, serr) < 0) 
     return ERR;
   xlp = x[3];	
   if (ipl == SE_CHIRON)
@@ -8748,7 +9018,7 @@ int32 CALL_CONV swe_helio_cross_ut(int ipl, double x2cross, double jd_ut, int if
     jd = jd_ut - dist / xlp;
   }
   for(;;) {
-    if (swe_calc_ut(jd, ipl, flag, x, serr) < 0) 
+    if (swe_ctx_calc_ut(swed, jd, ipl, flag, x, serr) < 0) 
       return ERR;
     dist = swe_difdeg2n(x2cross, x[0]);
     jd += dist / x[3];
@@ -8757,3 +9027,9 @@ int32 CALL_CONV swe_helio_cross_ut(int ipl, double x2cross, double jd_ut, int if
   *jd_cross = jd;
   return OK;
 }
+
+int32 CALL_CONV swe_helio_cross_ut(int ipl, double x2cross, double jd_ut, int iflag, int dir, double *jd_cross, char *serr)
+{
+  return swe_ctx_helio_cross_ut(&swed, ipl, x2cross, jd_ut, iflag, dir, jd_cross, serr);
+}
+

@@ -24,9 +24,10 @@ SETUP {
   *serr = '\0';
   }
 
-int swi_precess(double *R, double J, int32 iflag, int direction);
-void swi_coortrf(double *xpo, double *xpn, double eps);
-double swi_epsiln(double J, int32 iflag);
+// internal functions of the library (swephlib.c); since Dec. 2026 the
+// state is their first parameter: here the thread-local one, &swed
+#include "sweph.h"
+#include "swephlib.h"
 
 static const struct { double jd; double v[6]; } moon_vec[] = {
   { 2451545.000000000, { -1.949281649999590E-03, -1.838126039717630E-03, 2.424579738876580E-04, 3.716704772402443E-04, -4.221785766016701E-04, -6.645539454493804E-06 } },
@@ -43,9 +44,9 @@ TESTCASE(1,"osculating node and apogee of the Moon from Horizons vectors vs SE_T
   double eps0 = 84381.448 / 3600 * DEGTORAD;
   swi_coortrf(v, v, -eps0);
   swi_coortrf(v + 3, v + 3, -eps0);
-  swi_precess(v, jd, 0, -1);
-  swi_precess(v + 3, jd, 0, -1);
-  double eps = swi_epsiln(jd, 0);
+  swi_precess(&swed, v, jd, 0, -1);
+  swi_precess(&swed, v + 3, jd, 0, -1);
+  double eps = swi_epsiln(&swed, jd, 0);
   swi_coortrf(v, v, eps);
   swi_coortrf(v + 3, v + 3, eps);
   double hx = v[1] * v[5] - v[2] * v[4], hy = v[2] * v[3] - v[0] * v[5], hz = v[0] * v[4] - v[1] * v[3];

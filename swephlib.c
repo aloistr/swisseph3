@@ -81,8 +81,8 @@
 # define strdup _strdup
 #endif
 
-static void init_crc32(void);
-static int init_dt(void);
+static int init_dt(struct swe_data *swed);
+static double dt_first(struct swe_data *swed);
 static double adjust_for_tidacc(double ans, double Y, double tid_acc, double tid_acc0, AS_BOOL adjust_after_1955);
 static double deltat_espenak_meeus_1620(double tjd, double tid_acc);
 static double deltat_stephenson_etc_2020(double tjd, double tid_acc);
@@ -90,7 +90,7 @@ static double deltat_stephenson_etc_2016(double tjd, double tid_acc);
 static double deltat_longterm_morrison_stephenson(double tjd);
 static double deltat_stephenson_morrison_2004_1600(double tjd, double tid_acc);
 static double deltat_stephenson_morrison_1997_1600(double tjd, double tid_acc);
-static double deltat_aa(double tjd, double tid_acc);
+static double deltat_aa(struct swe_data *swed, double tjd, double tid_acc);
 
 #define SEFLG_EPHMASK   (SEFLG_JPLEPH|SEFLG_SWIEPH)
 
@@ -871,7 +871,7 @@ static void epsiln_owen_1986(double tjd, double *eps)
 #define OFFSET_EPS_JPLHORIZONS (35.95) 
 #define DCOR_EPS_JPL_TJD0  2437846.5
 #define NDCOR_EPS_JPL  51
-double dcor_eps_jpl[] = {
+static const double dcor_eps_jpl[] = {
 36.726, 36.627, 36.595, 36.578, 36.640, 36.659, 36.731, 36.765,
 36.662, 36.555, 36.335, 36.321, 36.354, 36.227, 36.289, 36.348, 36.257, 36.163,
 35.979, 35.896, 35.842, 35.825, 35.912, 35.950, 36.093, 36.191, 36.009, 35.943,
@@ -914,13 +914,13 @@ double jplhora_dofs(double J)
   return dofs;
 }
 
-double swi_epsiln(double J, int32 iflag) 
+double swi_epsiln(struct swe_data *swed, double J, int32 iflag) 
 {
   double T, eps;
   double dofs;
-  int prec_model = swed.astro_models[SE_MODEL_PREC_LONGTERM];
-  int prec_model_short = swed.astro_models[SE_MODEL_PREC_SHORTTERM];
-  int jplhora_model = swed.astro_models[SE_MODEL_JPLHORA_MODE];
+  int prec_model = swed->astro_models[SE_MODEL_PREC_LONGTERM];
+  int prec_model_short = swed->astro_models[SE_MODEL_PREC_SHORTTERM];
+  int jplhora_model = swed->astro_models[SE_MODEL_JPLHORA_MODE];
   AS_BOOL is_jplhor = FALSE;
   if (prec_model == 0) prec_model = SEMOD_PREC_DEFAULT;
   if (prec_model_short == 0) prec_model_short = SEMOD_PREC_DEFAULT_SHORT;
@@ -1203,7 +1203,7 @@ static const double inclcof_laskar[] = {
   -5.4000441e-11, 1.32115526e-9, -5.998737027e-7, -1.6242797091e-5,
   0.002278495537, 0.0 };
 
-static int precess_2(double *R, double J, int32 iflag, int direction, int prec_method)
+static int precess_2(struct swe_data *swed, double *R, double J, int32 iflag, int direction, int prec_method)
 {
   int i;
   double T, z;
@@ -1237,9 +1237,9 @@ static int precess_2(double *R, double J, int32 iflag, int direction, int prec_m
    * to the ecliptic. (The input is equatorial.)
    */
   if( direction == 1 ) 
-    eps = swi_epsiln(J, iflag); /* To J2000 */
+    eps = swi_epsiln(swed, J, iflag); /* To J2000 */
   else 
-    eps = swi_epsiln(J2000, iflag); /* From J2000 */
+    eps = swi_epsiln(swed, J2000, iflag); /* From J2000 */
   sineps = sin(eps);
   coseps = cos(eps);
   x[0] = R[0];
@@ -1299,9 +1299,9 @@ static int precess_2(double *R, double J, int32 iflag, int direction, int prec_m
   /* Rotate about x axis to final equator.
    */
   if( direction == 1 ) 
-    eps = swi_epsiln(J2000, iflag);
+    eps = swi_epsiln(swed, J2000, iflag);
   else 
-    eps = swi_epsiln(J, iflag);
+    eps = swi_epsiln(swed, J, iflag);
   sineps = sin(eps);
   coseps = cos(eps);
   z = coseps * x[1] - sineps * x[2];
@@ -1317,17 +1317,11 @@ static int precess_2(double *R, double J, int32 iflag, int direction, int prec_m
  * and at t - 1 and t + 1 for the rate in swi_precess_speed() (with a step
  * of one day, t + 1 is the next date). A matrix depends only on the date,
  * the method and, for Owen 1990, on SEFLG_JPLHOR / SEFLG_JPLHOR_APPROX, so
- * the cached matrices give identical results. */
-#define PMAT_NCACHE 8
-static TLS struct {
-  double J;
-  int prec_meth;	/* 0 = empty */
-  int jplhor;
-  double pmat[9];
-} pmat_cache[PMAT_NCACHE];
-static TLS int pmat_cache_next;
+ * the cached matrices give identical results.
+ * (swed.pmat_cache[], swed.pmat_cache_next; struct pmat_cache_entry and
+ * PMAT_NCACHE in sweph.h) */
 
-static int precess_3(double *R, double J, int direction, int iflag, int prec_meth)
+static int precess_3(struct swe_data *swed, double *R, double J, int direction, int iflag, int prec_meth)
 {
   //double T;
   double x[3], pmat[9];
@@ -1341,23 +1335,23 @@ static int precess_3(double *R, double J, int direction, int iflag, int prec_met
   jplhor = (prec_meth == SEMOD_PREC_OWEN_1990
     && (iflag & (SEFLG_JPLHOR | SEFLG_JPLHOR_APPROX))) ? 1 : 0;
   for (k = 0; k < PMAT_NCACHE; k++) {
-    if (pmat_cache[k].prec_meth == prec_meth && pmat_cache[k].J == J
-      && pmat_cache[k].jplhor == jplhor)
+    if (swed->pmat_cache[k].prec_meth == prec_meth && swed->pmat_cache[k].J == J
+      && swed->pmat_cache[k].jplhor == jplhor)
       break;
   }
   if (k < PMAT_NCACHE) {
-    memcpy(pmat, pmat_cache[k].pmat, 9 * sizeof(double));
+    memcpy(pmat, swed->pmat_cache[k].pmat, 9 * sizeof(double));
   } else {
     if (prec_meth == SEMOD_PREC_OWEN_1990)
       owen_pre_matrix(J, pmat, iflag);
     else
       pre_pmat(J, pmat);
-    k = pmat_cache_next;
-    pmat_cache_next = (pmat_cache_next + 1) % PMAT_NCACHE;
-    pmat_cache[k].J = J;
-    pmat_cache[k].prec_meth = prec_meth;
-    pmat_cache[k].jplhor = jplhor;
-    memcpy(pmat_cache[k].pmat, pmat, 9 * sizeof(double));
+    k = swed->pmat_cache_next;
+    swed->pmat_cache_next = (swed->pmat_cache_next + 1) % PMAT_NCACHE;
+    swed->pmat_cache[k].J = J;
+    swed->pmat_cache[k].prec_meth = prec_meth;
+    swed->pmat_cache[k].jplhor = jplhor;
+    memcpy(swed->pmat_cache[k].pmat, pmat, 9 * sizeof(double));
   }
   if (direction == -1) {
     for (i = 0, j = 0; i <= 2; i++, j = i * 3) {
@@ -1389,13 +1383,13 @@ static int precess_3(double *R, double J, int direction, int iflag, int prec_met
  * first go from J1 to J2000, then call the program again
  * to go from J2000 to J2.
  */
-int swi_precess(double *R, double J, int32 iflag, int direction )
+int swi_precess(struct swe_data *swed, double *R, double J, int32 iflag, int direction )
 {
   double T = (J - J2000)/36525.0;
   int i;
-  int prec_model = swed.astro_models[SE_MODEL_PREC_LONGTERM];
-  int prec_model_short = swed.astro_models[SE_MODEL_PREC_SHORTTERM];
-  int jplhora_model = swed.astro_models[SE_MODEL_JPLHORA_MODE];
+  int prec_model = swed->astro_models[SE_MODEL_PREC_LONGTERM];
+  int prec_model_short = swed->astro_models[SE_MODEL_PREC_SHORTTERM];
+  int jplhora_model = swed->astro_models[SE_MODEL_JPLHORA_MODE];
   AS_BOOL is_jplhor = FALSE;
   if (prec_model == 0) prec_model = SEMOD_PREC_DEFAULT;
   if (prec_model_short == 0) prec_model_short = SEMOD_PREC_DEFAULT_SHORT;
@@ -1413,7 +1407,7 @@ int swi_precess(double *R, double J, int32 iflag, int direction )
       //fprintf(stderr, "hier: %f\n", (J-J2000) / 365.25 + 2000);
       return precess_1(R, J, direction, SEMOD_PREC_IAU_1976);
     } else { 
-      return precess_3(R, J, direction, iflag, SEMOD_PREC_OWEN_1990);
+      return precess_3(swed, R, J, direction, iflag, SEMOD_PREC_OWEN_1990);
     }
   /* Use IAU 1976 formula for a few centuries.  */
   } else if (prec_model_short == SEMOD_PREC_IAU_1976 && fabs(T) <= PREC_IAU_1976_CTIES) {
@@ -1435,27 +1429,27 @@ int swi_precess(double *R, double J, int32 iflag, int direction )
   } else if (prec_model == SEMOD_PREC_NEWCOMB) {
     return precess_1(R, J, direction, SEMOD_PREC_NEWCOMB);
   } else if (prec_model == SEMOD_PREC_LASKAR_1986) {
-    return precess_2(R, J, iflag, direction, SEMOD_PREC_LASKAR_1986);
+    return precess_2(swed, R, J, iflag, direction, SEMOD_PREC_LASKAR_1986);
   } else if (prec_model == SEMOD_PREC_SIMON_1994) {
-    return precess_2(R, J, iflag, direction, SEMOD_PREC_SIMON_1994);
+    return precess_2(swed, R, J, iflag, direction, SEMOD_PREC_SIMON_1994);
   } else if (prec_model == SEMOD_PREC_WILLIAMS_1994 || prec_model == SEMOD_PREC_WILL_EPS_LASK) {
-    return precess_2(R, J, iflag, direction, SEMOD_PREC_WILLIAMS_1994);
+    return precess_2(swed, R, J, iflag, direction, SEMOD_PREC_WILLIAMS_1994);
   } else if (prec_model == SEMOD_PREC_OWEN_1990) { 
-    return precess_3(R, J, direction, iflag, SEMOD_PREC_OWEN_1990);
+    return precess_3(swed, R, J, direction, iflag, SEMOD_PREC_OWEN_1990);
   } else if (prec_model == SEMOD_PREC_VONDRAK_2011) { 
     //int i;
     //int retval = precess_3(R, J, direction, iflag, SEMOD_PREC_VONDRAK_2011);
     // for (i = 0; i < 3; i++) printf("%.9f, ", R[i]);
       //fprintf(stderr, "von: %f\n", (J-J2000) / 365.25 + 2000);
-    return precess_3(R, J, direction, iflag, SEMOD_PREC_VONDRAK_2011);
+    return precess_3(swed, R, J, direction, iflag, SEMOD_PREC_VONDRAK_2011);
   /* SEMOD_PREC_VONDRAK_2011 between 1800 and 2200 and SEMOD_PREC_OWEN_1990 outside */
   } else { 
     // Owen 1990 before year -200 and after 4200
     if (J <= J0000 - 2 * 36525 || J > J4000 + 2 * 36525) {
-      return precess_3(R, J, direction, iflag, SEMOD_PREC_OWEN_1990);
+      return precess_3(swed, R, J, direction, iflag, SEMOD_PREC_OWEN_1990);
     // Vondrak 2011 between year 0 and 4000
     } else if (J > J0000 && J <= J4000) {
-      return precess_3(R, J, direction, iflag, SEMOD_PREC_VONDRAK_2011);
+      return precess_3(swed, R, J, direction, iflag, SEMOD_PREC_VONDRAK_2011);
     // 200-year transition period between Owen and Vondrak: interpolate.
     } else { // SEMOD_PREC_VONDRAK_OWEN
       double J1, J2, w;
@@ -1469,8 +1463,8 @@ int swi_precess(double *R, double J, int32 iflag, int direction )
       }
       memcpy(R1, R, 3*sizeof(double));
       memcpy(R2, R, 3*sizeof(double));
-      precess_3(R1, J, direction, iflag, SEMOD_PREC_OWEN_1990);
-      precess_3(R2, J, direction, iflag, SEMOD_PREC_VONDRAK_2011);
+      precess_3(swed, R1, J, direction, iflag, SEMOD_PREC_OWEN_1990);
+      precess_3(swed, R2, J, direction, iflag, SEMOD_PREC_VONDRAK_2011);
       w = blend_weight(J, J1, J2);
       if (J < J2000) {
         for (i = 0; i < 3; i++)
@@ -1495,22 +1489,22 @@ int swi_precess(double *R, double J, int32 iflag, int direction )
  * SEMOD_PREC_VONDRAK_OWEN) and contains the motion of the ecliptic.
  * (Until Nov. 2026: rate of the precession in longitude only, Vondrak 2011
  * also where the positions used Owen 1990; up to 4e-7 deg/day.) */
-void swi_precess_speed(double *xx, double t, int32 iflag, int direction) 
+void swi_precess_speed(struct swe_data *swed, double *xx, double t, int32 iflag, int direction) 
 {
   double x0[3], xp[3], xm[3], dt = 1.0;
   int i;
   int back = (direction == J2000_TO_J) ? J_TO_J2000 : J2000_TO_J;
   /* rotation of the speed vector */
-  swi_precess(xx+3, t, iflag, direction);
+  swi_precess(swed, xx+3, t, iflag, direction);
   /* the position in the frame before the precession */
   for (i = 0; i <= 2; i++)
     x0[i] = xx[i];
-  swi_precess(x0, t, iflag, back);
+  swi_precess(swed, x0, t, iflag, back);
   /* rate of the rotation */
   for (i = 0; i <= 2; i++)
     xp[i] = xm[i] = x0[i];
-  swi_precess(xp, t + dt, iflag, direction);
-  swi_precess(xm, t - dt, iflag, direction);
+  swi_precess(swed, xp, t + dt, iflag, direction);
+  swi_precess(swed, xm, t - dt, iflag, direction);
   for (i = 0; i <= 2; i++)
     xx[3+i] += (xp[i] - xm[i]) / (2 * dt);
 }
@@ -1696,7 +1690,7 @@ static const short nt[] = {
  ENDMARK,
 };
 
-static int calc_nutation_iau1980(double J, double *nutlo)
+static int calc_nutation_iau1980(struct swe_data *swed, double J, double *nutlo)
 {
   /* arrays to hold sines and cosines of multiple angles */
   double ss[5][8];
@@ -1710,7 +1704,7 @@ static int calc_nutation_iau1980(double J, double *nutlo)
   int i, j, k, k1, m, n;
   int ns[5];
   const short *p;
-  int nut_model = swed.astro_models[SE_MODEL_NUT];
+  int nut_model = swed->astro_models[SE_MODEL_NUT];
   if (nut_model == 0) nut_model = SEMOD_NUT_DEFAULT;
   /* Julian centuries from 2000 January 1.5,
    * barycentric dynamical time
@@ -1894,7 +1888,7 @@ static int calc_nutation_iau1980(double J, double *nutlo)
  */
 
 #include "swenut2000a.h"
-static int calc_nutation_iau2000ab(double J, double *nutlo) 
+static int calc_nutation_iau2000ab(struct swe_data *swed, double J, double *nutlo) 
 {
   int i, j, k, inls;
   double M, SM, F, D, OM;
@@ -1903,7 +1897,7 @@ static int calc_nutation_iau2000ab(double J, double *nutlo)
   double darg, sinarg, cosarg;
   double dpsi = 0, deps = 0;
   double T = (J - J2000 ) / 36525.0;
-  int nut_model = swed.astro_models[SE_MODEL_NUT];
+  int nut_model = swed->astro_models[SE_MODEL_NUT];
   if (nut_model == 0) nut_model = SEMOD_NUT_DEFAULT;
   /* luni-solar nutation */
   /* Fundamental arguments, Simon & al. (1994) */
@@ -2139,12 +2133,12 @@ done:
   return ans;
 }
 
-static int calc_nutation(double J, int32 iflag, double *nutlo)
+static int calc_nutation(struct swe_data *swed, double J, int32 iflag, double *nutlo)
 {
   int n;
   double dpsi, deps, J2;
-  int nut_model = swed.astro_models[SE_MODEL_NUT];
-  int jplhora_model = swed.astro_models[SE_MODEL_JPLHORA_MODE];
+  int nut_model = swed->astro_models[SE_MODEL_NUT];
+  int jplhora_model = swed->astro_models[SE_MODEL_JPLHORA_MODE];
   AS_BOOL is_jplhor = FALSE;
   if (nut_model == 0) nut_model = SEMOD_NUT_DEFAULT;
   if (jplhora_model == 0) jplhora_model = SEMOD_JPLHORA_DEFAULT;
@@ -2155,14 +2149,14 @@ static int calc_nutation(double J, int32 iflag, double *nutlo)
       && J <= HORIZONS_TJD0_DPSI_DEPS_IAU1980)
     is_jplhor = TRUE;
   if (is_jplhor) {
-    calc_nutation_iau1980(J, nutlo);
+    calc_nutation_iau1980(swed, J, nutlo);
     if (iflag & SEFLG_JPLHOR) {
-      n = (int) (swed.eop_tjd_end - swed.eop_tjd_beg + 0.000001);
+      n = (int) (swed->eop_tjd_end - swed->eop_tjd_beg + 0.000001);
       J2 = J;
-      if (J < swed.eop_tjd_beg_horizons)
-	J2 = swed.eop_tjd_beg_horizons;
-      dpsi = bessel(swed.dpsi, n + 1, J2 - swed.eop_tjd_beg);
-      deps = bessel(swed.deps, n + 1, J2 - swed.eop_tjd_beg);
+      if (J < swed->eop_tjd_beg_horizons)
+	J2 = swed->eop_tjd_beg_horizons;
+      dpsi = bessel(swed->dpsi, n + 1, J2 - swed->eop_tjd_beg);
+      deps = bessel(swed->deps, n + 1, J2 - swed->eop_tjd_beg);
       nutlo[0] += dpsi / 3600.0 * DEGTORAD;
       nutlo[1] += deps / 3600.0 * DEGTORAD;
     } else {
@@ -2170,9 +2164,9 @@ static int calc_nutation(double J, int32 iflag, double *nutlo)
       nutlo[1] += DEPS_IAU1980_TJD0 / 3600.0 * DEGTORAD;
     }
   } else if (nut_model == SEMOD_NUT_IAU_1980 || nut_model == SEMOD_NUT_IAU_CORR_1987) {
-    calc_nutation_iau1980(J, nutlo);
+    calc_nutation_iau1980(swed, J, nutlo);
   } else if (nut_model == SEMOD_NUT_IAU_2000A || nut_model == SEMOD_NUT_IAU_2000B) {
-    calc_nutation_iau2000ab(J, nutlo);
+    calc_nutation_iau2000ab(swed, J, nutlo);
     if ((iflag & SEFLG_JPLHOR_APPROX) && jplhora_model == SEMOD_JPLHORA_2) {
       nutlo[0] += -41.7750 / 3600.0 / 1000.0 * DEGTORAD;
       nutlo[1] += -6.8192 / 3600.0 / 1000.0 * DEGTORAD;
@@ -2193,35 +2187,35 @@ static double quadratic_intp(double ym, double y0, double yp, double x)
   return y;
 }
 
-int swi_nutation(double tjd, int32 iflag, double *nutlo)
+int swi_nutation(struct swe_data *swed, double tjd, int32 iflag, double *nutlo)
 {
   int retc = OK;
   double dnut[2], dx;
-  if (!swed.do_interpolate_nut) {
-    retc = calc_nutation(tjd, iflag, nutlo);
+  if (!swed->do_interpolate_nut) {
+    retc = calc_nutation(swed, tjd, iflag, nutlo);
   // from interpolation, with three data points in 1-day steps;
   // maximum error is about 3 mas
   } else {
     // precalculated data points available
-    if (tjd < swed.interpol.tjd_nut2 && tjd > swed.interpol.tjd_nut0) {
-      dx = (tjd - swed.interpol.tjd_nut0) - 1.0;
-      nutlo[0] = quadratic_intp(swed.interpol.nut_dpsi0, swed.interpol.nut_dpsi1, swed.interpol.nut_dpsi2, dx);
-      nutlo[1] = quadratic_intp(swed.interpol.nut_deps0, swed.interpol.nut_deps1, swed.interpol.nut_deps2, dx);
+    if (tjd < swed->interpol.tjd_nut2 && tjd > swed->interpol.tjd_nut0) {
+      dx = (tjd - swed->interpol.tjd_nut0) - 1.0;
+      nutlo[0] = quadratic_intp(swed->interpol.nut_dpsi0, swed->interpol.nut_dpsi1, swed->interpol.nut_dpsi2, dx);
+      nutlo[1] = quadratic_intp(swed->interpol.nut_deps0, swed->interpol.nut_deps1, swed->interpol.nut_deps2, dx);
     } else {
-      swed.interpol.tjd_nut0 = tjd - 1.0; // one day earlier
-      swed.interpol.tjd_nut2 = tjd + 1.0; // one day later
-      retc = calc_nutation(swed.interpol.tjd_nut0, iflag, dnut);
+      swed->interpol.tjd_nut0 = tjd - 1.0; // one day earlier
+      swed->interpol.tjd_nut2 = tjd + 1.0; // one day later
+      retc = calc_nutation(swed, swed->interpol.tjd_nut0, iflag, dnut);
       if (retc == ERR) return ERR;
-      swed.interpol.nut_dpsi0 = dnut[0];
-      swed.interpol.nut_deps0 = dnut[1];
-      retc = calc_nutation(swed.interpol.tjd_nut2, iflag, dnut);
+      swed->interpol.nut_dpsi0 = dnut[0];
+      swed->interpol.nut_deps0 = dnut[1];
+      retc = calc_nutation(swed, swed->interpol.tjd_nut2, iflag, dnut);
       if (retc == ERR) return ERR;
-      swed.interpol.nut_dpsi2 = dnut[0];
-      swed.interpol.nut_deps2 = dnut[1];
-      retc = calc_nutation(tjd, iflag, nutlo);
+      swed->interpol.nut_dpsi2 = dnut[0];
+      swed->interpol.nut_deps2 = dnut[1];
+      retc = calc_nutation(swed, tjd, iflag, nutlo);
       if (retc == ERR) return ERR;
-      swed.interpol.nut_dpsi1 = nutlo[0];
-      swed.interpol.nut_deps1 = nutlo[1];
+      swed->interpol.nut_dpsi1 = nutlo[0];
+      swed->interpol.nut_deps1 = nutlo[1];
     }
   }
   return retc;
@@ -2230,7 +2224,7 @@ int swi_nutation(double tjd, int32 iflag, double *nutlo)
 #define OFFSET_JPLHORIZONS (-52.3) 
 #define DCOR_RA_JPL_TJD0  2437846.5
 #define NDCOR_RA_JPL  51
-double dcor_ra_jpl[] = {
+static const double dcor_ra_jpl[] = {
 -51.257, -51.103, -51.065, -51.503, -51.224, -50.796, -51.161, -51.181,
 -50.932, -51.064, -51.182, -51.386, -51.416, -51.428, -51.586, -51.766, -52.038, -52.370,
 -52.553, -52.397, -52.340, -52.676, -52.348, -51.964, -52.444, -52.364, -51.988, -52.212,
@@ -2239,12 +2233,12 @@ double dcor_ra_jpl[] = {
 -52.165, -52.141, -52.255,
 };
 
-static void swi_approx_jplhor(double *x, double tjd, int32 iflag, AS_BOOL backward) 
+static void swi_approx_jplhor(struct swe_data *swed, double *x, double tjd, int32 iflag, AS_BOOL backward) 
 {
   double t0, t1;
   double t = (tjd - DCOR_RA_JPL_TJD0) / 365.25;
   double dofs = OFFSET_JPLHORIZONS;
-  int jplhora_model = swed.astro_models[SE_MODEL_JPLHORA_MODE];
+  int jplhora_model = swed->astro_models[SE_MODEL_JPLHORA_MODE];
   if (jplhora_model == 0) jplhora_model = SEMOD_JPLHORA_DEFAULT;
   if (!(iflag & SEFLG_JPLHOR_APPROX))
     return;
@@ -2272,12 +2266,12 @@ static void swi_approx_jplhor(double *x, double tjd, int32 iflag, AS_BOOL backwa
 }
 
 /* GCRS to J2000 */
-void swi_bias(double *x, double tjd, int32 iflag, AS_BOOL backward)
+void swi_bias(struct swe_data *swed, double *x, double tjd, int32 iflag, AS_BOOL backward)
 {
   double xx[6], rb[3][3];
   int i;
-  int bias_model = swed.astro_models[SE_MODEL_BIAS];
-  int jplhora_model = swed.astro_models[SE_MODEL_JPLHORA_MODE];
+  int bias_model = swed->astro_models[SE_MODEL_BIAS];
+  int jplhora_model = swed->astro_models[SE_MODEL_JPLHORA_MODE];
   if (bias_model == 0) bias_model = SEMOD_BIAS_DEFAULT;
   if (jplhora_model == 0) jplhora_model = SEMOD_JPLHORA_DEFAULT;
   if (bias_model == SEMOD_BIAS_NONE)
@@ -2313,7 +2307,7 @@ void swi_bias(double *x, double tjd, int32 iflag, AS_BOOL backward)
   }
 /*#endif*/
   if (backward) {
-    swi_approx_jplhor(x, tjd, iflag, TRUE);
+    swi_approx_jplhor(swed, x, tjd, iflag, TRUE);
     for (i = 0; i <= 2; i++) {
       xx[i] = x[0] * rb[i][0] +
 	      x[1] * rb[i][1] +
@@ -2333,7 +2327,7 @@ void swi_bias(double *x, double tjd, int32 iflag, AS_BOOL backward)
 	      x[4] * rb[1][i] +
 	      x[5] * rb[2][i];
     }
-    swi_approx_jplhor(xx, tjd, iflag, FALSE);
+    swi_approx_jplhor(swed, xx, tjd, iflag, FALSE);
   }
   for (i = 0; i <= 2; i++) x[i] = xx[i];
   if (iflag & SEFLG_SPEED)
@@ -2479,7 +2473,11 @@ void swi_icrs2fk5(double *x, int32 iflag, AS_BOOL backward)
 #define TABSIZ 		(TABEND-TABSTART+1) 
 /* we make the table greater for additional values read from external file */
 #define TABSIZ_SPACE 	(TABSIZ+100)
-static TLS double dt[TABSIZ_SPACE] = {
+/* swed.dt[] (sweph.h) must hold the table */
+typedef char swi_dt_table_fits_swed[(TABSIZ_SPACE <= SWI_DT_TABSPACE) ? 1 : -1];
+/* the built-in table; init_dt() copies it into swed.dt[] and adds the
+ * values of swe_deltat.txt (until Dec. 2026 a thread-local table) */
+static const double dt_builtin[TABSIZ_SPACE] = {
 /* 1620.0 - 1659.0 */
 124.00, 119.00, 115.00, 110.00, 106.00, 102.00, 98.00, 95.00, 91.00, 88.00,
 85.00, 82.00, 79.00, 77.00, 74.00, 72.00, 70.00, 67.00, 65.00, 63.00,
@@ -2593,13 +2591,13 @@ static const short dt97[TAB97_SIZ] = {
  * If iflag = -1, then the default tidal acceleration is ussed (i.e.
  * that of DE441).
  */
-static int32 calc_deltat(double tjd, int32 iflag, double *deltat, char *serr)
+static int32 calc_deltat(struct swe_data *swed, double tjd, int32 iflag, double *deltat, char *serr)
 {
   double ans = 0;
   double B, Y, Ygreg, dd;
   int iy;
   int32 retc;
-  int deltat_model = swed.astro_models[SE_MODEL_DELTAT];
+  int deltat_model = swed->astro_models[SE_MODEL_DELTAT];
   double tid_acc;
   int32 denum, denumret;
   int32 epheflag, otherflag;
@@ -2609,19 +2607,19 @@ static int32 calc_deltat(double tjd, int32 iflag, double *deltat, char *serr)
   otherflag = iflag & ~SEFLG_EPHMASK;
   /* with iflag == -1, we use default tid_acc */
   if (iflag == -1) {
-    retc = swi_get_tid_acc(tjd, 0, 9999, &denumret, &tid_acc, serr); /* for default tid_acc */
+    retc = swi_get_tid_acc(swed, tjd, 0, 9999, &denumret, &tid_acc, serr); /* for default tid_acc */
   /* otherwise we use tid_acc consistent with epheflag */
   } else {
-    denum = swed.jpldenum;
-    if ((epheflag & SEFLG_SWIEPH) || epheflag == 0) denum = swed.fidat[SEI_FILE_MOON].sweph_denum;
-    if (swi_init_swed_if_start() == 1) {
+    denum = swed->jpldenum;
+    if ((epheflag & SEFLG_SWIEPH) || epheflag == 0) denum = swed->fidat[SEI_FILE_MOON].sweph_denum;
+    if (swi_init_swed_if_start(swed) == 1) {
       if (serr != NULL) 
 	strcpy(serr, "Please call swe_set_ephe_path() or swe_set_jplfile() before calling swe_deltat_ex()");
-      retc = swi_set_tid_acc(tjd, epheflag, denum, NULL);  /* _set_ saves tid_acc in swed */
+      retc = swi_set_tid_acc(swed, tjd, epheflag, denum, NULL);  /* _set_ saves tid_acc in swed */
     } else {
-      retc = swi_set_tid_acc(tjd, epheflag, denum, serr);  /* _set_ saves tid_acc in swed */
+      retc = swi_set_tid_acc(swed, tjd, epheflag, denum, serr);  /* _set_ saves tid_acc in swed */
     }
-    tid_acc = swed.tid_acc;
+    tid_acc = swed->tid_acc;
   }
   iflag = otherflag | retc;
   Y = 2000.0 + (tjd - J2000)/365.25;
@@ -2688,7 +2686,7 @@ static int32 calc_deltat(double tjd, int32 iflag, double *deltat, char *serr)
 	B = TABSTART - TAB2_END;
 	iy = (TAB2_END - TAB2_START) / TAB2_STEP;
 	dd = (Y - TAB2_END) / B;
-	ans = dt2[iy] + dd * (dt[0] - dt2[iy]);
+	ans = dt2[iy] + dd * (dt_first(swed) - dt2[iy]);
 	ans = adjust_for_tidacc(ans, Ygreg, tid_acc, SE_TIDAL_26, FALSE);
 	*deltat = ans / 86400.0;
 	return iflag;
@@ -2711,7 +2709,7 @@ static int32 calc_deltat(double tjd, int32 iflag, double *deltat, char *serr)
 	B = TABSTART - TAB97_END;
 	iy = (TAB97_END - TAB97_START) / TAB97_STEP;
 	dd = (Y - TAB97_END) / B;
-	ans = dt97[iy] + dd * (dt[0] - dt97[iy]);
+	ans = dt97[iy] + dd * (dt_first(swed) - dt97[iy]);
 	ans = adjust_for_tidacc(ans, Ygreg, tid_acc, SE_TIDAL_26, FALSE);
 	*deltat = ans / 86400.0;
 	return iflag;
@@ -2741,29 +2739,41 @@ static int32 calc_deltat(double tjd, int32 iflag, double *deltat, char *serr)
    * (http://maia.usno.navy.mil/ser7/deltat.data).
    */
   if (Y >= TABSTART) {
-    *deltat = deltat_aa(tjd, tid_acc);
+    *deltat = deltat_aa(swed, tjd, tid_acc);
     return iflag;
   }
   *deltat = ans / 86400.0;
   return iflag;
 }
 
-double CALL_CONV swe_deltat_ex(double tjd, int32 iflag, char *serr)
+double CALL_CONV swe_ctx_deltat_ex(struct swe_data *swed, double tjd, int32 iflag, char *serr)
 {
   double deltat;
-  if (swed.delta_t_userdef_is_set)
-    return swed.delta_t_userdef;
+  if (swed->delta_t_userdef_is_set)
+    return swed->delta_t_userdef;
   if (serr != NULL)
     *serr = '\0';
-  calc_deltat(tjd, iflag, &deltat, serr);
+  calc_deltat(swed, tjd, iflag, &deltat, serr);
   return deltat;
+}
+
+double CALL_CONV swe_deltat_ex(double tjd, int32 iflag, char *serr)
+{
+  return swe_ctx_deltat_ex(&swed, tjd, iflag, serr);
+}
+
+
+double CALL_CONV swe_ctx_deltat(struct swe_data *swed, double tjd)
+{
+  int32 iflag = swi_guess_ephe_flag(swed);
+  return swe_ctx_deltat_ex(swed, tjd, iflag, NULL); /* with default tidal acceleration/default ephemeris */
 }
 
 double CALL_CONV swe_deltat(double tjd)
 {
-  int32 iflag = swi_guess_ephe_flag();
-  return swe_deltat_ex(tjd, iflag, NULL); /* with default tidal acceleration/default ephemeris */
+  return swe_ctx_deltat(&swed, tjd);
 }
+
 
 /* The tabulated values of deltaT, in hundredths of a second,
  * were taken from The Astronomical Almanac 1997etc., pp. K8-K9.  
@@ -2780,16 +2790,16 @@ double CALL_CONV swe_deltat(double tjd)
  * a step width of 365.25 days. As a consequence, in three out of four years
  * the interpolation does not reproduce the exact values of the sampling points
  * on the days they refer to.  */
-static double deltat_aa(double tjd, double tid_acc)
+static double deltat_aa(struct swe_data *swed, double tjd, double tid_acc)
 {
   double ans = 0, ans2 = 0, ans3;
   double p, B, B2, Y, dd;
   double d[6];
   int i, iy, k;
   /* read additional values from swedelta.txt */
-  int tabsiz = init_dt();
+  int tabsiz = init_dt(swed);
   int tabend = TABSTART + tabsiz - 1;
-  int deltat_model = swed.astro_models[SE_MODEL_DELTAT];
+  int deltat_model = swed->astro_models[SE_MODEL_DELTAT];
   if (deltat_model == 0) deltat_model = SEMOD_DELTAT_DEFAULT;
   Y = 2000.0 + (tjd - 2451544.5)/365.25;
   if (Y <= tabend) {
@@ -2798,14 +2808,14 @@ static double deltat_aa(double tjd, double tid_acc)
     p = floor(Y);
     iy = (int) (p - TABSTART);
     /* Zeroth order estimate is value at start of year */
-    ans = dt[iy];
+    ans = swed->dt[iy];
     k = iy + 1;
     if( k >= tabsiz )
       goto done; /* No data, can't go on. */
     /* The fraction of tabulation interval */
     p = Y - p;
     /* First order interpolated value */
-    ans += p*(dt[k] - dt[iy]);
+    ans += p*(swed->dt[k] - swed->dt[iy]);
     if( (iy-1 < 0) || (iy+2 >= tabsiz) )
       goto done; /* can't do second differences */
     /* Make table of first differences */
@@ -2814,7 +2824,7 @@ static double deltat_aa(double tjd, double tid_acc)
       if( (k < 0) || (k+1 >= tabsiz) ) 
 	d[i] = 0;
       else
-	d[i] = dt[k+1] - dt[k];
+	d[i] = swed->dt[k+1] - swed->dt[k];
       k += 1;
     }
     /* Compute second differences */
@@ -2873,7 +2883,7 @@ static double deltat_aa(double tjd, double tid_acc)
   }
   /* slow transition from tabulated values to Stephenson formula: */
   if (Y <= tabend+100) {
-    ans3 = dt[tabsiz-1];
+    ans3 = swed->dt[tabsiz-1];
     dd = (ans2 - ans3);
     ans += dd * (Y - (tabend + 100)) * 0.01;
   }
@@ -2990,7 +3000,7 @@ static double deltat_stephenson_morrison_2004_1600(double tjd, double tid_acc)
  * adjust_for_tidacc(... SE_TIDAL_STEPHENSON_2020 ...);
  */
 #define NDTCF20 58 
-double dtcf20[NDTCF20][6] =
+static const double dtcf20[NDTCF20][6] =
 {
 /*1*/ {1458077.5, 1684532.5, 20371.848, -9999.586, 776.247, 409.160}, /* years -720 to -100 */
 /*2*/ {1684532.5, 1867157.5, 11557.668, -5822.270, 1303.151, -503.433}, /* years -100 to 400 */
@@ -3108,7 +3118,7 @@ static double deltat_stephenson_etc_2020(double tjd, double tid_acc)
  * Year numbers have been replaced by Julian day numbers by D. Koch.
  */
 #define NDTCF16 54 
-double dtcf16[NDTCF16][6] =
+static const double dtcf16[NDTCF16][6] =
 {
 /*00*/ {1458085.5, 1867156.5, 20550.593,-21268.478, 11863.418, -4541.129}, /* ybeg=-720, yend= 400 */
 /*01*/ {1867156.5, 2086302.5,  6604.404, -5981.266,  -505.093,  1349.609}, /* ybeg= 400, yend=1000 */
@@ -3253,7 +3263,7 @@ static double deltat_espenak_meeus_1620(double tjd, double tid_acc)
 /* Read delta t values from external file.
 * record structure: year(whitespace)delta_t in seconds.
 */
-static int init_dt(void)
+static int init_dt(struct swe_data *swed)
 {
 FILE *fp;
 int year;
@@ -3263,21 +3273,22 @@ int i;
 char s[AS_MAXCH];
 char *sp;
 char ephepath[AS_MAXCH];
-if (!swed.init_dt_done) {
-  swed.init_dt_done = TRUE;
+if (!swed->init_dt_done) {
+  swed->init_dt_done = TRUE;
+  memcpy(swed->dt, dt_builtin, sizeof(dt_builtin));
   /* The file is read only once, at the first computation of Delta T.
    * If the ephemeris path has not been set yet (e.g. the first call of
    * the program is swe_calc_ut() or swe_deltat()), take the path that
    * swe_set_ephe_path(NULL) will set. Until 1 dec 2026 only the current
    * directory was searched then, and the file in the ephemeris path
    * was ignored for the whole process. */
-  if (swed.ephe_path_is_set)
-    strcpy(ephepath, swed.ephepath);
+  if (swed->ephe_path_is_set)
+    strcpy(ephepath, swed->ephepath);
   else
     swi_choose_ephe_path(NULL, ephepath);
   /* no error message if file is missing */
-  if ((fp = swi_fopen(-1, "swe_deltat.txt", ephepath, NULL)) == NULL
-    && (fp = swi_fopen(-1, "sedeltat.txt", ephepath, NULL)) == NULL)
+  if ((fp = swi_fopen(swed, -1, "swe_deltat.txt", ephepath, NULL)) == NULL
+    && (fp = swi_fopen(swed, -1, "sedeltat.txt", ephepath, NULL)) == NULL)
     return TABSIZ;
   while(fgets(s, AS_MAXCH, fp) != NULL) {
     sp = s;
@@ -3294,20 +3305,28 @@ if (!swed.init_dt_done) {
     while (strchr(" \t", *sp) != NULL && *sp != '\0')
       sp++;	/* was *sp++  fixed by Alois 2-jul-2003 */
     /*dt[tab_index] = (short) (atof(sp) * 100 + 0.5);*/
-    dt[tab_index] = atof(sp);
+    swed->dt[tab_index] = atof(sp);
   }
   fclose(fp);
 }
 /* find table size */
 tabsiz = 2001 - TABSTART + 1;
 for (i = tabsiz - 1; i < TABSIZ_SPACE; i++) {
-  if (dt[i] == 0) 
+  if (swed->dt[i] == 0) 
     break;
   else
     tabsiz++;
 }
 tabsiz--;
 return tabsiz;
+}
+
+/* first value of the table (1620): before init_dt() has read
+ * swe_deltat.txt, the built-in one (as with the thread-local table until
+ * Dec. 2026) */
+static double dt_first(struct swe_data *swed)
+{
+  return swed->init_dt_done ? swed->dt[0] : dt_builtin[0];
 }
 
 /* Astronomical Almanac table is corrected by adding the expression
@@ -3344,10 +3363,16 @@ static double adjust_for_tidacc(double ans, double Y, double tid_acc, double tid
 }
 
 /* returns tidal acceleration used in swe_deltat() and swe_deltat_ex() */
+double CALL_CONV swe_ctx_get_tid_acc(struct swe_data *swed)
+{
+  return swed->tid_acc;
+}
+
 double CALL_CONV swe_get_tid_acc(void)
 {
-  return swed.tid_acc;
+  return swe_ctx_get_tid_acc(&swed);
 }
+
 
 /* function sets tidal acceleration of the Moon.
  * t_acc can be either
@@ -3355,32 +3380,46 @@ double CALL_CONV swe_get_tid_acc(void)
  *   of the Moon will be set consistent with that ephemeris.
  * - SE_TIDAL_AUTOMATIC, 
  */
-void CALL_CONV swe_set_tid_acc(double t_acc)
+void CALL_CONV swe_ctx_set_tid_acc(struct swe_data *swed, double t_acc)
 {
+  swi_init_swed_if_start(swed);  /* else the first initialisation would erase the setting */
   if (t_acc == SE_TIDAL_AUTOMATIC) {
-    swed.tid_acc = SE_TIDAL_DEFAULT;
-    swed.is_tid_acc_manual = FALSE;
+    swed->tid_acc = SE_TIDAL_DEFAULT;
+    swed->is_tid_acc_manual = FALSE;
     return;
   }
-  swed.tid_acc = t_acc;
-  swed.is_tid_acc_manual = TRUE;
+  swed->tid_acc = t_acc;
+  swed->is_tid_acc_manual = TRUE;
+}
+
+void CALL_CONV swe_set_tid_acc(double t_acc)
+{
+  swe_ctx_set_tid_acc(&swed, t_acc);
+}
+
+
+void CALL_CONV swe_ctx_set_delta_t_userdef(struct swe_data *swed, double dt)
+{
+  swi_init_swed_if_start(swed);  /* else the first initialisation would erase the setting */
+  if (dt == SE_DELTAT_AUTOMATIC) {
+    swed->delta_t_userdef_is_set = FALSE; 
+  } else {
+    swed->delta_t_userdef_is_set = TRUE;
+    swed->delta_t_userdef = dt;
+  }
 }
 
 void CALL_CONV swe_set_delta_t_userdef(double dt)
 {
-  if (dt == SE_DELTAT_AUTOMATIC) {
-    swed.delta_t_userdef_is_set = FALSE; 
-  } else {
-    swed.delta_t_userdef_is_set = TRUE;
-    swed.delta_t_userdef = dt;
-  }
+  swe_ctx_set_delta_t_userdef(&swed, dt);
 }
 
-int32 swi_guess_ephe_flag(void)
+
+int32 swi_guess_ephe_flag(struct swe_data *swed)
 {
   int32 iflag = SEFLG_SWIEPH;
   /* if jpl file is open, assume SEFLG_JPLEPH */
-  if (swed.jpl_file_is_open) {
+  if (swed->jpl_file_is_open) {
     iflag = SEFLG_JPLEPH;
   } else {
     iflag = SEFLG_SWIEPH;
@@ -3388,23 +3427,23 @@ int32 swi_guess_ephe_flag(void)
   return iflag;
 }
 
-int32 swi_get_tid_acc(double tjd_ut, int32 iflag, int32 denum, int32 *denumret, double *tid_acc, char *serr)
+int32 swi_get_tid_acc(struct swe_data *swed, double tjd_ut, int32 iflag, int32 denum, int32 *denumret, double *tid_acc, char *serr)
 {
   iflag &= SEFLG_EPHMASK;
-  if (swed.is_tid_acc_manual) {
-    *tid_acc = swed.tid_acc;
+  if (swed->is_tid_acc_manual) {
+    *tid_acc = swed->tid_acc;
     return iflag;
   }
   if (denum == 0) {
     if (iflag & SEFLG_JPLEPH) {
-      if (swed.jpl_file_is_open) {
-	denum = swed.jpldenum;
+      if (swed->jpl_file_is_open) {
+	denum = swed->jpldenum;
       }
     }
     /* SEFLG_SWIEPH wanted or SEFLG_JPLEPH failed: */
     if (iflag & SEFLG_SWIEPH) {
-      if (swed.fidat[SEI_FILE_MOON].fptr != NULL) {
-	denum = swed.fidat[SEI_FILE_MOON].sweph_denum;
+      if (swed->fidat[SEI_FILE_MOON].fptr != NULL) {
+	denum = swed->fidat[SEI_FILE_MOON].sweph_denum;
       }
     }
   }
@@ -3427,32 +3466,46 @@ int32 swi_get_tid_acc(double tjd_ut, int32 iflag, int32 denum, int32 *denumret, 
   return iflag;
 }
 
-int32 swi_set_tid_acc(double tjd_ut, int32 iflag, int32 denum, char *serr)
+int32 swi_set_tid_acc(struct swe_data *swed, double tjd_ut, int32 iflag, int32 denum, char *serr)
 {
   int32 retc = iflag;
   int32 denumret;
   /* manual tid_acc overrides automatic tid_acc */
-  if (swed.is_tid_acc_manual)
+  if (swed->is_tid_acc_manual)
     return retc;
-  retc = swi_get_tid_acc(tjd_ut, iflag, denum, &denumret, &(swed.tid_acc), serr);
+  retc = swi_get_tid_acc(swed, tjd_ut, iflag, denum, &denumret, &(swed->tid_acc), serr);
   return retc;
 }
 
 /*
- * The time range of DE431/DE441 requires a new calculation of sidereal time that 
- * gives sensible results for the remote past and future.
- * The algorithm is based on the formula of the mean earth by Simon & alii,
- * "Precession formulae and mean elements for the Moon and the Planets",
- * A&A 282 (1994), p. 675/678.
- * The longitude of the mean earth relative to the mean equinox J2000
+ * The time range of DE431/DE441 requires a new calculation of sidereal time
+ * that gives sensible results for the remote past and future. 
+ * The mean deviation of the Sun from the meridian at 12:00 noon over a year
+ * should always be near 0.
+ * Sidereal time according to IERS Conventions 2010 does not serve this
+ * goal, because in the formula for ERA, a constant number of days per year
+ * (in UT) is assumed.
+ * If the IAU method for sidereal time is implemented (even together with 
+ * precession Vondrák/Owen), then the mean deviations of the midday sun from
+ * the meridian over a year are:
+ * in -3000: -0.64019 deg = -38.41 arcmin = -153.7 seconds of time
+ * in -12000: -5.76359 deg  =  -345.82 arcmin  =  -1383.3 seconds of time
+ * To avoid this, we choose a different approach based on the formula 
+ * for the mean earth by 
+ * Simon & alii, "Precession formulae and mean elements for the Moon and the
+ * Planets", A&A 282 (1994), p. 675/678.
+ * The longitude of the mean earth/sun relative to the mean equinox J2000
  * is calculated and then precessed to the equinox of date, using the
  * default precession model of the Swiss Ephmeris. After that,
  * sidereal time is derived.
- * The algoritm provides exact agreement for epoch 1 Jan. 2003 with the 
- * definition of sidereal time as given in the IERS Convention 2010.
+ * With this implementation, the mean deviations of the midday Sun from the 
+ * meridian over a year are always near 0.
+ * The algoritm also provides exact agreement for epoch 1 Jan. 2003 with 
+ * the definition of sidereal time as given in the IERS Convention 2010.
+ * However, this function is only used before 1850 and after 2050.
  * deltat = Delta T in days at tjd_ut.
  */
-static double sidtime_long_term(double tjd_ut, double deltat, double eps, double nut)
+static double sidtime_long_term(struct swe_data *swed, double tjd_ut, double deltat, double eps, double nut)
 {
   double tsid = 0, tjd_et;
   double dlon, xs[6], xobl[6], dhour, nutlo[2];
@@ -3468,14 +3521,14 @@ static double sidtime_long_term(double tjd_ut, double deltat, double eps, double
   xs[0] = dlon * DEGTORAD; xs[1] = 0; xs[2] = 1;
   /* to mean equator J2000, cartesian */
   xobl[0] = 23.45; xobl[1] = 23.45;
-  xobl[1] = swi_epsiln(J2000 + swe_deltat_ex(J2000, -1, NULL), 0) * RADTODEG;
+  xobl[1] = swi_epsiln(swed, J2000 + swe_ctx_deltat_ex(swed, J2000, -1, NULL), 0) * RADTODEG;
   swi_polcart(xs, xs);
   swi_coortrf(xs, xs, -xobl[1] * DEGTORAD);
   /* precess to mean equinox of date */
-  swi_precess(xs, tjd_et, 0, -1);
+  swi_precess(swed, xs, tjd_et, 0, -1);
   /* to mean equinox of date */
-  xobl[1] = swi_epsiln(tjd_et, 0) * RADTODEG;
-  swi_nutation(tjd_et, 0, nutlo);
+  xobl[1] = swi_epsiln(swed, tjd_et, 0) * RADTODEG;
+  swi_nutation(swed, tjd_et, 0, nutlo);
   xobl[0] = xobl[1] + nutlo[1] * RADTODEG;
   xobl[2] = nutlo[0] * RADTODEG;
   swi_coortrf(xs, xs, xobl[1] * DEGTORAD);
@@ -3653,46 +3706,46 @@ static double sidtime_iers_mean(double tjd, double deltat)
  * Nov. 2026 constants 0.000378172 / 15 and 0.001385646 / 15 hours, which fit
  * Delta T 6.9 s at 1850 and 121 s at 2050; with the Delta T of SE 2.10.04
  * sidereal time jumped by 0.007 s at 1850 and 0.125 s at 2050.) */
-static double sidt_lterm_offset(int i)
+static double sidt_lterm_offset(struct swe_data *swed, int i)
 {
-  static TLS double dt_save[2] = {-1e10, -1e10}, ofs_save[2];
-  static TLS int prec_save[2] = {-1, -1}, prec_short_save[2] = {-1, -1};
+  struct sidt_offset_cache *sc = &swed->sidtofs;
   double tjd = (i == 0) ? SIDT_LTERM_T0 : SIDT_LTERM_T1;
   double dt, d;
-  int prec = swed.astro_models[SE_MODEL_PREC_LONGTERM];
-  int prec_short = swed.astro_models[SE_MODEL_PREC_SHORTTERM];
-  calc_deltat(tjd, -1, &dt, NULL);
-  if (dt != dt_save[i] || prec != prec_save[i] || prec_short != prec_short_save[i]) {
+  int prec = swed->astro_models[SE_MODEL_PREC_LONGTERM];
+  int prec_short = swed->astro_models[SE_MODEL_PREC_SHORTTERM];
+  calc_deltat(swed, tjd, -1, &dt, NULL);
+  if (!sc->valid[i] || dt != sc->dt[i] || prec != sc->prec[i] || prec_short != sc->prec_short[i]) {
     /* mean sidereal time: eps != 0 and nut = 0 */
-    d = sidtime_long_term(tjd, dt, 1, 0) - sidtime_iers_mean(tjd, dt);
+    d = sidtime_long_term(swed, tjd, dt, 1, 0) - sidtime_iers_mean(tjd, dt);
     if (d > 12) d -= 24;
     if (d < -12) d += 24;
-    ofs_save[i] = d;
-    dt_save[i] = dt;
-    prec_save[i] = prec;
-    prec_short_save[i] = prec_short;
+    sc->ofs[i] = d;
+    sc->dt[i] = dt;
+    sc->prec[i] = prec;
+    sc->prec_short[i] = prec_short;
+    sc->valid[i] = TRUE;
   }
-  return ofs_save[i];
+  return sc->ofs[i];
 }
 
-double CALL_CONV swe_sidtime0(double tjd, double eps, double nut)
+double CALL_CONV swe_ctx_sidtime0(struct swe_data *swed, double tjd, double eps, double nut)
 {
   double jd0;    	/* Julian day at midnight Universal Time */
   double secs;   	/* Time of day, UT seconds since UT midnight */
   double eqeq, jd, tu, tt, msday;
   double gmst;
-  int prec_model_short = swed.astro_models[SE_MODEL_PREC_SHORTTERM];
-  int sidt_model = swed.astro_models[SE_MODEL_SIDT];
+  int prec_model_short = swed->astro_models[SE_MODEL_PREC_SHORTTERM];
+  int sidt_model = swed->astro_models[SE_MODEL_SIDT];
   if (prec_model_short == 0) prec_model_short = SEMOD_PREC_DEFAULT_SHORT;
   if (sidt_model == 0) sidt_model = SEMOD_SIDT_DEFAULT;
-  swi_init_swed_if_start();
+  swi_init_swed_if_start(swed);
   if (sidt_model == SEMOD_SIDT_LONGTERM) {
     if (tjd <= SIDT_LTERM_T0 || tjd >= SIDT_LTERM_T1) {
-      gmst = sidtime_long_term(tjd, swe_deltat_ex(tjd, -1, NULL), eps, nut);
+      gmst = sidtime_long_term(swed, tjd, swe_ctx_deltat_ex(swed, tjd, -1, NULL), eps, nut);
       if (tjd <= SIDT_LTERM_T0)
-	gmst -= sidt_lterm_offset(0);
+	gmst -= sidt_lterm_offset(swed, 0);
       else if (tjd >= SIDT_LTERM_T1)
-	gmst -= sidt_lterm_offset(1);
+	gmst -= sidt_lterm_offset(swed, 1);
       if (gmst >= 24) gmst -= 24;
       if (gmst < 0) gmst += 24;
       goto sidtime_done;
@@ -3714,10 +3767,10 @@ double CALL_CONV swe_sidtime0(double tjd, double eps, double nut)
   if (sidt_model == SEMOD_SIDT_IERS_CONV_2010 || sidt_model == SEMOD_SIDT_LONGTERM) {
     /*  ERA-based expression for Greenwich Sidereal Time (GST) based 
      *  on the IAU 2006 precession */
-    gmst = sidtime_iers_mean(tjd, swe_deltat_ex(tjd, -1, NULL)) * 3600.0;
+    gmst = sidtime_iers_mean(tjd, swe_ctx_deltat_ex(swed, tjd, -1, NULL)) * 3600.0;
   /* sidt_model == SEMOD_SIDT_IAU_2006, older standards according to precession model */
   } else if (sidt_model == SEMOD_SIDT_IAU_2006) {
-    tt = (jd0 + swe_deltat_ex(jd0, -1, NULL) - J2000)/36525.0; /* TT in centuries after J2000 */
+    tt = (jd0 + swe_ctx_deltat_ex(swed, jd0, -1, NULL) - J2000)/36525.0; /* TT in centuries after J2000 */
     gmst = (((-0.000000002454*tt - 0.00000199708)*tt - 0.0000002926)*tt + 0.092772110)*tt*tt + 307.4771013*(tt-tu) + 8640184.79447825*tu + 24110.5493771;
     /* mean solar days per sidereal day at date tu;
      * for the derivative of gmst, we can assume UT1 =~ TT */
@@ -3743,48 +3796,67 @@ sidtime_done:
   return gmst;
 }
 
-void CALL_CONV swe_set_interpolate_nut(AS_BOOL do_interpolate)
+double CALL_CONV swe_sidtime0(double tjd, double eps, double nut)
 {
-  if (swed.do_interpolate_nut == do_interpolate)
+  return swe_ctx_sidtime0(&swed, tjd, eps, nut);
+}
+
+
+void CALL_CONV swe_ctx_set_interpolate_nut(struct swe_data *swed, AS_BOOL do_interpolate)
+{
+  swi_init_swed_if_start(swed);  /* else the first initialisation would erase the setting */
+  if (swed->do_interpolate_nut == do_interpolate)
     return;
   if (do_interpolate) 
-    swed.do_interpolate_nut = TRUE;
+    swed->do_interpolate_nut = TRUE;
   else
-    swed.do_interpolate_nut = FALSE;
-  swed.interpol.tjd_nut0 = 0;
-  swed.interpol.tjd_nut2 = 0;
-  swed.interpol.nut_dpsi0 = 0;
-  swed.interpol.nut_dpsi1 = 0;
-  swed.interpol.nut_dpsi2 = 0;
-  swed.interpol.nut_deps0 = 0;
-  swed.interpol.nut_deps1 = 0;
-  swed.interpol.nut_deps2 = 0;
+    swed->do_interpolate_nut = FALSE;
+  swed->interpol.tjd_nut0 = 0;
+  swed->interpol.tjd_nut2 = 0;
+  swed->interpol.nut_dpsi0 = 0;
+  swed->interpol.nut_dpsi1 = 0;
+  swed->interpol.nut_dpsi2 = 0;
+  swed->interpol.nut_deps0 = 0;
+  swed->interpol.nut_deps1 = 0;
+  swed->interpol.nut_deps2 = 0;
   /* nutation and positions computed with the other setting must not be
    * reused (until Nov. 2026 a cached position of the same date was) */
-  swed.nut.tnut = 0;
-  swed.nutv.tnut = 0;
-  swi_force_app_pos_etc();
+  swed->nut.tnut = 0;
+  swed->nutv.tnut = 0;
+  swi_force_app_pos_etc(swed);
 }
+
+void CALL_CONV swe_set_interpolate_nut(AS_BOOL do_interpolate)
+{
+  swe_ctx_set_interpolate_nut(&swed, do_interpolate);
+}
+
 
 /* sidereal time, without eps and nut as parameters.
  * tjd must be UT !!!
  * for more informsation, see comment with swe_sidtime0()
  */
-double CALL_CONV swe_sidtime(double tjd_ut)
+double CALL_CONV swe_ctx_sidtime(struct swe_data *swed, double tjd_ut)
 {
   int i;
   double eps, nutlo[2], tsid;
   double tjde;
   /* delta t adjusted to default tidal acceleration of the moon */
-  tjde = tjd_ut + swe_deltat_ex(tjd_ut, -1, NULL); 
-  swi_init_swed_if_start();
-  eps = swi_epsiln(tjde, 0) * RADTODEG;
-  swi_nutation(tjde, 0, nutlo);
+  tjde = tjd_ut + swe_ctx_deltat_ex(swed, tjd_ut, -1, NULL); 
+  swi_init_swed_if_start(swed);
+  eps = swi_epsiln(swed, tjde, 0) * RADTODEG;
+  swi_nutation(swed, tjde, 0, nutlo);
   for (i = 0; i < 2; i++)
     nutlo[i] *= RADTODEG;
-  tsid = swe_sidtime0(tjd_ut, eps + nutlo[1], nutlo[0]);
+  tsid = swe_ctx_sidtime0(swed, tjd_ut, eps + nutlo[1], nutlo[0]);
   return tsid;
 }
+
+double CALL_CONV swe_sidtime(double tjd_ut)
+{
+  return swe_ctx_sidtime(&swed, tjd_ut);
+}
+
 
 /* SWISSEPH
  * generates name of ephemeris file
@@ -3923,37 +3995,65 @@ char *swi_right_trim(char *s)
  * The CRCs this code generates agree with the vendor-supplied Verilog models
  * of several of the popular FDDI "MAC" chips.
  */
-static TLS uint32 crc32_table[256];
-/* Initialized first time "crc32()" is called. If you prefer, you can
- * statically initialize it at compile time. [Another exercise.]
- */
+/* Auxiliary table for parallel byte-at-a-time CRC-32, polynomial 0x04c11db7
+ * (AUTODIN II, Ethernet, FDDI): entry i is i << 24 shifted 8 times, with the
+ * polynomial added whenever the top bit was set. Until 11-dec-2026 it was
+ * built at the first call of swi_crc32() (init_crc32(), one copy per thread);
+ * now it is initialized at compile time, with the same values. */
+static const uint32 crc32_table[256] = {
+  0x00000000, 0x04c11db7, 0x09823b6e, 0x0d4326d9, 0x130476dc, 0x17c56b6b,
+  0x1a864db2, 0x1e475005, 0x2608edb8, 0x22c9f00f, 0x2f8ad6d6, 0x2b4bcb61,
+  0x350c9b64, 0x31cd86d3, 0x3c8ea00a, 0x384fbdbd, 0x4c11db70, 0x48d0c6c7,
+  0x4593e01e, 0x4152fda9, 0x5f15adac, 0x5bd4b01b, 0x569796c2, 0x52568b75,
+  0x6a1936c8, 0x6ed82b7f, 0x639b0da6, 0x675a1011, 0x791d4014, 0x7ddc5da3,
+  0x709f7b7a, 0x745e66cd, 0x9823b6e0, 0x9ce2ab57, 0x91a18d8e, 0x95609039,
+  0x8b27c03c, 0x8fe6dd8b, 0x82a5fb52, 0x8664e6e5, 0xbe2b5b58, 0xbaea46ef,
+  0xb7a96036, 0xb3687d81, 0xad2f2d84, 0xa9ee3033, 0xa4ad16ea, 0xa06c0b5d,
+  0xd4326d90, 0xd0f37027, 0xddb056fe, 0xd9714b49, 0xc7361b4c, 0xc3f706fb,
+  0xceb42022, 0xca753d95, 0xf23a8028, 0xf6fb9d9f, 0xfbb8bb46, 0xff79a6f1,
+  0xe13ef6f4, 0xe5ffeb43, 0xe8bccd9a, 0xec7dd02d, 0x34867077, 0x30476dc0,
+  0x3d044b19, 0x39c556ae, 0x278206ab, 0x23431b1c, 0x2e003dc5, 0x2ac12072,
+  0x128e9dcf, 0x164f8078, 0x1b0ca6a1, 0x1fcdbb16, 0x018aeb13, 0x054bf6a4,
+  0x0808d07d, 0x0cc9cdca, 0x7897ab07, 0x7c56b6b0, 0x71159069, 0x75d48dde,
+  0x6b93dddb, 0x6f52c06c, 0x6211e6b5, 0x66d0fb02, 0x5e9f46bf, 0x5a5e5b08,
+  0x571d7dd1, 0x53dc6066, 0x4d9b3063, 0x495a2dd4, 0x44190b0d, 0x40d816ba,
+  0xaca5c697, 0xa864db20, 0xa527fdf9, 0xa1e6e04e, 0xbfa1b04b, 0xbb60adfc,
+  0xb6238b25, 0xb2e29692, 0x8aad2b2f, 0x8e6c3698, 0x832f1041, 0x87ee0df6,
+  0x99a95df3, 0x9d684044, 0x902b669d, 0x94ea7b2a, 0xe0b41de7, 0xe4750050,
+  0xe9362689, 0xedf73b3e, 0xf3b06b3b, 0xf771768c, 0xfa325055, 0xfef34de2,
+  0xc6bcf05f, 0xc27dede8, 0xcf3ecb31, 0xcbffd686, 0xd5b88683, 0xd1799b34,
+  0xdc3abded, 0xd8fba05a, 0x690ce0ee, 0x6dcdfd59, 0x608edb80, 0x644fc637,
+  0x7a089632, 0x7ec98b85, 0x738aad5c, 0x774bb0eb, 0x4f040d56, 0x4bc510e1,
+  0x46863638, 0x42472b8f, 0x5c007b8a, 0x58c1663d, 0x558240e4, 0x51435d53,
+  0x251d3b9e, 0x21dc2629, 0x2c9f00f0, 0x285e1d47, 0x36194d42, 0x32d850f5,
+  0x3f9b762c, 0x3b5a6b9b, 0x0315d626, 0x07d4cb91, 0x0a97ed48, 0x0e56f0ff,
+  0x1011a0fa, 0x14d0bd4d, 0x19939b94, 0x1d528623, 0xf12f560e, 0xf5ee4bb9,
+  0xf8ad6d60, 0xfc6c70d7, 0xe22b20d2, 0xe6ea3d65, 0xeba91bbc, 0xef68060b,
+  0xd727bbb6, 0xd3e6a601, 0xdea580d8, 0xda649d6f, 0xc423cd6a, 0xc0e2d0dd,
+  0xcda1f604, 0xc960ebb3, 0xbd3e8d7e, 0xb9ff90c9, 0xb4bcb610, 0xb07daba7,
+  0xae3afba2, 0xaafbe615, 0xa7b8c0cc, 0xa379dd7b, 0x9b3660c6, 0x9ff77d71,
+  0x92b45ba8, 0x9675461f, 0x8832161a, 0x8cf30bad, 0x81b02d74, 0x857130c3,
+  0x5d8a9099, 0x594b8d2e, 0x5408abf7, 0x50c9b640, 0x4e8ee645, 0x4a4ffbf2,
+  0x470cdd2b, 0x43cdc09c, 0x7b827d21, 0x7f436096, 0x7200464f, 0x76c15bf8,
+  0x68860bfd, 0x6c47164a, 0x61043093, 0x65c52d24, 0x119b4be9, 0x155a565e,
+  0x18197087, 0x1cd86d30, 0x029f3d35, 0x065e2082, 0x0b1d065b, 0x0fdc1bec,
+  0x3793a651, 0x3352bbe6, 0x3e119d3f, 0x3ad08088, 0x2497d08d, 0x2056cd3a,
+  0x2d15ebe3, 0x29d4f654, 0xc5a92679, 0xc1683bce, 0xcc2b1d17, 0xc8ea00a0,
+  0xd6ad50a5, 0xd26c4d12, 0xdf2f6bcb, 0xdbee767c, 0xe3a1cbc1, 0xe760d676,
+  0xea23f0af, 0xeee2ed18, 0xf0a5bd1d, 0xf464a0aa, 0xf9278673, 0xfde69bc4,
+  0x89b8fd09, 0x8d79e0be, 0x803ac667, 0x84fbdbd0, 0x9abc8bd5, 0x9e7d9662,
+  0x933eb0bb, 0x97ffad0c, 0xafb010b1, 0xab710d06, 0xa6322bdf, 0xa2f33668,
+  0xbcb4666d, 0xb8757bda, 0xb5365d03, 0xb1f740b4
+};
 
 uint32 swi_crc32(unsigned char *buf, int len)
 {
   unsigned char *p;
   uint32  crc;
-  if (!crc32_table[1])    /* if not already done, */
-    init_crc32();   /* build table */
   crc = 0xffffffff;       /* preload shift register, per CRC-32 spec */
   for (p = buf; len > 0; ++p, --len)
     crc = (crc << 8) ^ crc32_table[(crc >> 24) ^ *p];
   return ~crc;            /* transmit complement, per CRC-32 spec */
-}
-
-/*
- * Build auxiliary table for parallel byte-at-a-time CRC-32.
- */
-#define CRC32_POLY 0x04c11db7     /* AUTODIN II, Ethernet, & FDDI */
-
-static void init_crc32(void)
-{
-  int32  j;
-  uint32 c, i;
-  for (i = 0; i < 256; ++i) {
-    for (c = i << 24, j = 8; j > 0; --j)
-      c = c & 0x80000000 ? (c << 1) ^ CRC32_POLY : (c << 1);
-    crc32_table[i] = c;
-  }
 }
 
 /*******************************************************
@@ -4150,7 +4250,7 @@ char *CALL_CONV swe_cs2degstr(CSEC t, char *a)
  * dsecfr	fraction of seconds (zero if rounding used) 
  * inak	nakshatra number; 
  ******************************************************************/
-static void split_deg_nakshatra(double ddeg, int32 roundflag, int32 *ideg, int32 *imin, int32 *isec, double *dsecfr, int32 *inak)
+static void split_deg_nakshatra(struct swe_data *swed, double ddeg, int32 roundflag, int32 *ideg, int32 *imin, int32 *isec, double *dsecfr, int32 *inak)
 {
   double dadd = 0;
   double dnakshsize = 13.33333333333333;
@@ -4161,7 +4261,7 @@ static void split_deg_nakshatra(double ddeg, int32 roundflag, int32 *ideg, int32
     ddeg = 0;
   }
   // Sheoran "Vedic" ayanamsha: 0 Aries = 3°20 Ashvini
-  if ((swed.sidd.sid_mode & SE_SIDM_TRUE_SHEORAN) == SE_SIDM_TRUE_SHEORAN)
+  if ((swed->sidd.sid_mode & SE_SIDM_TRUE_SHEORAN) == SE_SIDM_TRUE_SHEORAN)
     ddeg = swe_degnorm(ddeg + 3.33333333333333);
   if (roundflag & SE_SPLIT_DEG_ROUND_DEG) {
     dadd = 0.5;
@@ -4226,7 +4326,7 @@ static void split_deg_nakshatra(double ddeg, int32 roundflag, int32 *ideg, int32
  *              or +/- sign
  *  
  *********************************************************/
-void CALL_CONV swe_split_deg(double ddeg, int32 roundflag, int32 *ideg, int32 *imin, int32 *isec, double *dsecfr, int32 *isgn)
+void CALL_CONV swe_ctx_split_deg(struct swe_data *swed, double ddeg, int32 roundflag, int32 *ideg, int32 *imin, int32 *isec, double *dsecfr, int32 *isgn)
 {
   double dadd = 0;
   *isgn = 1;
@@ -4234,7 +4334,7 @@ void CALL_CONV swe_split_deg(double ddeg, int32 roundflag, int32 *ideg, int32 *i
     *isgn = -1;
     ddeg = -ddeg;
   } else if (roundflag & SE_SPLIT_DEG_NAKSHATRA) {
-    split_deg_nakshatra(ddeg, roundflag, ideg, imin, isec, dsecfr, isgn);
+    split_deg_nakshatra(swed, ddeg, roundflag, ideg, imin, isec, dsecfr, isgn);
     return;
   }
   if (roundflag & SE_SPLIT_DEG_ROUND_DEG) {
@@ -4272,7 +4372,13 @@ void CALL_CONV swe_split_deg(double ddeg, int32 roundflag, int32 *ideg, int32 *i
     *imin = 0;
   if (roundflag & (SE_SPLIT_DEG_ROUND_DEG | SE_SPLIT_DEG_ROUND_MIN))
     *isec = 0;
-}  /* end split_deg */
+}
+
+void CALL_CONV swe_split_deg(double ddeg, int32 roundflag, int32 *ideg, int32 *imin, int32 *isec, double *dsecfr, int32 *isgn)
+{
+  swe_ctx_split_deg(&swed, ddeg, roundflag, ideg, imin, isec, dsecfr, isgn);
+}
+  /* end split_deg */
 
 double swi_kepler(double E, double M, double ecce)
 {
@@ -4335,12 +4441,12 @@ void swi_FK5_FK4(double *xp, double tjd)
 }
 
 /* function for inhouse testing only */
-void set_astro_models(char *samod)
+void set_astro_models(struct swe_data *swed, char *samod)
 {
-  int *pmodel = &(swed.astro_models[0]);
+  int *pmodel = &(swed->astro_models[0]);
   char *sp, *sp2;
   int i = 0;
-  swi_init_swed_if_start();
+  swi_init_swed_if_start(swed);
   sp = samod;
   pmodel[0] = atoi(sp);
   i++;
@@ -4407,22 +4513,22 @@ S4 SEMOD_SIDT_LONGTERM
 /* the models of versions before 2.00 come with a tidal acceleration; a later
  * call for another version sets it back to automatic (until 27-nov-2026 it
  * remained, e.g. Delta T in -3000 246 s off after "SE1.80" and "") */
-static TLS AS_BOOL tid_acc_by_astro_models = FALSE;
+/* (swed.tid_acc_by_astro_models) */
 
-void CALL_CONV swe_set_astro_models(char *samod, int32 iflag)
+void CALL_CONV swe_ctx_set_astro_models(struct swe_data *swed, char *samod, int32 iflag)
 {
   double dversion, tid_before;
   char s[30], *sp;
   AS_BOOL manual_before;
-  swi_init_swed_if_start();
-  if (tid_acc_by_astro_models) {
-    swe_set_tid_acc(SE_TIDAL_AUTOMATIC);
-    tid_acc_by_astro_models = FALSE;
+  swi_init_swed_if_start(swed);
+  if (swed->tid_acc_by_astro_models) {
+    swe_ctx_set_tid_acc(swed, SE_TIDAL_AUTOMATIC);
+    swed->tid_acc_by_astro_models = FALSE;
   }
-  manual_before = swed.is_tid_acc_manual;
-  tid_before = swed.tid_acc;
+  manual_before = swed->is_tid_acc_manual;
+  tid_before = swed->tid_acc;
   if (*samod != '\0' && isdigit((int) *samod)) {
-    set_astro_models(samod);
+    set_astro_models(swed, samod);
   } else if (*samod == '\0' || strncmp(samod, "SE", 2) == 0) {
     strncpy(s, samod, 20);
     s[20] = '\0';
@@ -4436,51 +4542,57 @@ void CALL_CONV swe_set_astro_models(char *samod, int32 iflag)
     //if (dversion == 0)
     //  dversion = atof(SE_VERSION);
     if (dversion >= 3.00) {
-      set_astro_models(AMODELS_SE_3_00);
+      set_astro_models(swed, AMODELS_SE_3_00);
     } else if (dversion >= 2.1004) {
-      set_astro_models(AMODELS_SE_2_1004);
+      set_astro_models(swed, AMODELS_SE_2_1004);
     } else if (dversion >= 2.06) {
-      set_astro_models(AMODELS_SE_2_06);
+      set_astro_models(swed, AMODELS_SE_2_06);
     } else if (dversion >= 2.01) {
-      set_astro_models(AMODELS_SE_2_00);
+      set_astro_models(swed, AMODELS_SE_2_00);
     } else if (dversion >= 2.00) {
-      set_astro_models(AMODELS_SE_2_00);
-      if (swi_get_denum(SEI_SUN, iflag) == 431) 
-        swe_set_tid_acc(SE_TIDAL_DE406);
+      set_astro_models(swed, AMODELS_SE_2_00);
+      if (swi_get_denum(swed, SEI_SUN, iflag) == 431) 
+        swe_ctx_set_tid_acc(swed, SE_TIDAL_DE406);
     } else if (dversion >= 1.80) {
-      set_astro_models(AMODELS_SE_1_80);
-      swe_set_tid_acc(SE_TIDAL_DE406);
+      set_astro_models(swed, AMODELS_SE_1_80);
+      swe_ctx_set_tid_acc(swed, SE_TIDAL_DE406);
     } else if (dversion >= 1.78) {
-      set_astro_models(AMODELS_SE_1_78);
-      swe_set_tid_acc(SE_TIDAL_DE406);
+      set_astro_models(swed, AMODELS_SE_1_78);
+      swe_ctx_set_tid_acc(swed, SE_TIDAL_DE406);
     } else if (dversion >= 1.77) {
-      set_astro_models(AMODELS_SE_1_77);
-      swe_set_tid_acc(SE_TIDAL_DE406);
+      set_astro_models(swed, AMODELS_SE_1_77);
+      swe_ctx_set_tid_acc(swed, SE_TIDAL_DE406);
     } else if (dversion >= 1.72) {
-      set_astro_models(AMODELS_SE_1_72);
-      swe_set_tid_acc(-25.7376);
+      set_astro_models(swed, AMODELS_SE_1_72);
+      swe_ctx_set_tid_acc(swed, -25.7376);
     } else if (dversion >= 1.70) {
-      set_astro_models(AMODELS_SE_1_70);
-      swe_set_tid_acc(-25.7376);
+      set_astro_models(swed, AMODELS_SE_1_70);
+      swe_ctx_set_tid_acc(swed, -25.7376);
     } else if (dversion >= 1.64) {
-      set_astro_models(AMODELS_SE_1_64);
-      swe_set_tid_acc(-25.7376);
+      set_astro_models(swed, AMODELS_SE_1_64);
+      swe_ctx_set_tid_acc(swed, -25.7376);
     } else {
-      set_astro_models(AMODELS_SE_1_00);
-      swe_set_tid_acc(-25.7376);
+      set_astro_models(swed, AMODELS_SE_1_00);
+      swe_ctx_set_tid_acc(swed, -25.7376);
     }
-    if (swed.is_tid_acc_manual && (!manual_before || swed.tid_acc != tid_before))
-      tid_acc_by_astro_models = TRUE;
+    if (swed->is_tid_acc_manual && (!manual_before || swed->tid_acc != tid_before))
+      swed->tid_acc_by_astro_models = TRUE;
   }
   /* obliquity, nutation and positions computed with the previous models
    * must not be reused (until Nov. 2026 they were, e.g. the obliquity of
    * J2000 for all dates) */
-  swed.oec.teps = 0;
-  swed.oec2000.teps = 0;
-  swed.nut.tnut = 0;
-  swed.nutv.tnut = 0;
-  swi_force_app_pos_etc();
+  swed->oec.teps = 0;
+  swed->oec2000.teps = 0;
+  swed->nut.tnut = 0;
+  swed->nutv.tnut = 0;
+  swi_force_app_pos_etc(swed);
 }
+
+void CALL_CONV swe_set_astro_models(char *samod, int32 iflag)
+{
+  swe_ctx_set_astro_models(&swed, samod, iflag);
+}
+
 
 /* function for inhouse testing only */
 static void get_precession_model(int precmod, int32 iflag, char *s)
@@ -4567,10 +4679,10 @@ static void get_deltat_model(int dtmod, char *s)
 }
 
 /* function for inhouse testing only */
-static void get_nutation_model(int nutmod, int32 iflag, char *s)
+static void get_nutation_model(struct swe_data *swed, int nutmod, int32 iflag, char *s)
 {
-  int jplhormod = swed.astro_models[SE_MODEL_JPLHOR_MODE];
-  int jplhoramod = swed.astro_models[SE_MODEL_JPLHORA_MODE];
+  int jplhormod = swed->astro_models[SE_MODEL_JPLHOR_MODE];
+  int jplhoramod = swed->astro_models[SE_MODEL_JPLHORA_MODE];
   if (jplhormod == 0)
     jplhormod = SEMOD_JPLHOR_DEFAULT;
   if (jplhoramod == 0)
@@ -4655,16 +4767,16 @@ static void get_sidt_model(int sidtmod, char *s)
 }
 
 /* function for inhouse testing only */
-void CALL_CONV swe_get_astro_models(char *samod, char *sdet, int32 iflag)
+void CALL_CONV swe_ctx_get_astro_models(struct swe_data *swed, char *samod, char *sdet, int32 iflag)
 {
   int i, imod;
-  int *pmodel = &(swed.astro_models[0]);
+  int *pmodel = &(swed->astro_models[0]);
   char s[AS_MAXCH], samod0[AS_MAXCH];
   AS_BOOL list_all_models = FALSE;
   if (samod != NULL) {
     if (strchr(samod, '+') != NULL)
       list_all_models = TRUE;
-    swe_set_astro_models(samod, iflag);
+    swe_ctx_set_astro_models(swed, samod, iflag);
   }
   *samod0 = '\0';
   for (i = 0; i < NSE_MODELS; i++) {
@@ -4703,7 +4815,7 @@ void CALL_CONV swe_get_astro_models(char *samod, char *sdet, int32 iflag)
     *sdet = '\0';
     /* JPL ephemeris number and tidal acceleration used with it */
     sprintf(sdet + strlen(sdet), "JPL eph. %d; tidal acc. Moon used by SE: %.4f\n", 
-      swi_get_denum(SEI_SUN, iflag), swe_get_tid_acc());
+      swi_get_denum(swed, SEI_SUN, iflag), swe_ctx_get_tid_acc(swed));
     if (iflag & SEFLG_JPLEPH) {
       if (iflag & SEFLG_JPLHOR) 
 	strcat(sdet, "JPL Horizons method:\n");
@@ -4723,7 +4835,7 @@ void CALL_CONV swe_get_astro_models(char *samod, char *sdet, int32 iflag)
       sprintf(sdet + strlen(sdet), "+ short-term model: %s\n", s);
     }
     /* nutation */
-    get_nutation_model(pmodel[SE_MODEL_NUT], iflag, s);
+    get_nutation_model(swed, pmodel[SE_MODEL_NUT], iflag, s);
     sprintf(sdet + strlen(sdet), "Nutation: %s\n", s);
     /* frame bias */
     get_frame_bias_model(pmodel[SE_MODEL_BIAS], s);
@@ -4734,7 +4846,7 @@ void CALL_CONV swe_get_astro_models(char *samod, char *sdet, int32 iflag)
     /* swetest parameters */
     sprintf(sdet + strlen(sdet), "swetest parameters:      D P P N B J J S\n");
     sprintf(sdet + strlen(sdet), "                    -amod%s", samod0);
-    sprintf(sdet + strlen(sdet), " -tidacc%f", swe_get_tid_acc());
+    sprintf(sdet + strlen(sdet), " -tidacc%f", swe_ctx_get_tid_acc(swed));
     strcat(sdet, "\n");
     /* list all available astronomical models */
     if (!list_all_models) {
@@ -4764,7 +4876,7 @@ void CALL_CONV swe_get_astro_models(char *samod, char *sdet, int32 iflag)
 	if (i == SEMOD_NUT_DEFAULT) continue;
         sprintf(sdet + strlen(sdet), "  (%d)", i);
 	if (i == 0) sprintf(sdet + strlen(sdet), " (=%d)", SEMOD_NUT_DEFAULT);
-	get_nutation_model(i, iflag, s);
+	get_nutation_model(swed, i, iflag, s);
 	sprintf(sdet + strlen(sdet), ": %s\n", s);
       }
       strcat(sdet, "FRAME BIAS MODELS (B)\n");
@@ -4794,6 +4906,12 @@ void CALL_CONV swe_get_astro_models(char *samod, char *sdet, int32 iflag)
     }
   }
 }
+
+void CALL_CONV swe_get_astro_models(char *samod, char *sdet, int32 iflag)
+{
+  swe_ctx_get_astro_models(&swed, samod, sdet, iflag);
+}
+
 
 char *swi_strcpy(char *to, char *from)
 {

@@ -58,6 +58,8 @@
   for promoting such software, products or services.
 */
 
+struct swe_data;	/* the library state (sweph.h), first parameter of swi_ functions */
+
 #define PREC_IAU_1976_CTIES          2.0 	/* J2000 +/- two centuries */
 #define PREC_IAU_2000_CTIES          2.0 	/* J2000 +/- two centuries */
 /* we use P03 for whole ephemeris */
@@ -110,38 +112,41 @@ extern void swi_polcart_sp(double *l, double *x);
 extern void swi_polcart(double *l, double *x);
 
 /* GCRS to J2000 */
-extern void swi_bias(double *x, double tjd, int32 iflag, AS_BOOL backward);
+extern void swi_bias(struct swe_data *swed, double *x, double tjd, int32 iflag, AS_BOOL backward);
 extern void swi_get_eop_time_range(void);
 /* GCRS to FK5 */
 extern void swi_icrs2fk5(double *x, int32 iflag, AS_BOOL backward);
 
 /* precession */
-extern int swi_precess(double *R, double J, int32 iflag, int direction );
-extern void swi_precess_speed(double *xx, double t, int32 iflag, int direction);
+extern int swi_precess(struct swe_data *swed, double *R, double J, int32 iflag, int direction );
+extern void swi_precess_speed(struct swe_data *swed, double *xx, double t, int32 iflag, int direction);
 
-extern int32 swi_guess_ephe_flag(void);
+extern int32 swi_guess_ephe_flag(struct swe_data *swed);
 
 /* from sweph.c, light deflection, aberration, etc. */
-extern void swi_deflect_light(double *xx, double dt, int32 iflag);
+extern void swi_deflect_light(struct swe_data *swed, double *xx, double dt, int32 iflag);
 extern void swi_aberr_light(double *xx, double *xe, int32 iflag);
-extern int swi_plan_for_osc_elem(int32 iflag, double tjd, double *xx);
-extern int swi_trop_ra2sid_lon(double *xin, double *xout, double *xoutr, int32 iflag);
-extern int swi_trop_ra2sid_lon_sosy(double *xin, double *xout, int32 iflag);
-extern int swi_get_observer(double tjd, int32 iflag, 
+extern int swi_plan_for_osc_elem(struct swe_data *swed, int32 iflag, double tjd, double *xx);
+extern int swi_trop_ra2sid_lon(struct swe_data *swed, double *xin, double *xout, double *xoutr, int32 iflag);
+extern int swi_trop_ra2sid_lon_sosy(struct swe_data *swed, double *xin, double *xout, int32 iflag);
+extern int swi_get_observer(struct swe_data *swed, double tjd, int32 iflag, 
 	AS_BOOL do_save, double *xobs, char *serr);
-extern void swi_force_app_pos_etc(void);
+extern void swi_force_app_pos_etc(struct swe_data *swed);
+struct topo_save; /* sweph.h; swetest.c includes this file without sweph.h */
+extern void swi_topo_save(struct swe_data *swed, struct topo_save *ts);
+extern void swi_topo_restore(struct swe_data *swed, struct topo_save *ts);
 
 /* obliquity of ecliptic */
-extern void swi_check_ecliptic(double tjd, int32 iflag);
-extern double swi_epsiln(double J, int32 iflag);
+extern void swi_check_ecliptic(struct swe_data *swed, double tjd, int32 iflag);
+extern double swi_epsiln(struct swe_data *swed, double J, int32 iflag);
 extern void swi_ldp_peps(double J, double *dpre, double *deps);
 
 /* nutation */
-extern void swi_check_nutation(double tjd, int32 iflag);
-extern int swi_nutation(double J, int32 iflag, double *nutlo);
-extern void swi_nutate(double *xx, int32 iflag, AS_BOOL backward);
+extern void swi_check_nutation(struct swe_data *swed, double tjd, int32 iflag);
+extern int swi_nutation(struct swe_data *swed, double J, int32 iflag, double *nutlo);
+extern void swi_nutate(struct swe_data *swed, double *xx, int32 iflag, AS_BOOL backward);
 
-extern void swi_mean_lunar_elements(double tjd, int32 iflag,
+extern void swi_mean_lunar_elements(struct swe_data *swed, double tjd, int32 iflag,
 							 double *node, double *dnode, 
 							 double *peri, double *dperi);
 /* */
@@ -171,7 +176,7 @@ extern char *swi_right_trim(char *s);
 
 extern double swi_kepler(double E, double M, double ecce);
 
-extern char *swi_get_fict_name(int32 ipl, char *s);
+extern char *swi_get_fict_name(struct swe_data *swed, int32 ipl, char *s);
 
 extern void swi_FK4_FK5(double *xp, double tjd);
 

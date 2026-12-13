@@ -197,7 +197,7 @@ static double plac_pole_slope(double cusp, double tanfi, double fac, double sine
 static double AscDashPole(double x, double f, double sine, double cose);
 static double plac_speed(double rectasc, double cusp, double f, double tanfi, double fac, double sine, double cose);
 static int CalcH(double th, double fi, double ekl, char hsy, struct houses *hsp);
-static int sidereal_houses_ecl_t0(double tjde, 
+static int sidereal_houses_ecl_t0(struct swe_data *swed, double tjde, 
 			   int32 iflag,
                            double armc, 
                            double eps, 
@@ -209,10 +209,10 @@ static int sidereal_houses_ecl_t0(double tjde,
 			   double *cusp_speed,
 			   double *ascmc_speed,
 			   char *serr);
-static void ecl_t0_frame(double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe);
-static void ssypl_frame(double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe);
-static void sidereal_frame_speeds(int ssypl, double tjde, int32 iflag, int hsys, int ito, double *cusp_speed, double *ascmc_speed);
-static int sidereal_houses_trad(double tjde, 
+static void ecl_t0_frame(struct swe_data *swed, double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe);
+static void ssypl_frame(struct swe_data *swed, double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe);
+static void sidereal_frame_speeds(struct swe_data *swed, int ssypl, double tjde, int32 iflag, int hsys, int ito, double *cusp_speed, double *ascmc_speed);
+static int sidereal_houses_trad(struct swe_data *swed, double tjde, 
 			   int32 iflag,
                            double armc, 
                            double eps, 
@@ -224,7 +224,7 @@ static int sidereal_houses_trad(double tjde,
 			   double *cusp_speed,
 			   double *ascmc_speed,
 			   char *serr);
-static int sidereal_houses_ssypl(double tjde, 
+static int sidereal_houses_ssypl(struct swe_data *swed, double tjde, 
 			   int32 iflag,
                            double armc, 
                            double eps, 
@@ -255,7 +255,7 @@ static int sunshine_solution_treindl(double ramc, double lat, double ecl, struct
  * ascmc[6] = coasc2		* "co-ascendant" (M. Munkasey) *
  * ascmc[7] = polasc		* "polar ascendant" (M. Munkasey) *
  */
-int CALL_CONV swe_houses(double tjd_ut,
+int CALL_CONV swe_ctx_houses(struct swe_data *swed, double tjd_ut,
 				double geolat,
 				double geolon,
 				int hsys,
@@ -264,28 +264,50 @@ int CALL_CONV swe_houses(double tjd_ut,
 {
   int i, retc = 0;
   double armc, eps, nutlo[2];
-  double tjde = tjd_ut + swe_deltat_ex(tjd_ut, -1, NULL);
-  eps = swi_epsiln(tjde, 0) * RADTODEG;
-  swi_nutation(tjde, 0, nutlo);
+  double tjde = tjd_ut + swe_ctx_deltat_ex(swed, tjd_ut, -1, NULL);
+  eps = swi_epsiln(swed, tjde, 0) * RADTODEG;
+  swi_nutation(swed, tjde, 0, nutlo);
   for (i = 0; i < 2; i++)
     nutlo[i] *= RADTODEG;
-  armc = swe_degnorm(swe_sidtime0(tjd_ut, eps + nutlo[1], nutlo[0]) * 15 + geolon);
+  armc = swe_degnorm(swe_ctx_sidtime0(swed, tjd_ut, eps + nutlo[1], nutlo[0]) * 15 + geolon);
   if (toupper(hsys) ==  'I') {	// compute sun declination for sunshine houses
     int flags = SEFLG_SPEED| SEFLG_EQUATORIAL;
     double xp[6];
-    int result = swe_calc_ut(tjd_ut, SE_SUN, flags, xp, NULL);
+    int result = swe_ctx_calc_ut(swed, tjd_ut, SE_SUN, flags, xp, NULL);
     if (result < 0) {
       // in case of failure, Porphyry houses
-      result = swe_houses_armc_ex2(armc, geolat, eps + nutlo[1], 'O', cusp, ascmc, NULL, NULL, NULL);
+      result = swe_ctx_houses_armc_ex2(swed, armc, geolat, eps + nutlo[1], 'O', cusp, ascmc, NULL, NULL, NULL);
       return ERR;
     }
     ascmc[9] = xp[1];	// declination in ascmc[9];
   }
-  retc = swe_houses_armc_ex2(armc, geolat, eps + nutlo[1], hsys, cusp, ascmc, NULL, NULL, NULL);
+  retc = swe_ctx_houses_armc_ex2(swed, armc, geolat, eps + nutlo[1], hsys, cusp, ascmc, NULL, NULL, NULL);
   return retc;
 }
 
+int CALL_CONV swe_houses(double tjd_ut,
+				double geolat,
+				double geolon,
+				int hsys,
+				double *cusp,
+				double *ascmc)
+{
+  return swe_ctx_houses(&swed, tjd_ut, geolat, geolon, hsys, cusp, ascmc);
+}
+
+
 // For explanation see function swe_houses_ex2() below.
+int CALL_CONV swe_ctx_houses_ex(struct swe_data *swed, double tjd_ut,
+                                int32 iflag, 
+				double geolat,
+				double geolon,
+				int hsys,
+				double *cusp,
+				double *ascmc)
+{
+  return swe_ctx_houses_ex2(swed, tjd_ut, iflag, geolat, geolon, hsys, cusp, ascmc, NULL, NULL, NULL);
+}
+
 int CALL_CONV swe_houses_ex(double tjd_ut,
                                 int32 iflag, 
 				double geolat,
@@ -294,8 +316,9 @@ int CALL_CONV swe_houses_ex(double tjd_ut,
 				double *cusp,
 				double *ascmc)
 {
-  return swe_houses_ex2(tjd_ut, iflag, geolat, geolon, hsys, cusp, ascmc, NULL, NULL, NULL);
+  return swe_ctx_houses_ex(&swed, tjd_ut, iflag, geolat, geolon, hsys, cusp, ascmc);
 }
+
 
 /* 
  * Function returns OK or ERR.
@@ -315,7 +338,7 @@ int CALL_CONV swe_houses_ex(double tjd_ut,
  * ascmc_speed[0...10] speeds (daily motions) of the additional points.
  * serr           error message or warning
  */
-int CALL_CONV swe_houses_ex2(double tjd_ut,
+int CALL_CONV swe_ctx_houses_ex2(struct swe_data *swed, double tjd_ut,
                                 int32 iflag, 
 				double geolat,
 				double geolon,
@@ -328,8 +351,8 @@ int CALL_CONV swe_houses_ex2(double tjd_ut,
 {
   int i, retc = 0;
   double armc, eps_mean, nutlo[2];
-  double tjde = tjd_ut + swe_deltat_ex(tjd_ut, iflag, NULL);
-  struct sid_data *sip = &swed.sidd;
+  double tjde = tjd_ut + swe_ctx_deltat_ex(swed, tjd_ut, iflag, NULL);
+  struct sid_data *sip = &swed->sidd;
   double xp[6];
   int retc_makr = 0;
   int ito;
@@ -337,10 +360,10 @@ int CALL_CONV swe_houses_ex2(double tjd_ut,
     ito = 36;
   else
     ito = 12;
-  if ((iflag & SEFLG_SIDEREAL) && !swed.ayana_is_set)
-    swe_set_sid_mode(SE_SIDM_FAGAN_BRADLEY, 0, 0);
-  eps_mean = swi_epsiln(tjde, 0) * RADTODEG;
-  swi_nutation(tjde, 0, nutlo);
+  if ((iflag & SEFLG_SIDEREAL) && !swed->ayana_is_set)
+    swe_ctx_set_sid_mode(swed, SE_SIDM_FAGAN_BRADLEY, 0, 0);
+  eps_mean = swi_epsiln(swed, tjde, 0) * RADTODEG;
+  swi_nutation(swed, tjde, 0, nutlo);
   for (i = 0; i < 2; i++)
     nutlo[i] *= RADTODEG;
   if (iflag & SEFLG_NONUT) {
@@ -348,11 +371,11 @@ int CALL_CONV swe_houses_ex2(double tjd_ut,
       nutlo[i] = 0;
   }
     /*houses_to_sidereal(tjde, geolat, hsys, eps, cusp, ascmc, iflag);*/
-  armc = swe_degnorm(swe_sidtime0(tjd_ut, eps_mean + nutlo[1], nutlo[0]) * 15 + geolon);
+  armc = swe_degnorm(swe_ctx_sidtime0(swed, tjd_ut, eps_mean + nutlo[1], nutlo[0]) * 15 + geolon);
 //fprintf(stderr, "armc=%f, iflag=%d\n", armc, iflag);
   if (toupper(hsys) ==  'I') {	// compute sun declination for sunshine houses
     int flags = SEFLG_SPEED| SEFLG_EQUATORIAL;
-    retc_makr = swe_calc_ut(tjd_ut, SE_SUN, flags, xp, NULL);
+    retc_makr = swe_ctx_calc_ut(swed, tjd_ut, SE_SUN, flags, xp, NULL);
     if (retc_makr < 0) {
       // in case of failure, provide Porphyry houses
       hsys = (int) 'O';
@@ -361,13 +384,13 @@ int CALL_CONV swe_houses_ex2(double tjd_ut,
   }
   if (iflag & SEFLG_SIDEREAL) { 
     if (sip->sid_mode & SE_SIDBIT_ECL_T0)
-      retc = sidereal_houses_ecl_t0(tjde, iflag, armc, eps_mean + nutlo[1], nutlo, geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
+      retc = sidereal_houses_ecl_t0(swed, tjde, iflag, armc, eps_mean + nutlo[1], nutlo, geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
     else if (sip->sid_mode & SE_SIDBIT_SSY_PLANE)
-      retc = sidereal_houses_ssypl(tjde, iflag, armc, eps_mean + nutlo[1], nutlo, geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
+      retc = sidereal_houses_ssypl(swed, tjde, iflag, armc, eps_mean + nutlo[1], nutlo, geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
     else
-      retc = sidereal_houses_trad(tjde, iflag, armc, eps_mean + nutlo[1], nutlo[0], geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
+      retc = sidereal_houses_trad(swed, tjde, iflag, armc, eps_mean + nutlo[1], nutlo[0], geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
   } else {
-    retc = swe_houses_armc_ex2(armc, geolat, eps_mean + nutlo[1], hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
+    retc = swe_ctx_houses_armc_ex2(swed, armc, geolat, eps_mean + nutlo[1], hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
     if (toupper(hsys) ==  'I') 	
       ascmc[9] = xp[1];	// declination in ascmc[9];
   }
@@ -395,6 +418,21 @@ int CALL_CONV swe_houses_ex2(double tjd_ut,
   return retc;
 }
 
+int CALL_CONV swe_houses_ex2(double tjd_ut,
+                                int32 iflag, 
+				double geolat,
+				double geolon,
+				int hsys,
+				double *cusp,
+				double *ascmc,
+			        double *cusp_speed,
+				double *ascmc_speed,
+				char *serr)
+{
+  return swe_ctx_houses_ex2(&swed, tjd_ut, iflag, geolat, geolon, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
+}
+
+
 /*
  * houses to sidereal
  * ------------------
@@ -421,7 +459,7 @@ int CALL_CONV swe_houses_ex2(double tjd_ut,
  * 6. subtract this distance from all house cusps.
  * 7. subtract ayanamsa_t0 from all house cusps.
  */
-static int sidereal_houses_ecl_t0(double tjde, 
+static int sidereal_houses_ecl_t0(struct swe_data *swed, double tjde, 
 			   int32 iflag,
                            double armc, 
                            double eps, 
@@ -437,7 +475,7 @@ static int sidereal_houses_ecl_t0(double tjde,
   int i, retc = OK;
   double epsx, dvpx, dvpxe;
   double armcx;
-  struct sid_data *sip = &swed.sidd;
+  struct sid_data *sip = &swed->sidd;
   int ito;
   if (toupper(hsys) == 'G')
     ito = 36;
@@ -446,11 +484,11 @@ static int sidereal_houses_ecl_t0(double tjde,
   /* steps 1, 2 and 5: auxiliary obliquity, distance dvpx of the auxiliary
    * vernal point from the vernal point at t, distance dvpxe of the auxiliary
    * vernal point from the vernal point of t0 */
-  ecl_t0_frame(tjde, eps, nutlo, &dvpx, &epsx, &dvpxe);
+  ecl_t0_frame(swed, tjde, eps, nutlo, &dvpx, &epsx, &dvpxe);
   /* auxiliary armc */
   armcx = swe_degnorm(armc - dvpx);        /* 3 */
   /* compute axes and houses: */
-  retc = swe_houses_armc_ex2(armcx, lat, epsx, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);  /* 4 */
+  retc = swe_ctx_houses_armc_ex2(swed, armcx, lat, epsx, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);  /* 4 */
   /* On failure only the twelve Porphyry cusps exist, and swe_houses_armc_ex2()
    * has cleared 13 to 36. The loops below would otherwise subtract the ayanamsa
    * from those cleared elements and hand the caller values that look like
@@ -470,7 +508,7 @@ static int sidereal_houses_ecl_t0(double tjde,
     }
   }
   if (cusp_speed != NULL || ascmc_speed != NULL)
-    sidereal_frame_speeds(0, tjde, iflag, hsys, ito, cusp_speed, ascmc_speed);
+    sidereal_frame_speeds(swed, 0, tjde, iflag, hsys, ito, cusp_speed, ascmc_speed);
   return retc;
 }
 
@@ -480,14 +518,14 @@ static int sidereal_houses_ecl_t0(double tjde,
  * dvpxe of the auxiliary vernal point from the vernal point of t0, on the
  * ecliptic of t0. eps is the true obliquity and nutlo the nutation of tjde,
  * in degrees. */
-static void ecl_t0_frame(double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe)
+static void ecl_t0_frame(struct swe_data *swed, double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe)
 {
   int j;
   double x[6], xvpx[6], x2[6], epst0, xnorm[6];
   double rxy, rxyz, c2, sgn, fac;
-  struct sid_data *sip = &swed.sidd;
+  struct sid_data *sip = &swed->sidd;
   /* epsilon at t0 */
-  epst0 = swi_epsiln(sip->t0, 0);
+  epst0 = swi_epsiln(swed, sip->t0, 0);
   /* cartesian coordinates of an imaginary moving body on the
    * the mean ecliptic of t0; we take the vernal point: */
   x[0] = x[4] = 1; 
@@ -496,10 +534,10 @@ static void ecl_t0_frame(double tjde, double eps, double *nutlo, double *dvpx, d
   swi_coortrf(x, x, -epst0);
   swi_coortrf(x+3, x+3, -epst0);
   /* to tjd_et */
-  swi_precess(x, sip->t0, 0, J_TO_J2000);
-  swi_precess(x, tjde, 0, J2000_TO_J);
-  swi_precess(x+3, sip->t0, 0, J_TO_J2000);
-  swi_precess(x+3, tjde, 0, J2000_TO_J);
+  swi_precess(swed, x, sip->t0, 0, J_TO_J2000);
+  swi_precess(swed, x, tjde, 0, J2000_TO_J);
+  swi_precess(swed, x+3, sip->t0, 0, J_TO_J2000);
+  swi_precess(swed, x+3, tjde, 0, J2000_TO_J);
   /* to true equator of tjd_et */
   swi_coortrf(x, x, (eps - nutlo[1]) * DEGTORAD);
   swi_coortrf(x+3, x+3, (eps - nutlo[1]) * DEGTORAD);
@@ -554,7 +592,7 @@ static void ecl_t0_frame(double tjde, double eps, double *nutlo, double *dvpx, d
  * 8. subtract ayanamsa_t0 from all house cusps.
  * 9. subtract ayanamsa_2000 from all house cusps.
  */
-static int sidereal_houses_ssypl(double tjde, 
+static int sidereal_houses_ssypl(struct swe_data *swed, double tjde, 
 			   int32 iflag,
                            double armc, 
                            double eps, 
@@ -571,21 +609,21 @@ static int sidereal_houses_ssypl(double tjde,
   double x0[6];
   double epsx, eps2000, dvpx, dvpxe, x00;
   double armcx;
-  struct sid_data *sip = &swed.sidd;
+  struct sid_data *sip = &swed->sidd;
   int ito;
   if (toupper(hsys) == 'G')
     ito = 36;
   else
     ito = 12;
-  eps2000 = swi_epsiln(J2000, 0);
+  eps2000 = swi_epsiln(swed, J2000, 0);
   /* steps 1, 2 and 5: auxiliary obliquity, distance dvpx of the auxiliary
    * vernal point from the mean vernal point at t, distance dvpxe of the
    * auxiliary vernal point from the sidereal zero point of 2000 */
-  ssypl_frame(tjde, eps, nutlo, &dvpx, &epsx, &dvpxe);
+  ssypl_frame(swed, tjde, eps, nutlo, &dvpx, &epsx, &dvpxe);
   /* auxiliary armc */
   armcx = swe_degnorm(armc - dvpx);        /* 3 */
   /* compute axes and houses: */
-  retc = swe_houses_armc_ex2(armcx, lat, epsx, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);  /* 4 */
+  retc = swe_ctx_houses_armc_ex2(swed, armcx, lat, epsx, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);  /* 4 */
   /* On failure only the twelve Porphyry cusps exist, and swe_houses_armc_ex2()
    * has cleared 13 to 36. The loops below would otherwise subtract the ayanamsa
    * from those cleared elements and hand the caller values that look like
@@ -598,7 +636,7 @@ static int sidereal_houses_ssypl(double tjde,
   x0[1] = x0[2] = 0; 
   /* zero point of t0 in J2000 system */
   if (sip->t0 != J2000)
-    swi_precess(x0, sip->t0, 0, J_TO_J2000);
+    swi_precess(swed, x0, sip->t0, 0, J_TO_J2000);
   /* zero point to ecliptic 2000 */
   swi_coortrf(x0, x0, eps2000);
   /* to solar system plane */
@@ -622,7 +660,7 @@ static int sidereal_houses_ssypl(double tjde,
     }
   }
   if (cusp_speed != NULL || ascmc_speed != NULL)
-    sidereal_frame_speeds(1, tjde, iflag, hsys, ito, cusp_speed, ascmc_speed);
+    sidereal_frame_speeds(swed, 1, tjde, iflag, hsys, ito, cusp_speed, ascmc_speed);
   return retc;
 }
 
@@ -632,12 +670,12 @@ static int sidereal_houses_ssypl(double tjde,
  * distance dvpxe of the auxiliary vernal point from the sidereal zero point
  * of 2000, on the solar system plane. eps is the true obliquity and nutlo
  * the nutation of tjde, in degrees. */
-static void ssypl_frame(double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe)
+static void ssypl_frame(struct swe_data *swed, double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe)
 {
   int j;
   double x[6], xvpx[6], x2[6], xnorm[6];
   double rxy, rxyz, c2, eps2000, sgn, fac;
-  eps2000 = swi_epsiln(J2000, 0);
+  eps2000 = swi_epsiln(swed, J2000, 0);
   /* cartesian coordinates of the zero point on the
    * the solar system rotation plane */
   x[0] = x[4] = 1; 
@@ -652,8 +690,8 @@ static void ssypl_frame(double tjde, double eps, double *nutlo, double *dvpx, do
   swi_coortrf(x, x, -eps2000);
   swi_coortrf(x+3, x+3, -eps2000);
   /* to mean equator of t */
-  swi_precess(x, tjde, 0, J2000_TO_J);
-  swi_precess(x+3, tjde, 0, J2000_TO_J);
+  swi_precess(swed, x, tjde, 0, J2000_TO_J);
+  swi_precess(swed, x+3, tjde, 0, J2000_TO_J);
   /* to true equator of t */
   swi_coortrf(x, x, (eps - nutlo[1]) * DEGTORAD);
   swi_coortrf(x+3, x+3, (eps - nutlo[1]) * DEGTORAD);
@@ -708,12 +746,12 @@ static void ssypl_frame(double tjde, double eps, double *nutlo, double *dvpx, do
  * armc (ascmc[2]) is armcx in these modes and gets ARMCS - d(dvpx)/dt;
  * 0 Aries cusps ('N') stand still. Before 2026-11-13 these modes returned the
  * speeds without the frame terms, about 4e-5 degrees per day too large. */
-static void sidereal_frame_speeds(int ssypl, double tjde, int32 iflag, int hsys, int ito, double *cusp_speed, double *ascmc_speed)
+static void sidereal_frame_speeds(struct swe_data *swed, int ssypl, double tjde, int32 iflag, int hsys, int ito, double *cusp_speed, double *ascmc_speed)
 {
   int i, k;
   double t, t1 = tjde - 0.1, t2 = tjde + 0.1;
   double epsm, nut[2], dvpx[2], epsx, dvpxe[2], ddvpx, ddvpxe, fac;
-  struct sid_data *sip = &swed.sidd;
+  struct sid_data *sip = &swed->sidd;
   if (!ssypl) {
     if (tjde >= sip->t0 && t1 < sip->t0) {
       t1 = tjde;
@@ -725,16 +763,16 @@ static void sidereal_frame_speeds(int ssypl, double tjde, int32 iflag, int hsys,
   }
   for (k = 0; k < 2; k++) {
     t = (k == 0) ? t1 : t2;
-    epsm = swi_epsiln(t, 0) * RADTODEG;
-    swi_nutation(t, 0, nut);
+    epsm = swi_epsiln(swed, t, 0) * RADTODEG;
+    swi_nutation(swed, t, 0, nut);
     for (i = 0; i < 2; i++)
       nut[i] *= RADTODEG;
     if (iflag & SEFLG_NONUT)
       nut[0] = nut[1] = 0;
     if (ssypl)
-      ssypl_frame(t, epsm + nut[1], nut, &dvpx[k], &epsx, &dvpxe[k]);
+      ssypl_frame(swed, t, epsm + nut[1], nut, &dvpx[k], &epsx, &dvpxe[k]);
     else
-      ecl_t0_frame(t, epsm + nut[1], nut, &dvpx[k], &epsx, &dvpxe[k]);
+      ecl_t0_frame(swed, t, epsm + nut[1], nut, &dvpx[k], &epsx, &dvpxe[k]);
   }
   ddvpx = swe_difdeg2n(dvpx[1], dvpx[0]) / (t2 - t1);	/* degrees per day */
   ddvpxe = swe_difdeg2n(dvpxe[1], dvpxe[0]) / (t2 - t1);
@@ -748,7 +786,7 @@ static void sidereal_frame_speeds(int ssypl, double tjde, int32 iflag, int hsys,
 }
 
 /* common simplified procedure */
-static int sidereal_houses_trad(double tjde,
+static int sidereal_houses_trad(struct swe_data *swed, double tjde,
 			   int32 iflag,
                            double armc, 
                            double eps, 
@@ -768,7 +806,7 @@ static int sidereal_houses_trad(double tjde,
   int ihs2 = ihs;
 // ay = swe_get_ayanamsa(tjde);
 //fprintf(stderr, "ay=%f\n", ay);
-  retc = swe_get_ayanamsa_ex(tjde, iflag, &ay, NULL);
+  retc = swe_ctx_get_ayanamsa_ex(swed, tjde, iflag, &ay, NULL);
   /* and its rate, for the speeds. Two extra evaluations of a function
    * that is smooth over a day; no house computation is involved. */
   if (cusp_speed != NULL || ascmc_speed != NULL) {
@@ -785,8 +823,8 @@ static int sidereal_houses_trad(double tjde,
     if (ascmc_speed != NULL)
       for (i = 0; i < SE_NASCMC; i++)
 	ascmc_speed[i] = 0;
-    if (swe_get_ayanamsa_ex(tjde - 0.1, iflag, &ay1, NULL) >= 0
-     && swe_get_ayanamsa_ex(tjde + 0.1, iflag, &ay2, NULL) >= 0)
+    if (swe_ctx_get_ayanamsa_ex(swed, tjde - 0.1, iflag, &ay1, NULL) >= 0
+     && swe_ctx_get_ayanamsa_ex(swed, tjde + 0.1, iflag, &ay2, NULL) >= 0)
       dayan = swe_difdeg2n(ay2, ay1) / 0.2;	/* degrees per day */
   }
 //fprintf(stderr, "ay=%f\n", ay);
@@ -799,7 +837,7 @@ static int sidereal_houses_trad(double tjde,
     ihs2 = 'E';
 //fprintf(stderr, "armc=%f\n", armc);
 //if (hsys == 'P') fprintf(stderr, "ay=%f, t=%f %c", ay, tjde, (char) hsys);
-  retc = swe_houses_armc_ex2(armc, lat, eps, ihs2, cusp, ascmc, cusp_speed, ascmc_speed, serr);
+  retc = swe_ctx_houses_armc_ex2(swed, armc, lat, eps, ihs2, cusp, ascmc, cusp_speed, ascmc_speed, serr);
   /* On failure only the twelve Porphyry cusps exist, and swe_houses_armc_ex2()
    * has cleared 13 to 36. The loops below would otherwise subtract the ayanamsa
    * from those cleared elements and hand the caller values that look like
@@ -870,6 +908,17 @@ static int sidereal_houses_trad(double tjde,
 }
 
 // For explanation see function swe_houses_armc_ex2() below.
+int CALL_CONV swe_ctx_houses_armc(struct swe_data *swed, 
+				double armc,
+				double geolat,
+				double eps,
+				int hsys,
+				double *cusp,
+				double *ascmc)
+{
+  return swe_ctx_houses_armc_ex2(swed, armc, geolat, eps, hsys, cusp, ascmc, NULL, NULL, NULL);
+}
+
 int CALL_CONV swe_houses_armc(
 				double armc,
 				double geolat,
@@ -878,8 +927,9 @@ int CALL_CONV swe_houses_armc(
 				double *cusp,
 				double *ascmc)
 {
-  return swe_houses_armc_ex2(armc, geolat, eps, hsys, cusp, ascmc, NULL, NULL, NULL);
+  return swe_ctx_houses_armc(&swed, armc, geolat, eps, hsys, cusp, ascmc);
 }
+
 
 /* 
  * Function returns OK or ERR.
@@ -902,7 +952,7 @@ int CALL_CONV swe_houses_armc(
  * ascmc_speed[0...10] speeds (daily motions) of the additional points.
  * serr           error message or warning
  */
-int CALL_CONV swe_houses_armc_ex2(
+int CALL_CONV swe_ctx_houses_armc_ex2(struct swe_data *swed, 
 				double armc,
 				double geolat,
 				double eps,
@@ -916,7 +966,6 @@ int CALL_CONV swe_houses_armc_ex2(
   struct houses h, hm1, hp1;
   int i, retc = 0, rm1, rp1;
   int ito;
-  static TLS double saved_sundec = 99;	/* per thread, like the other static data */
   if (toupper(hsys) == 'G')
     ito = 36;
   else
@@ -929,12 +978,13 @@ int CALL_CONV swe_houses_armc_ex2(
   if (cusp_speed != NULL)
     h.do_hspeed = TRUE;
   if (toupper(hsys) ==  'I') {	// declination for sunshine houses
+    swi_init_swed_if_start(swed);	// swed.saved_sundec must survive the first initialisation
     if (ascmc[9] == 99) {
       h.sundec = 0;
-      if (saved_sundec != 99) h.sundec = saved_sundec;
+      if (swed->saved_sundec != 99) h.sundec = swed->saved_sundec;
     } else {
       h.sundec = ascmc[9];
-      saved_sundec = h.sundec;
+      swed->saved_sundec = h.sundec;
     }
     if (h.sundec < -24 || h.sundec > 24) {
       if (serr != NULL)
@@ -1065,6 +1115,21 @@ int CALL_CONV swe_houses_armc_ex2(
   }
   return retc;
 }
+
+int CALL_CONV swe_houses_armc_ex2(
+				double armc,
+				double geolat,
+				double eps,
+				int hsys,
+				double *cusp,
+				double *ascmc,
+				double *cusp_speed,
+				double *ascmc_speed,
+				char *serr)
+{
+  return swe_ctx_houses_armc_ex2(&swed, armc, geolat, eps, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
+}
+
 
 /* for APC houses */
 /* n  number of house
@@ -3134,7 +3199,7 @@ static double fix_asc_polar(double asc, double armc, double eps, double geolat)
  *   equal, Porphyry, Alcabitius, Koch, Krusinski (all others should work).
  * The Swiss Ephemeris currently does not handle these cases.
  */
-double CALL_CONV swe_house_pos(
+double CALL_CONV swe_ctx_house_pos(struct swe_data *swed, 
 	double armc, double geolat, double eps, int hsys, double *xpin, char *serr)
 {
   double xp[6], xeq[6], ra, de, mdd, mdn, sad, san;
@@ -3156,7 +3221,7 @@ double CALL_CONV swe_house_pos(
 		  // which we do not know. If it sees ascmc[9] == 99, it uses
 		  // the one is saved from last call. can lead to bugs, but can 
 		  // also solve many problems.
-    if (swe_houses_armc_ex2(armc, geolat, eps, hsys, hcusp, ascmc, NULL, NULL, serr) == ERR) {
+    if (swe_ctx_houses_armc_ex2(swed, armc, geolat, eps, hsys, hcusp, ascmc, NULL, NULL, serr) == ERR) {
       if (serr != NULL)
 	sprintf(serr, "swe_house_pos(): failed for system %c", hsys);
     } else {
@@ -3755,7 +3820,7 @@ double CALL_CONV swe_house_pos(
     break;
   default:
     hpos = 0;
-    if (swe_houses_armc_ex2(armc, geolat, eps, hsys, hcusp, ascmc, NULL, NULL, serr) == ERR) {
+    if (swe_ctx_houses_armc_ex2(swed, armc, geolat, eps, hsys, hcusp, ascmc, NULL, NULL, serr) == ERR) {
       if (serr != NULL)
 	sprintf(serr, "swe_house_pos(): failed for system %c", hsys);
       break;
@@ -3795,6 +3860,13 @@ double CALL_CONV swe_house_pos(
   }
   return hpos;
 }
+
+double CALL_CONV swe_house_pos(
+	double armc, double geolat, double eps, int hsys, double *xpin, char *serr)
+{
+  return swe_ctx_house_pos(&swed, armc, geolat, eps, hsys, xpin, serr);
+}
+
 
 static int sunshine_init(double lat, double dec, double xh[])
 {
