@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 9-dec-2026 17:06
+Revision 13-dec-2026 10:33
 
 Developed by Dieter Koch and Alois Treindl
 :::
@@ -4598,7 +4598,8 @@ printf("%f\n", xp[0]);
 }
 ```
 
-The parameters set by [swe_set_topo()]{.fn} survive **[swe_close()]{.fn}.**
+[swe_close()]{.fn} deletes the geographic position: after it, call
+[swe_set_topo()]{.fn} again before topocentric calculations.
 
 **Functions that change the geographic position.** The following functions
 call [swe_set_topo()]{.fn} themselves with the place given to them and do
@@ -4937,8 +4938,9 @@ the flag:
 #define SE_SIDBIT_SSY_PLANE 512
 ```
 
-**NOTE**: the parameters set by [swe_set_sid_mode()]{.fn} survive calls of
-the function [swe_close()]{.fn}.
+**NOTE**: [swe_close()]{.fn} deletes the sidereal mode: after it, call
+[swe_set_sid_mode()]{.fn} again, else sidereal positions use the default
+Fagan/Bradley.
 
 ## 12.2 swe_get_ayanamsa_ex_ut(), swe_get_ayanamsa_ex(), swe_get_ayanamsa_ut() and swe_get_ayanamsa()
 
