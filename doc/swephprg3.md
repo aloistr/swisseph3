@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 13-dec-2026 12:30
+Revision 13-dec-2026 14:05
 
 Release 3.01.00
 
@@ -3064,8 +3064,9 @@ int32 swe_lun_occult_when_loc(
 Occultations of some stars may be very rare or do not occur at all.
 Usually the function searches an event until it finds one or reaches the
 end of the ephemeris. In order to avoid endless loops, the function can
-be called using the flag `ifl` \|= `SE_ECL_ONE_TRY`. If called with this
-flag, the function searches the next date when the Moon is in
+be called with the flag `SE_ECL_ONE_TRY` added to the parameter
+`backward`: `backward` \|= `SE_ECL_ONE_TRY` (not to `ifl`, where this bit
+means `SEFLG_TOPOCTR`). If called with this flag, the function searches the next date when the Moon is in
 conjunction with the object and finds out whether it is an occultation.
 The function does not check any other conjunctions in the future or
 past.
@@ -3153,7 +3154,7 @@ int32 swe_lun_occult_when_glob(
   char *serr); /* return error string */
 ```
 
-An explanation of the `ifl` \|= `SE_ECL_ONE_TRY` is given above in paragraph
+An explanation of `backward` \|= `SE_ECL_ONE_TRY` is given above in paragraph
 about the function [swe_lun_occult_when_loc()]{.fn}.
 
 The function returns:
@@ -7111,7 +7112,8 @@ declarations and those of the context functions added.
 
 **(h)** Documentation: [swe_close()]{.fn} deletes the geographic position
 and the sidereal mode (11, 12.1); the returned star name needs 81
-characters with [swe_fixstar2()]{.fn} (6.2); the Perl
+characters with [swe_fixstar2()]{.fn} (6.2); `SE_ECL_ONE_TRY` belongs to the
+parameter `backward` of the occultation functions, not to `ifl` (8.6); the Perl
 module is on GitHub (chapter 21); the empty chapter on Delphi was
 removed, so the chapters after it have numbers one lower than in 3.00.01.
 
