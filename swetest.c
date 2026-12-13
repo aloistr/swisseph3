@@ -3066,7 +3066,7 @@ static int32 call_lunar_eclipse(double t_ut, int32 whicheph, int32 special_mode,
   int rval, ihou, imin, isec, isgn;
   double dfrc, attr[30], dt, xx[6], geopos_max[3];
   char s1[AS_MAXCH], s2[AS_MAXCH], sout_short[2 * LEN_SOUT], sfmt[AS_MAXCH], *styp = "none", *sgj;
-  char slon[8], slat[8], saros[40];
+  char slon[20], slat[20], saros[40];
   geopos_max[0] = 0; geopos_max[1] = 0;
   /* no selective eclipse type set, set all */
   if (with_chart_link) do_printf("<pre>");
@@ -3317,7 +3317,7 @@ static int32 call_solar_eclipse(double t_ut, int32 whicheph, int32 special_mode,
 {
   int i, ii, retc = OK, eclflag, ecl_type = 0;
   double dt, tret[30], attr[30], geopos_max[10];
-  char slon[8], slat[8], saros[20];
+  char slon[20], slat[20], saros[20];
   char s1[AS_MAXCH], s2[AS_MAXCH], sout_short[AS_MAXCH + LEN_SOUT], *styp = "none", *sgj;
   AS_BOOL has_found = FALSE;
   /* no selective eclipse type set, set all */
