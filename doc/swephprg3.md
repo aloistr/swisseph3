@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 13-dec-2026 10:33
+Revision 13-dec-2026 11:04
 
 Developed by Dieter Koch and Alois Treindl
 :::
@@ -2270,7 +2270,10 @@ old file longer. The data in the file are outdated, and the algorithms
 are also not as accurate as those used with the file [sefstars.txt]{.file}.
 
 The parameter []{#Hlk477835149 .anchor}star must provide for at least
-41 characters for the returned star name. If a star is found, its name
+81 characters with [swe_fixstar2()]{.fn}, [swe_fixstar2_ut()]{.fn} and
+[swe_fixstar2_mag()]{.fn}, 41 characters with [swe_fixstar()]{.fn},
+[swe_fixstar_ut()]{.fn} and [swe_fixstar_mag()]{.fn} for the returned star
+name. If a star is found, its name
 is returned in this field in the following format:\
 `traditional_name`, `nomenclature_name` e.g. \"Aldebaran,alTau\".
 
@@ -5650,28 +5653,28 @@ int32 swe_nod_aps(
 ```
 // positions of fixed stars from UT, faster function if many stars are calculated
 int32 swe_fixstar2_ut(
-  char *star, /* star name, returned star name 40 bytes */
+  char *star, /* star name, returned star name 81 bytes */
   double tjd_ut, /* Julian day number, Universal Time */
   int32 iflag, /* flag bits */
   double *xx, /* target address for 6 position values: longitude, latitude, distance, *long. speed, lat. speed, dist. speed */
   char *serr); /* 256 bytes for error string */
 // positions of fixed stars from TT, faster function if many stars are calculated
 int32 swe_fixstar2(
-  char *star, /* star name, returned star name 40 bytes */
+  char *star, /* star name, returned star name 81 bytes */
   double tjd_et, /* Julian day number, Ephemeris Time */
   int32 iflag, /* flag bits */
   double *xx, /* target address for 6 position values: longitude, latitude, distance, *long. speed, lat. speed, dist. speed */
   char *serr); /* 256 bytes for error string */
 // positions of fixed stars from UT, faster function if single stars are calculated
 int32 swe_fixstar_ut(
-  char *star, /* star name, returned star name 40 bytes */
+  char *star, /* star name, returned star name 41 bytes */
   double tjd_ut, /* Julian day number, Universal Time */
   int32 iflag, /* flag bits */
   double *xx, /* target address for 6 position values: longitude, latitude, distance, *long. speed, lat. speed, dist. speed */
   char *serr); /* 256 bytes for error string */
 // positions of fixed stars from TT, faster function if single stars are calculated
 int32 swe_fixstar(
-  char *star, /* star name, returned star name 40 bytes */
+  char *star, /* star name, returned star name 41 bytes */
   double tjd_et, /* Julian day number, Ephemeris Time */
   int32 iflag, /* flag bits */
   double *xx, /* target address for 6 position values: longitude, latitude, distance, *long. speed, lat. speed, dist. speed */
