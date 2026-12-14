@@ -2473,28 +2473,132 @@ static const double tcon[] =
   2451568, 2451753,  /* Neptune */
 };
 
+/* longitude of the body minus longitude of the Sun minus daspect, in the
+ * range -180 < ds <= 180 (for find_conjunct_sun()) */
+static int32 conj_lon_diff(struct swe_data *swed, double t, int32 ipl, int32 epheflag, double daspect, double *ds, char *serr)
+{
+  double x[6], xs[6];
+  if (swe_ctx_calc(swed, t, ipl, epheflag, x, serr) == ERR)
+    return ERR;
+  if (swe_ctx_calc(swed, t, SE_SUN, epheflag, xs, serr) == ERR)
+    return ERR;
+  *ds = swe_degnorm(x[0] - xs[0] - daspect);
+  if (*ds > 180)
+    *ds -= 360;
+  return OK;
+}
+
+/* TRUE, if the longitude difference crosses 0 between ds1 (earlier) and ds2
+ * (later) in the direction dir (1 = increasing, -1 = decreasing); the jump
+ * at +-180 is not a crossing */
+static AS_BOOL conj_is_crossing(double ds1, double ds2, int dir)
+{
+  if (dir < 0)
+    return (ds1 > 0 && ds2 <= 0 && ds1 - ds2 < 180);
+  return (ds1 < 0 && ds2 >= 0 && ds2 - ds1 < 180);
+}
+
+/* the crossing between t1 and t2 (ds1, ds2 as in conj_is_crossing()), by
+ * bisection to 1e-5 day; always converges */
+static int32 conj_bisect(struct swe_data *swed, double t1, double t2, double ds1, int32 ipl, int32 epheflag, double daspect, double *tconj, char *serr)
+{
+  double tm, dsm;
+  while (t2 - t1 > 1e-5) {
+    tm = (t1 + t2) / 2;
+    if (conj_lon_diff(swed, tm, ipl, epheflag, daspect, &dsm, serr) == ERR)
+      return ERR;
+    if ((dsm > 0) == (ds1 > 0)) {
+      t1 = tm;
+    } else {
+      t2 = tm;
+    }
+  }
+  *tconj = (t1 + t2) / 2;
+  return OK;
+}
+
+#define CONJ_NSTEP 20	// steps of the search per synodic period
+
+/* Conjunction of a body with the Sun (opposition for the planets from Mars
+ * on with TypeEvent 3 and 4), as the starting point of the search for a
+ * heliacal event:
+ * - Mercury and Venus: inferior conjunction for the event types 1 and 2
+ *   (morning first, evening last), superior conjunction for 3 and 4;
+ * - the conjunction searched is the one that follows tjd_start in the mean
+ *   motion (tcon[], synodic period), i.e. the true conjunction of this kind
+ *   nearest to that mean date.
+ * Since 3.01.01 the date is found by a search for the change of sign of the
+ * longitude difference in the direction that belongs to the kind of
+ * conjunction, in steps of 1/20 synodic period outwards from the mean date,
+ * and bisection. Until 3.01.00 a Newton iteration was used that stopped at
+ * any negative difference and had no limit of the step: near the stations
+ * of Mercury it ended up to weeks away from the conjunction or at another
+ * conjunction, and evening lasts of Mercury were too early or were missed
+ * (reported by a user on the mailing list, 14-dec-2026). */
 static int32 find_conjunct_sun(struct swe_data *swed, double tjd_start, int32 ipl, int32 helflag, int32 TypeEvent, double *tjd, char *serr)
 {
   int32 epheflag = helflag & (SEFLG_JPLEPH|SEFLG_SWIEPH);
-  int i;
-  double tjdcon, tjd0, ds, dsynperiod, x[6], xs[6], daspect = 0;
+  int i, k, dir, nfound = 0;
+  double tjdcon, tjd0, dsynperiod, dstep, daspect = 0;
+  double tf1, tf2, dsf1, dsf2, tb1, tb2, dsb1, dsb2, tc, tfound = 0;
   if (ipl >= SE_MARS && TypeEvent >= 3)
     daspect = 180;
-  i = (TypeEvent - 1) / 2 + ipl * 2;
-  tjd0 = tcon[i];
   dsynperiod = get_synodic_period(ipl);
-  tjdcon = tjd0 + ((floor) ((tjd_start - tjd0) / dsynperiod) + 1) * dsynperiod;
-  ds = 100;
-  while (ds > 0.5) {
-    if (swe_ctx_calc(swed, tjdcon, ipl, epheflag|SEFLG_SPEED, x, serr) == ERR)
-      return ERR;
-    if (swe_ctx_calc(swed, tjdcon, SE_SUN, epheflag|SEFLG_SPEED, xs, serr) == ERR)
-      return ERR;
-    ds = swe_degnorm(x[0] - xs[0] - daspect);
-    if (ds > 180) ds -= 360;
-    tjdcon -= ds / (x[3] - xs[3]);
+  // the mean date; bodies without an entry in tcon[] (asteroids): the first
+  // conjunction after tjd_start (until 3.01.00 tcon[] was read beyond its end)
+  if (ipl >= SE_MOON && ipl <= SE_NEPTUNE) {
+    i = (TypeEvent - 1) / 2 + ipl * 2;
+    tjd0 = tcon[i];
+    tjdcon = tjd0 + ((floor) ((tjd_start - tjd0) / dsynperiod) + 1) * dsynperiod;
+  } else {
+    tjdcon = tjd_start;
   }
-  *tjd = tjdcon;
+  // direction in which the longitude difference passes through 0: the Moon
+  // and the inner planets at superior conjunction overtake the Sun
+  dir = -1;
+  if (ipl == SE_MOON || ((ipl == SE_MERCURY || ipl == SE_VENUS) && TypeEvent >= 3))
+    dir = 1;
+  dstep = dsynperiod / CONJ_NSTEP;
+  tf1 = tb2 = tjdcon;
+  if (conj_lon_diff(swed, tjdcon, ipl, epheflag, daspect, &dsf1, serr) == ERR)
+    return ERR;
+  dsb2 = dsf1;
+  for (k = 0; k < CONJ_NSTEP && nfound == 0; k++) {
+    // forward
+    tf2 = tf1 + dstep;
+    if (conj_lon_diff(swed, tf2, ipl, epheflag, daspect, &dsf2, serr) == ERR)
+      return ERR;
+    if (conj_is_crossing(dsf1, dsf2, dir)) {
+      if (conj_bisect(swed, tf1, tf2, dsf1, ipl, epheflag, daspect, &tc, serr) == ERR)
+        return ERR;
+      tfound = tc;
+      nfound++;
+    }
+    tf1 = tf2;
+    dsf1 = dsf2;
+    // backward, not for bodies without mean date
+    if (tjdcon == tjd_start)
+      continue;
+    tb1 = tb2 - dstep;
+    if (conj_lon_diff(swed, tb1, ipl, epheflag, daspect, &dsb1, serr) == ERR)
+      return ERR;
+    if (conj_is_crossing(dsb1, dsb2, dir)) {
+      if (conj_bisect(swed, tb1, tb2, dsb1, ipl, epheflag, daspect, &tc, serr) == ERR)
+        return ERR;
+      // of two conjunctions at the same step the one nearer to the mean date
+      if (nfound == 0 || fabs(tc - tjdcon) < fabs(tfound - tjdcon))
+        tfound = tc;
+      nfound++;
+    }
+    tb2 = tb1;
+    dsb2 = dsb1;
+  }
+  if (nfound == 0) {
+    if (serr != NULL)
+      sprintf(serr, "conjunction with the sun not found within one synodic period of JD %.1f", tjdcon);
+    return ERR;
+  }
+  *tjd = tfound;
   return OK;
 }
 
@@ -3048,7 +3152,7 @@ swe_heliacal_err:
 static int32 moon_event_vis_lim(struct swe_data *swed, double tjdstart, double *dgeo, double *datm, double *dobs, int32 TypeEvent, int32 helflag, double *dret, char *serr_ret)
 {
   double tjd, trise;
-  char serr[AS_MAXCH];
+  char serr[AS_MAXCH] = "";  // initialised since 3.01.01 (was read uninitialised)
   char ObjectName[30];
   int32 ipl, retval, helflag2, direct;
   dret[0] = tjdstart; /* will be returned in error case */
@@ -3183,7 +3287,7 @@ static int32 heliacal_ut_body(struct swe_data *swed, double JDNDaysUTStart, doub
 {
   int32 retval, Planet;
   int32 epheflag = helflag & (SEFLG_JPLEPH|SEFLG_SWIEPH);
-  char ObjectName[AS_MAXCH], serr[AS_MAXCH], s[AS_MAXCH];
+  char ObjectName[AS_MAXCH], serr[AS_MAXCH] = "", s[AS_MAXCH];  // serr initialised since 3.01.01
   double tjd0 = JDNDaysUTStart, tjd, dsynperiod, tjdmax, tadd;
   double xnut[6], latmax;
   int32 MaxCountSynodicPeriod = MAX_COUNT_SYNPER;

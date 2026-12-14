@@ -1,8 +1,8 @@
-localtime: 13.12.2026 11:49:39
+localtime: 15.12.2026 00:02:35
 user: alois
 swisseph-version: 3.01.00
 shared-lib-fname: ./setest
-shared-lib-sha1: BA2D067DA2A77AE8ACA71EBAAAB268924278796A
+shared-lib-sha1: 9CC9C117E15E37C72F0590B67B4F2A743DD8E043
 # env-planet-file: /home/ephe/sepl_18.se3
 env-planet-file: sepl_18.se3 DE441 SHA1:88C63B238DBDC1E59F951BD7912EC644E4A13E78
 env-moon-file: none
@@ -502214,9 +502214,9 @@ TESTSUITE
       evtype: 1
       object: Venus
       rc: 0
-      xxtret[0]: 2415175.40021913032978773117
-      xxtret[1]: 2415175.43733717827126383781
-      xxtret[2]: 2415175.47156170755624771118
+      xxtret[0]: 2415175.40021910145878791809
+      xxtret[1]: 2415175.43733714940026402473
+      xxtret[2]: 2415175.47156167868524789810
       initialize: 1
     ITERATION
       section-id: 10  #9.3.10
@@ -502234,9 +502234,9 @@ TESTSUITE
       evtype: 1
       object: Venus
       rc: -1
-      xxtret[0]: 2415175.40021913032978773117
-      xxtret[1]: 2415175.43733717827126383781
-      xxtret[2]: 2415175.47156170755624771118
+      xxtret[0]: 2415175.40021910145878791809
+      xxtret[1]: 2415175.43733714940026402473
+      xxtret[2]: 2415175.47156167868524789810
       initialize: 1
     ITERATION
       section-id: 11  #9.3.11
@@ -502254,9 +502254,9 @@ TESTSUITE
       evtype: 1
       object: Venus
       rc: -1
-      xxtret[0]: 2415175.40021913032978773117
-      xxtret[1]: 2415175.43733717827126383781
-      xxtret[2]: 2415175.47156170755624771118
+      xxtret[0]: 2415175.40021910145878791809
+      xxtret[1]: 2415175.43733714940026402473
+      xxtret[2]: 2415175.47156167868524789810
       initialize: 1
   TESTCASE
     section-id: 4
