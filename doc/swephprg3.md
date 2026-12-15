@@ -3,9 +3,9 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 13-dec-2026 14:05
+Revision 15-dec-2026 05:56
 
-Release 3.01.00
+Release 3.01.01
 
 Developed by Dieter Koch and Alois Treindl
 :::
@@ -496,206 +496,209 @@ minutes, seconds of arc
 
 [28.2. Release History 82](#release-history)
 
-[28.3. Changes from version 3.00.01 to version 3.01.00
+[28.3. Changes from version 3.01.00 to version 3.01.01
+84](#changes-from-version-3.01.00-to-version-3.01.01)
+
+[28.4. Changes from version 3.00.01 to version 3.01.00
 84](#changes-from-version-3.00.01-to-version-3.01.00)
 
-[28.4. Changes from version 3.00.00 to version 3.00.01
+[28.5. Changes from version 3.00.00 to version 3.00.01
 84](#changes-from-version-3.00.00-to-version-3.00.01)
 
-[28.5. Changes from version 2.10.03 to version 3.00.00
+[28.6. Changes from version 2.10.03 to version 3.00.00
 84](#changes-from-version-2.10.03-to-version-3.00.00)
 
-[28.6. Changes from version 2.10.03 to version 2.10.04
+[28.7. Changes from version 2.10.03 to version 2.10.04
 85](#changes-from-version-2.10.03-to-version-2.10.04)
 
-[28.7. Changes from version 2.10.02 to 2.10.03
+[28.8. Changes from version 2.10.02 to 2.10.03
 86](#changes-from-version-2.10.02-to-2.10.03)
 
-[28.8. Changes from version 2.10.01 to 2.10.02
+[28.9. Changes from version 2.10.01 to 2.10.02
 86](#changes-from-version-2.10.01-to-2.10.02)
 
-[28.9. Changes from version 2.10 to 2.10.01
+[28.10. Changes from version 2.10 to 2.10.01
 86](#changes-from-version-2.10-to-2.10.01)
 
-[28.10. Changes from version 2.09.03 to 2.10
+[28.11. Changes from version 2.09.03 to 2.10
 86](#changes-from-version-2.09.03-to-2.10)
 
-[28.11. Changes from version 2.09.02 to 2.09.03
+[28.12. Changes from version 2.09.02 to 2.09.03
 86](#changes-from-version-2.09.02-to-2.09.03)
 
-[28.12. Changes from version 2.09.01 to 2.09.02
+[28.13. Changes from version 2.09.01 to 2.09.02
 86](#changes-from-version-2.09.01-to-2.09.02)
 
-[28.13. Changes from version 2.09 to 2.09.01
+[28.14. Changes from version 2.09 to 2.09.01
 87](#changes-from-version-2.09-to-2.09.01)
 
-[28.14. Changes from version 2.08 to 2.09
+[28.15. Changes from version 2.08 to 2.09
 87](#changes-from-version-2.08-to-2.09)
 
-[28.15. Changes from version 2.07.01 to 2.08
+[28.16. Changes from version 2.07.01 to 2.08
 89](#changes-from-version-2.07.01-to-2.08)
 
-[28.16. Changes from version 2.07 to 2.07.01
+[28.17. Changes from version 2.07 to 2.07.01
 90](#changes-from-version-2.07-to-2.07.01)
 
-[28.17. Changes from version 2.06 to 2.07
+[28.18. Changes from version 2.06 to 2.07
 90](#changes-from-version-2.06-to-2.07)
 
-[28.18. Changes from version 2.05.01 to 2.06
+[28.19. Changes from version 2.05.01 to 2.06
 91](#changes-from-version-2.05.01-to-2.06)
 
-[28.19. Changes from version 2.05 to 2.05.01
+[28.20. Changes from version 2.05 to 2.05.01
 93](#changes-from-version-2.05-to-2.05.01)
 
-[28.20. Changes from version 2.04 to 2.05
+[28.21. Changes from version 2.04 to 2.05
 93](#changes-from-version-2.04-to-2.05)
 
-[28.21. Changes from version 2.03 to 2.04
+[28.22. Changes from version 2.03 to 2.04
 95](#changes-from-version-2.03-to-2.04)
 
-[28.22. Changes from version 2.02.01 to 2.03
+[28.23. Changes from version 2.02.01 to 2.03
 95](#changes-from-version-2.02.01-to-2.03)
 
-[28.23. Changes from version 2.02 to 2.02.01
+[28.24. Changes from version 2.02 to 2.02.01
 96](#changes-from-version-2.02-to-2.02.01)
 
-[28.24. Changes from version 2.01 to 2.02
+[28.25. Changes from version 2.01 to 2.02
 96](#changes-from-version-2.01-to-2.02)
 
-[28.25. Changes from version 2.00 to 2.01
+[28.26. Changes from version 2.00 to 2.01
 97](#changes-from-version-2.00-to-2.01)
 
-[28.26. Changes from version 1.80 to 2.00
+[28.27. Changes from version 1.80 to 2.00
 99](#changes-from-version-1.80-to-2.00)
 
-[28.27. Changes from version 1.79 to 1.80
+[28.28. Changes from version 1.79 to 1.80
 99](#changes-from-version-1.79-to-1.80)
 
-[28.28. Changes from version 1.78 to 1.79
+[28.29. Changes from version 1.78 to 1.79
 100](#changes-from-version-1.78-to-1.79)
 
-[28.29. Changes from version 1.77 to 1.78
+[28.30. Changes from version 1.77 to 1.78
 100](#changes-from-version-1.77-to-1.78)
 
-[28.30. Changes from version 1.76 to 1.77
+[28.31. Changes from version 1.76 to 1.77
 101](#changes-from-version-1.76-to-1.77)
 
-[28.31. Changes from version 1.75 to 1.76
+[28.32. Changes from version 1.75 to 1.76
 103](#changes-from-version-1.75-to-1.76)
 
-[28.32. Changes from version 1.74 to version 1.75
+[28.33. Changes from version 1.74 to version 1.75
 103](#changes-from-version-1.74-to-version-1.75)
 
-[28.33. Changes from version 1.73 to version 1.74
+[28.34. Changes from version 1.73 to version 1.74
 103](#changes-from-version-1.73-to-version-1.74)
 
-[28.34. Changes from version 1.72 to version 1.73
+[28.35. Changes from version 1.72 to version 1.73
 103](#changes-from-version-1.72-to-version-1.73)
 
-[28.35. Changes from version 1.71 to version 1.72
+[28.36. Changes from version 1.71 to version 1.72
 103](#changes-from-version-1.71-to-version-1.72)
 
-[28.36. Changes from version 1.70.03 to version 1.71
+[28.37. Changes from version 1.70.03 to version 1.71
 104](#changes-from-version-1.70.03-to-version-1.71)
 
-[28.37. Changes from version 1.70.02 to version 1.70.03
+[28.38. Changes from version 1.70.02 to version 1.70.03
 104](#changes-from-version-1.70.02-to-version-1.70.03)
 
-[28.38. Changes from version 1.70.01 to version 1.70.02
+[28.39. Changes from version 1.70.01 to version 1.70.02
 104](#changes-from-version-1.70.01-to-version-1.70.02)
 
-[28.39. Changes from version 1.70.00 to version 1.70.01
+[28.40. Changes from version 1.70.00 to version 1.70.01
 104](#changes-from-version-1.70.00-to-version-1.70.01)
 
-[28.40. Changes from version 1.67 to version 1.70
+[28.41. Changes from version 1.67 to version 1.70
 104](#changes-from-version-1.67-to-version-1.70)
 
-[28.41. Changes from version 1.66 to version 1.67
+[28.42. Changes from version 1.66 to version 1.67
 107](#changes-from-version-1.66-to-version-1.67)
 
-[28.42. Changes from version 1.65 to version 1.66
+[28.43. Changes from version 1.65 to version 1.66
 107](#changes-from-version-1.65-to-version-1.66)
 
-[28.43. Changes from version 1.64.01 to version 1.65.00
+[28.44. Changes from version 1.64.01 to version 1.65.00
 107](#changes-from-version-1.64.01-to-version-1.65.00)
 
-[28.44. Changes from version 1.64 to version 1.64.01
+[28.45. Changes from version 1.64 to version 1.64.01
 107](#changes-from-version-1.64-to-version-1.64.01)
 
-[28.45. Changes from version 1.63 to version 1.64
+[28.46. Changes from version 1.63 to version 1.64
 107](#changes-from-version-1.63-to-version-1.64)
 
-[28.46. Changes from version 1.62 to version 1.63
+[28.47. Changes from version 1.62 to version 1.63
 108](#changes-from-version-1.62-to-version-1.63)
 
-[28.47. Changes from version 1.61.03 to version 1.62
+[28.48. Changes from version 1.61.03 to version 1.62
 108](#changes-from-version-1.61.03-to-version-1.62)
 
-[28.48. Changes from version 1.61 to 1.61.01
+[28.49. Changes from version 1.61 to 1.61.01
 109](#changes-from-version-1.61-to-1.61.01)
 
-[28.49. Changes from version 1.60 to 1.61
+[28.50. Changes from version 1.60 to 1.61
 109](#changes-from-version-1.60-to-1.61)
 
-[28.50. Changes from version 1.51 to 1.60
+[28.51. Changes from version 1.51 to 1.60
 109](#changes-from-version-1.51-to-1.60)
 
-[28.51. Changes from version 1.50 to 1.51
+[28.52. Changes from version 1.50 to 1.51
 109](#changes-from-version-1.50-to-1.51)
 
-[28.52. Changes from version 1.40 to 1.50
+[28.53. Changes from version 1.40 to 1.50
 110](#changes-from-version-1.40-to-1.50)
 
-[28.53. Changes from version 1.31 to 1.40
+[28.54. Changes from version 1.31 to 1.40
 110](#changes-from-version-1.31-to-1.40)
 
-[28.54. Changes from version 1.30 to 1.31
+[28.55. Changes from version 1.30 to 1.31
 110](#changes-from-version-1.30-to-1.31)
 
-[28.55. Changes from version 1.27 to 1.30
+[28.56. Changes from version 1.27 to 1.30
 110](#changes-from-version-1.27-to-1.30)
 
-[28.56. Changes from version 1.26 to 1.27
+[28.57. Changes from version 1.26 to 1.27
 110](#changes-from-version-1.26-to-1.27)
 
-[28.57. Changes from version 1.25 to 1.26
+[28.58. Changes from version 1.25 to 1.26
 110](#changes-from-version-1.25-to-1.26)
 
-[28.58. Changes from version 1.22 to 1.23
+[28.59. Changes from version 1.22 to 1.23
 111](#changes-from-version-1.22-to-1.23)
 
-[28.59. Changes from version 1.21 to 1.22
+[28.60. Changes from version 1.21 to 1.22
 111](#changes-from-version-1.21-to-1.22)
 
-[28.60. Changes from version 1.20 to 1.21
+[28.61. Changes from version 1.20 to 1.21
 111](#changes-from-version-1.20-to-1.21)
 
-[28.61. Changes from version 1.11 to 1.20
+[28.62. Changes from version 1.11 to 1.20
 111](#changes-from-version-1.11-to-1.20)
 
-[28.62. Changes from version 1.10 to 1.11
+[28.63. Changes from version 1.10 to 1.11
 111](#changes-from-version-1.10-to-1.11)
 
-[28.63. Changes from version 1.04 to 1.10
+[28.64. Changes from version 1.04 to 1.10
 111](#changes-from-version-1.04-to-1.10)
 
-[28.64. Changes from Version 1.03 to 1.04
+[28.65. Changes from Version 1.03 to 1.04
 112](#changes-from-version-1.03-to-1.04)
 
-[28.65. Changes from Version 1.02 to 1.03
+[28.66. Changes from Version 1.02 to 1.03
 112](#changes-from-version-1.02-to-1.03)
 
-[28.66. Changes from Version 1.01 to 1.02
+[28.67. Changes from Version 1.01 to 1.02
 112](#changes-from-version-1.01-to-1.02)
 
-[28.67. Changes from Version 1.00 to 1.01
+[28.68. Changes from Version 1.00 to 1.01
 112](#changes-from-version-1.00-to-1.01)
 
-[28.67.1. Sidereal time 112](#sidereal-time-1)
+[28.68.1. Sidereal time 112](#sidereal-time-1)
 
-[28.67.2. Houses 112](#houses)
+[28.68.2. Houses 112](#houses)
 
-[28.67.3. Ecliptic obliquity and nutation
+[28.68.3. Ecliptic obliquity and nutation
 113](#ecliptic-obliquity-and-nutation)
 
 [29. What is not contained in SE? 113](#what-is-not-contained-in-se)
@@ -1033,6 +1036,11 @@ the environment variable, which forces all the different applications to
 use the same ephemeris directory. A developer should accept this
 override feature and allow the sophisticated users to take advantage of
 it.
+
+A new call of [swe_set_ephe_path()]{.fn} closes the ephemeris files, but
+the fixed star data already read stay in memory (see 6.2). To use the star file
+[sefstars.txt]{.file} of another directory, call [swe_close()]{.fn} first,
+then [swe_set_ephe_path()]{.fn} with the new directory.
 
 ## 2.3 swe_close()
 
@@ -2288,6 +2296,13 @@ not found, the old file fixstars.cat is searched and used instead, if
 present. However, **it is strongly recommended to** \***not**\* use the
 old file longer. The data in the file are outdated, and the algorithms
 are also not as accurate as those used with the file [sefstars.txt]{.file}.
+
+The fixed star functions keep star data in memory until [swe_close()]{.fn}:
+[swe_fixstar2()]{.fn} and [swe_fixstar2_mag()]{.fn} all stars of the file,
+[swe_fixstar()]{.fn} and [swe_fixstar_mag()]{.fn} the star of the last call. To change to another star file, call
+[swe_close()]{.fn} and then [swe_set_ephe_path()]{.fn} with the directory of
+the new file; after [swe_set_ephe_path()]{.fn} alone, these stars are
+still taken from the old file (see 2.2).
 
 The parameter []{#Hlk477835149 .anchor}star must provide for at least
 81 characters with [swe_fixstar2()]{.fn}, [swe_fixstar2_ut()]{.fn} and
@@ -6977,6 +6992,7 @@ SE 3 does not support the tracing functionality any longer.
 | 25-oct-2026 | Dieter | Release notes for versions 2.10.04 and 3.00 |
 | 9-dec-2026 | Alois | Release notes for version 3.00.01 |
 | 13-dec-2026 | Alois | Release notes for version 3.01.00; chapter 20 Contexts |
+| 15-dec-2026 | Alois | Release notes for version 3.01.01; 2.2 and 6.2: a new star file needs [swe_close()]{.fn} |
 
 ## 28.2 Release History
 
@@ -7054,8 +7070,60 @@ SE 3 does not support the tracing functionality any longer.
 | 3.00 | 4-dec-2026 | SE 3.00, Swiss Ephemeris now fully based on DE441 |
 | 3.00.01 | 9-dec-2026 | bug fixes, thread-local storage in the Windows DLLs, faster calculation with speed |
 | 3.01.00 | 13-dec-2026 | contexts: several independent states of the library (chapter 20); bug fixes |
+| 3.01.01 | 15-dec-2026 | bug fixes: heliacal events, apparent Moon, fixed stars, built-in ephemeris |
 
-## 28.3 Changes from version 3.00.01 to version 3.01.00
+## 28.3 Changes from version 3.01.00 to version 3.01.01
+
+Bug fixes after reports on the mailing list. The programming interface
+and the ephemeris files are unchanged, and the library is binary
+compatible (libswe.so.1, the same DLL exports). Results change only in
+the cases described here.
+
+**(a)** Heliacal events, [swe_heliacal_ut()]{.fn} (8.17): the conjunction with
+the Sun, from which the search for an event starts, was found by an
+iteration that could end up to weeks away from the conjunction, near the
+stations of Mercury. Evening lasts of Mercury were then days to weeks too
+early or were missed, e.g. Sao Paulo (46.633 W, 23.55 S), start 1 Sep
+2015: 3 Sep instead of 20 Sep 2015; start 13 Sep 1962: 8 Jan 1963 instead
+of 26 Sep 1962. Now the conjunction is found by a search for the change
+of sign of the longitude difference and bisection. Of 158040 searches
+tested (Mercury, Venus, Mars, Jupiter, Saturn, Moon; 5 places; start
+dates 1900 to 2100), 894 change, all evening lasts of Mercury; all others
+are equal within 1 s. On the Moon path of the function, two error
+buffers were read before anything was written into them; they are now
+initialised.
+
+**(b)** Apparent Moon ([swe_calc()]{.fn} and all functions that use it): at
+each segment boundary of the Earth (EMB) in the ephemeris files the two
+segments differ by some 10 m. During the light-time (1.3 s) after a
+boundary, the Earth at the time of observation and the Earth at the time
+of emission were taken from different segments, and the apparent Moon had
+a step of up to 47 mas (mostly 5 to 20 mas; at all 30033 boundaries of
+the files). [swe_mooncross_ut()]{.fn} did not return for a longitude inside
+such a step. In these 1.3 s the Earth at the time of emission is now
+computed from the segment of the time of observation; the step is below
+0.005 mas, and all other results are unchanged (bit-identical).
+
+**(c)** Fixed stars, [swe_fixstar()]{.fn}, [swe_fixstar2()]{.fn} and their
+_ut and _mag variants (6.2): after [swe_close()]{.fn} and a new star file,
+the functions returned the data of the old file for the star of their
+last call; [swe_close()]{.fn} now clears these data. To change the star
+file, [swe_close()]{.fn} is required before [swe_set_ephe_path()]{.fn}
+(2.2, 6.2).
+
+**(d)** Heliacal functions ([swe_heliacal_ut()]{.fn},
+[swe_heliacal_pheno_ut()]{.fn}, [swe_vis_limit_mag()]{.fn}): the magnitude
+of the last fixed star was kept after [swe_close()]{.fn} and a new star
+file; [swe_close()]{.fn} now clears it. The name of a star whose magnitude
+was not found was also kept, and the next call returned OK with
+magnitude 0; the functions now return the error again.
+
+**(e)** Built-in ephemeris: a successful call in the first day of a file
+(taken from the previous, built-in file) left the message "SwissEph file
+'sepl_12.se3' not found" in `serr`; `serr` is now empty. The positions
+are unchanged.
+
+## 28.4 Changes from version 3.00.01 to version 3.01.00
 
 All data of the library are now in one structure (the state), which the
 library functions pass on explicitly; the library has no other static or
@@ -7117,7 +7185,7 @@ parameter `backward` of the occultation functions, not to `ifl` (8.6); the Perl
 module is on GitHub (chapter 21); the empty chapter on Delphi was
 removed, so the chapters after it have numbers one lower than in 3.00.01.
 
-## 28.4 Changes from version 3.00.00 to version 3.00.01
+## 28.5 Changes from version 3.00.00 to version 3.00.01
 
 Bug fixes and improvements after reports on the mailing list and by mail
 in December 2026:
@@ -7169,12 +7237,12 @@ value of another thread.
 which removes the warnings C4244 of Microsoft's compiler. The results are
 unchanged.
 
-**(j)** Documentation of 3.00.00: 28.5 (j) gives the changes of Delta T
-from 2020 on; the new items 28.5 (o) and (p) describe further changes
+**(j)** Documentation of 3.00.00: 28.6 (j) gives the changes of Delta T
+from 2020 on; the new items 28.6 (o) and (p) describe further changes
 that move results compared with 2.10.04 (UTC after 2030, speeds,
 topocentric positions, eclipses).
 
-## 28.5 Changes from version 2.10.03 to version 3.00.00
+## 28.6 Changes from version 2.10.03 to version 3.00.00
 
 Swiss Ephemeris 3 has the following new features and improvements:
 
@@ -7463,7 +7531,7 @@ yet by us):
     are on opposite sides of the ring plane: up to 0.046 mag; Saturn's
     heliacal events move by up to 5.6 s (reported).
 
-## 28.6 Changes from version 2.10.03 to version 2.10.04 
+## 28.7 Changes from version 2.10.03 to version 2.10.04 
 
 -   SE now provides ephemerides based on JPL ephemeris DE441 as a
 default.
@@ -7477,7 +7545,7 @@ the Moon at the boundaries of the semo\*.se files.
 -   We updated Delta T. For details on this, please study the notes above
 under "Changes from version 2.10.03 to version 3.00.00".
 
-## 28.7 Changes from version 2.10.02 to 2.10.03
+## 28.8 Changes from version 2.10.02 to 2.10.03
 
 A bug was fixed in function [swe_lun_eclipse_when()]{.fn} which had lead to
 missing lunar eclipses between the years 776 and 967 CE.
@@ -7485,7 +7553,7 @@ missing lunar eclipses between the years 776 and 967 CE.
 The calculation of Moon\`s magnitude for large phase angles (when Moon
 is close to Sun) has been improved.
 
-## 28.8 Changes from version 2.10.01 to 2.10.02
+## 28.9 Changes from version 2.10.01 to 2.10.02
 
 New functions were added, to find crossings of planets over fixed
 positions:
@@ -7498,7 +7566,7 @@ positions:
 
 -   [swe_helio_cross()]{.fn}
 
-## 28.9 Changes from version 2.10 to 2.10.01
+## 28.10 Changes from version 2.10 to 2.10.01
 
 1\. An old bug in the lunar ephemeris with (`iflag` & `SEFLG_SWIEPH`) was
 fixed. It resulted from the fact that a different ecliptic obliquity
@@ -7520,7 +7588,7 @@ error message \"Ephmeris file seas_18.se1 is damaged (2)\".
 5\. Bug in swe_rise_set() with fixed stars reported by Ricardo Ric was
 fixed.
 
-## 28.10 Changes from version 2.09.03 to 2.10
+## 28.11 Changes from version 2.09.03 to 2.10
 
 New features:
 
@@ -7530,7 +7598,7 @@ New features:
 -   function [swe_get_current_file_data()]{.fn} for time range of \*.se1
 ephemeris files.
 
-## 28.11 Changes from version 2.09.02 to 2.09.03
+## 28.12 Changes from version 2.09.02 to 2.09.03
 
 Three minor bug fixes:
 
@@ -7545,16 +7613,16 @@ Three minor bug fixes:
 -   Asteroids with `ipl` > 10000 (`SE_AST_OFFSET`): calculating with several
     different ayanamshas after each other did not work properly.
 
-## 28.12 Changes from version 2.09.01 to 2.09.02
+## 28.13 Changes from version 2.09.01 to 2.09.02
 
 New functions [swe_houses_ex2()]{.fn} and [swe_houses_armc_ex2()]{.fn} can calculate
 speeds ("daily motions") of house cusps and related points.
 
-## 28.13 Changes from version 2.09 to 2.09.01
+## 28.14 Changes from version 2.09 to 2.09.01
 
 Bugfix for improved Placidus house cusps near polar circle.
 
-## 28.14 Changes from version 2.08 to 2.09
+## 28.15 Changes from version 2.08 to 2.09
 
 This release provides new values for Delta T in 2020 and 2021, an
 improved calculation of Placidus house cusps near the polar circles, new
@@ -7754,7 +7822,7 @@ house 5 99°34\' 5.9429
 
 house 6 109°14\' 4.4696
 
-## 28.15 Changes from version 2.07.01 to 2.08
+## 28.16 Changes from version 2.07.01 to 2.08
 
 This release provides a number minor bug fixes and cleanups, an update
 for current Delta T, a few little improvements of swetest and three new
@@ -7844,7 +7912,7 @@ All new DLLs and executables were created with Microsoft Visual Studio
 since Swiss Ephemeris version 2.05 had caused difficult problems for
 some of our users. We hope that these problems will now disappear.
 
-## 28.16 Changes from version 2.07 to 2.07.01
+## 28.17 Changes from version 2.07 to 2.07.01
 
 -   Changes for compatibility with Microsoft Visual C. Affected
     functions are: [swe_fixstar2()]{.fn}, [swe_fixstar2_ut()]{.fn},
@@ -7860,7 +7928,7 @@ some of our users. We hope that these problems will now disappear.
     functions were: [swe_utc_to_jd()]{.fn}, [swe_jdet_to_utc()]{.fn},
     [swe_jdut1_to_utc()]{.fn}.
 
-## 28.17 Changes from version 2.06 to 2.07
+## 28.18 Changes from version 2.06 to 2.07
 
 -   Greatly enhanced performance of [swe_rise_trans()]{.fn} with calculations
     of risings and settings of planets except for high geographic
@@ -7994,7 +8062,7 @@ break;
 }
 ```
 
-## 28.18 Changes from version 2.05.01 to 2.06
+## 28.19 Changes from version 2.05.01 to 2.06
 
 New calculation of Delta T, according to:
 
@@ -8126,12 +8194,12 @@ in UT)
 | 2500 | 855 | -558 | -307\" | -23\" |
 | 3000 | 3292 | -1004 | -551\" | -41\" |
 
-## 28.19 Changes from version 2.05 to 2.05.01
+## 28.20 Changes from version 2.05 to 2.05.01
 
 Bug in new function [swe_orbit_max_min_true_distance()]{.fn} has been
 fixed.
 
-## 28.20 Changes from version 2.04 to 2.05
+## 28.21 Changes from version 2.04 to 2.05
 
 Starting with release 2.05, the special unit test system **setest**
 designed and developed by Rüdiger Plantiko is used by the developers.
@@ -8314,7 +8382,7 @@ calculations for the EMB.
 path in which the executable resides. If it is running with a DLL, then
 returns the path of the DLL.
 
-## 28.21 Changes from version 2.03 to 2.04
+## 28.22 Changes from version 2.03 to 2.04
 
 **The DLL of version 2.03 is not compatible with existing software.** In
 all past versions, the function names in the DLL were "decorated" (i.e.
@@ -8331,7 +8399,7 @@ decorated function names.
 The macro `PASCAL_CONV`, which had been misleading, was renamed as
 `CALL_CONV`.
 
-## 28.22 Changes from version 2.02.01 to 2.03
+## 28.23 Changes from version 2.02.01 to 2.03
 
 This is a minor release, mainly for those who wish a thread-safe Swiss
 Ephemeris. It was implemented according to the suggestions made by
@@ -8360,7 +8428,7 @@ Minor bug fixes:
 Note, other issues that have been discussed recently or even longer ago
 had to be postponed.
 
-## 28.23 Changes from version 2.02 to 2.02.01
+## 28.24 Changes from version 2.02 to 2.02.01
 
 -   For better backward-compatibility with 2.0x, the behavior of the old
     Delta T function [swe_deltat()]{.fn} has been modified as follows:
@@ -8395,7 +8463,7 @@ you want.
 
 Thanks to Thomas Mack for some contributions to this release.
 
-## 28.24 Changes from version 2.01 to 2.02
+## 28.25 Changes from version 2.01 to 2.02
 
 Many thanks to all who have contributed bug reports, in particular
 Thomas Mack, Bernd Müller, and Anner van Hardenbroek.
@@ -8537,7 +8605,7 @@ Also, please note that if you calculate planets using [swe_calc_ut()]{.fn}, and
 stars using [swe_fixstar_ut()]{.fn}, you usually need not worry about Delta T
 and can avoid any such complications.
 
-## 28.25 Changes from version 2.00 to 2.01
+## 28.26 Changes from version 2.00 to 2.01
 
 Many thanks to those who reported bugs or made valuable suggestions. And
 I apologize if I forgot to mention some name.
@@ -8657,7 +8725,7 @@ future.
 
 180.0000000000000 could have been printed as \"179°59\'59.1000\".
 
-## 28.26 Changes from version 1.80 to 2.00
+## 28.27 Changes from version 1.80 to 2.00
 
 This is a major release which makes the Swiss Ephemeris fully compatible
 with JPL Ephemeris DE430/DE431.
@@ -8743,7 +8811,7 @@ based on DE406. The differences are listed above in Ch. 2.1.1.3, see
 paragraph on "Comparison of JPL ephemerides DE406 (1998) with DE431
 (2013)".
 
-## 28.27 Changes from version 1.79 to 1.80
+## 28.28 Changes from version 1.79 to 1.80
 
 -   Security update: improved some places in code where buffer overflow
     could occur (thanks to Paul Elliott)
@@ -8761,7 +8829,7 @@ paragraph on "Comparison of JPL ephemerides DE406 (1998) with DE431
 -   Bug fix in [swe_lun_occult_when_loc()]{.fn}: correct handling of starting
     date (thanks to Olivier Beltrami)
 
-## 28.28 Changes from version 1.78 to 1.79
+## 28.29 Changes from version 1.78 to 1.79
 
 -   Improved precision in eclipse calculations: 2^nd^ and 3^rd^ contact
     with solar eclipses, penumbral and partial phases with lunar
@@ -8789,7 +8857,7 @@ paragraph on "Comparison of JPL ephemerides DE406 (1998) with DE431
     related to Suryasiddhanta and Aryabhata and are of historical
     interest.
 
-## 28.29 Changes from version 1.77 to 1.78
+## 28.30 Changes from version 1.77 to 1.78
 
 -   precession is now calculated according to Vondrák, Capitaine, and
     Wallace 2011.
@@ -8894,7 +8962,7 @@ Those outside this time range are actually differences Vondrák -- Laskar
 | 15000 | -772.91712\" |
 | 20000 | -3521.23488" |
 
-## 28.30 Changes from version 1.76 to 1.77
+## 28.31 Changes from version 1.76 to 1.77
 
 -   Delta T:
 
@@ -8978,7 +9046,7 @@ Espenak & Meeus ignore Morrison & Stephenson\'s values for -700 and
 versions used a linear interpolation between Morrison / Stephenson\'s
 tabulated values.
 
-## 28.31 Changes from version 1.75 to 1.76
+## 28.32 Changes from version 1.75 to 1.76
 
 New features:
 
@@ -9009,7 +9077,7 @@ Minor bug fixes:
 -   [swe_sol_eclipse_when_glob()]{.fn}: totality times for eclipses jd2456776
     and jd2879654 fixed (`tret[4]`, `tret[5]`)
 
-## 28.32 Changes from version 1.74 to version 1.75
+## 28.33 Changes from version 1.74 to version 1.75
 
 -   The Swiss Ephemeris is now able to read ephemeris files of JPL
     ephemerides DE200 DE421. If JPL will not change the file structure
@@ -9023,7 +9091,7 @@ Minor bug fixes:
 
 -   Minor bug fixes.
 
-## 28.33 Changes from version 1.73 to version 1.74
+## 28.34 Changes from version 1.73 to version 1.74
 
 The Swiss Ephemeris is made available under a dual licensing system:
 
@@ -9045,7 +9113,7 @@ Minor bug fixes:
 -   The ephemeris of asteroid 65407 2002RP120 was updated. It had been
     wrong before 17 June 2008.
 
-## 28.34 Changes from version 1.72 to version 1.73
+## 28.35 Changes from version 1.72 to version 1.73
 
 New features:
 
@@ -9055,7 +9123,7 @@ New features:
 
 -   function swe_fixstars_mag() provides fixed stars magnitudes
 
-## 28.35 Changes from version 1.71 to version 1.72
+## 28.36 Changes from version 1.71 to version 1.72
 
 -   Delta T values for recent years were updated
 
@@ -9085,7 +9153,7 @@ have a negative height.
 | 1619 | 0.5 |
 | 1620 | 0 |
 
-## 28.36 Changes from version 1.70.03 to version 1.71
+## 28.37 Changes from version 1.70.03 to version 1.71
 
 In September 2006, Pluto was introduced to the minor planet catalogue
 and given the catalogue number 134340.
@@ -9102,7 +9170,7 @@ precision for 134340 Pluto.
 Swiss Ephemeris versions prior to 1.71 are not able to do any
 calculations for minor planet number 134340.
 
-## 28.37 Changes from version 1.70.02 to version 1.70.03
+## 28.38 Changes from version 1.70.02 to version 1.70.03
 
 Bug fixed (in swecl.c: swi_bias()): This bug sometimes resulted in a
 crash, if the DLL was used and the `SEFLG_SPEED` was not set. It seems
@@ -9111,7 +9179,7 @@ Swiss Ephemeris C code was directly linked to the application.
 
 Code to do with (#define `NO_MOSHIER`) was removed.
 
-## 28.38 Changes from version 1.70.01 to version 1.70.02
+## 28.39 Changes from version 1.70.01 to version 1.70.02
 
 Bug fixed in speed calculation for interpolated lunar apsides. With
 ephemeris positions close to 0 Aries, speed calculations were completely
@@ -9119,12 +9187,12 @@ wrong. E.g. swetest -pc -bj3670817.276275689 (speed = 1448042° !)
 
 Thanks, once more, to Thomas Mack, for testing the software so well.
 
-## 28.39 Changes from version 1.70.00 to version 1.70.01
+## 28.40 Changes from version 1.70.00 to version 1.70.01
 
 Bug fixed in speed calculation for interpolated lunar apsides. Bug could
 result in program crashes if the speed flag was set.
 
-## 28.40 Changes from version 1.67 to version 1.70
+## 28.41 Changes from version 1.67 to version 1.70
 
 Update of algorithms to IAU standard recommendations:
 
@@ -9295,24 +9363,24 @@ are:]{.ul}
 | -5000 | -46.175 |
 | -5400 | -57.273 |
 
-## 28.41 Changes from version 1.66 to version 1.67
+## 28.42 Changes from version 1.66 to version 1.67
 
 Delta-T updated with new measured values for the years 2003 and 2004,
 and better estimates for 2005 and 2006.
 
 Bug fixed #define `SE_NFICT_ELEM` 15
 
-## 28.42 Changes from version 1.65 to version 1.66
+## 28.43 Changes from version 1.65 to version 1.66
 
 New features:
 
 House system according to Morinus (system 'M').
 
-## 28.43 Changes from version 1.64.01 to version 1.65.00
+## 28.44 Changes from version 1.64.01 to version 1.65.00
 
 -   'long' variables were changed to 'INT32' for 64-bit compilers.
 
-## 28.44 Changes from version 1.64 to version 1.64.01
+## 28.45 Changes from version 1.64 to version 1.64.01
 
 -   Bug fixed in [swe_fixstar()]{.fn}. Declinations between --1° and 0° were
     wrongly taken as positive.
@@ -9327,7 +9395,7 @@ Thanks to John Smith, Serbia, who found this bug.
 Sweph.c: speed of mean node and mean lunar apogee were wrong in rare
 cases, near 0 Aries.
 
-## 28.45 Changes from version 1.63 to version 1.64
+## 28.46 Changes from version 1.63 to version 1.64
 
 New features:
 
@@ -9388,7 +9456,7 @@ The smaller differences for the period 1620-1955 are due to a correction
 in the tidal acceleration of the Moon, which now has the same value as
 is also used by JPL for their T calculations.
 
-## 28.46 Changes from version 1.62 to version 1.63
+## 28.47 Changes from version 1.62 to version 1.63
 
 New features:
 
@@ -9398,7 +9466,7 @@ used to compute complete horoscopes in textual mode.
 Bug fix: a minor bug in function swe_co_trans was fixed. It never had an
 effect.
 
-## 28.47 Changes from version 1.61.03 to version 1.62
+## 28.48 Changes from version 1.61.03 to version 1.62
 
 New features:
 
@@ -9420,7 +9488,7 @@ Bug fixes:
 4.  position of hypothetical planets slightly corrected (\< 0.01 arc
     second)
 
-## 28.48 Changes from version 1.61 to 1.61.01
+## 28.49 Changes from version 1.61 to 1.61.01
 
 New features:
 
@@ -9428,7 +9496,7 @@ New features:
     system. The function [swe_house_pos()]{.fn} does not yet, because we wanted
     to release quickly on user request.
 
-## 28.49 Changes from version 1.60 to 1.61
+## 28.50 Changes from version 1.60 to 1.61
 
 New features:
 
@@ -9444,7 +9512,7 @@ New features:
 6.  Hypothetical planets ([seorbel.txt]{.file}), orbital elements with t terms
     are possible now (e.g. for Vulcan according to L.H. Weston)
 
-## 28.50 Changes from version 1.51 to 1.60
+## 28.51 Changes from version 1.51 to 1.60
 
 New features:
 
@@ -9488,7 +9556,7 @@ Minor bug fixes:
     the solar eclipse functions. The improvement is within a few time
     seconds.
 
-## 28.51 Changes from version 1.50 to 1.51
+## 28.52 Changes from version 1.50 to 1.51
 
 Minor bug fixes:
 
@@ -9504,7 +9572,7 @@ Minor bug fixes:
 
 -   some VB5 declarations corrected
 
-## 28.52 Changes from version 1.40 to 1.50
+## 28.53 Changes from version 1.40 to 1.50
 
 New: SIDEREAL planetary and house position.
 
@@ -9523,7 +9591,7 @@ orbit with the ecliptic of 2000. From 1.50 on, they are defined as the
 intersection points with the ecliptic of date, referred to the
 coordinate system of the ecliptic of J2000.
 
-## 28.53 Changes from version 1.31 to 1.40
+## 28.54 Changes from version 1.31 to 1.40
 
 New: Function for several planetary phenomena added
 
@@ -9531,7 +9599,7 @@ Bug fix in swe_sol_ecl_when_glob(). The time for maximum eclipse at
 local apparent noon (`tret[1]`) was sometimes wrong. When called from
 VB5, the program crashed.
 
-## 28.54 Changes from version 1.30 to 1.31
+## 28.55 Changes from version 1.30 to 1.31
 
 New: Eclipse functions added.
 
@@ -9539,7 +9607,7 @@ Minor bug fix: with previous versions, the function
 [swe_get_planet_name()]{.fn} got the name wrong, if it was an asteroid name and
 consisted of two or more words (e.g. Van Gogh)
 
-## 28.55 Changes from version 1.27 to 1.30
+## 28.56 Changes from version 1.27 to 1.30
 
 The time range of the Swiss Ephemeris has been extended by numerical
 integration. The Swiss Ephemeris now covers the period **2 Jan 5401
@@ -9559,7 +9627,7 @@ position value 0. You must handle this situation in your application.
 There is a similar restriction with Pholus (as with some other
 asteroids).
 
-## 28.56 Changes from version 1.26 to 1.27
+## 28.57 Changes from version 1.26 to 1.27
 
 The environment variable `SE_EPHE_PATH` is now always overriding the call
 to [swe_set_ephe_path()]{.fn} if it is set and contains a value.
@@ -9568,7 +9636,7 @@ Both the environment variable and the function argument can now contain
 a list of directory names where the ephemeris files are looked for.
 Before this release, they could contain only a single directory name.
 
-## 28.57 Changes from version 1.25 to 1.26
+## 28.58 Changes from version 1.25 to 1.26
 
 -   The asteroid subdirectory ephe/asteroid has been split into
     directories ast0, ast1,\... with 1000 asteroid files per directory.
@@ -9604,7 +9672,7 @@ Before this release, they could contain only a single directory name.
     This results in a difference of a few milliarcsec from former
     releases.
 
-## 28.58 Changes from version 1.22 to 1.23
+## 28.59 Changes from version 1.22 to 1.23
 
 -   The topocentric flag now also works with the fixed stars. (The
     effect of diurnal aberration is a few 0.1 arc second.)
@@ -9614,7 +9682,7 @@ Before this release, they could contain only a single directory name.
 
 -   About 140 asteroids are on the CD.
 
-## 28.59 Changes from version 1.21 to 1.22
+## 28.60 Changes from version 1.21 to 1.22
 
 -   Asteroid ephemerides have been moved to the ephe\\asteroid.
 
@@ -9623,12 +9691,12 @@ Before this release, they could contain only a single directory name.
 -   All asteroids with catalogue number below 90 are on the CD and a few
     additional ones.
 
-## 28.60 Changes from version 1.20 to 1.21
+## 28.61 Changes from version 1.20 to 1.21
 
 Sample program and function declarations for Delphi
 1.0 added.
 
-## 28.61 Changes from version 1.11 to 1.20
+## 28.62 Changes from version 1.11 to 1.20
 
 New:
 
@@ -9644,7 +9712,7 @@ New:
 
 -   Bug fix: [swe_cotrans()]{.fn} did not work in former versions.
 
-## 28.62 Changes from version 1.10 to 1.11
+## 28.63 Changes from version 1.10 to 1.11
 
 No bug fix, but two minor improvements:
 
@@ -9666,7 +9734,7 @@ No bug fix, but two minor improvements:
     [swe_calc()]{.fn} had to do an additional iteration in the light-time
     calculation. The two calls now return identical position data.
 
-## 28.63 Changes from version 1.04 to 1.10
+## 28.64 Changes from version 1.04 to 1.10
 
 -   A bug has been fixed that sometimes occurred in [swe_calc()]{.fn} when the
     user changed `iflag` between calls, e.g. the speed flag. The first
@@ -9677,7 +9745,7 @@ No bug fix, but two minor improvements:
 
 -   More asteroids have been added in this release.
 
-## 28.64 Changes from Version 1.03 to 1.04
+## 28.65 Changes from Version 1.03 to 1.04
 
 -   A bug has been fixed that has sometimes lead to a floating point
     exception when the speed flag was not specified and an unusual
@@ -9690,7 +9758,7 @@ cannot deal with more than one additional asteroid besides the main
 asteroids. This error did not appear so far, because only 433 Eros was
 on our CD-ROM.
 
-## 28.65 Changes from Version 1.02 to 1.03
+## 28.66 Changes from Version 1.02 to 1.03
 
 -   [swe_fixstar()]{.fn} has a better implementation for the search of a
     specific star. If a number is given, the non-comment lines in the
@@ -9716,7 +9784,7 @@ on our CD-ROM.
     calculation. This fix is only in 1.03 releases from 29-oct-97 or
     later, not in the two 1.03 CDROMs we burned on 28-oct-97.
 
-## 28.66 Changes from Version 1.01 to 1.02
+## 28.67 Changes from Version 1.01 to 1.02
 
 -   The function [swe_houses()]{.fn} has been changed.
 
@@ -9732,9 +9800,9 @@ on our CD-ROM.
     which were not compatible with Microsoft C. The LIB files created by
     Visual C however are compatible with Watcom.
 
-## 28.67 Changes from Version 1.00 to 1.01
+## 28.68 Changes from Version 1.00 to 1.01
 
-### 28.67.1 Sidereal time
+### 28.68.1 Sidereal time
 
 The computation of the sidereal time is now much easier. The obliquity
 and nutation are now computed inside the function. The structure of the
@@ -9749,7 +9817,7 @@ double swe_sidtime(double tjd_ut); /* Julian day number, UT */
 The old functions [swe_sidtime0()]{.fn} has been kept for backward
 compatibility.
 
-### 28.67.2 Houses
+### 28.68.2 Houses
 
 The calculation of houses has been simplified as well. Moreover, the
 Vertex has been added.
@@ -9777,7 +9845,7 @@ int swe_houses(
 
 etc.
 
-### 28.67.3 Ecliptic obliquity and nutation
+### 28.68.3 Ecliptic obliquity and nutation
 
 The new pseudo-body `SE_ECL_NUT` replaces the two separate pseudo-bodies
 `SE_ECLIPTIC` and `SE_NUTATION` in the function [swe_calc()]{.fn}.
@@ -9917,4 +9985,5 @@ ephemeris module. We do not tell you:
 | [swe_difdegn](#Hlk478111884) | distance in degrees |
 
 **End of swephprg3.pdf**
+
 

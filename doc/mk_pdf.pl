@@ -169,7 +169,7 @@ $toc .= "</nav>\n";
 $body =~ s/<div id="toc-here"><\/div>/$toc/ or $body = $toc . $body;
 my %titles = (
   swisseph3 => "Swiss Ephemeris 3.01.00",
-  swephprg3 => "Swiss Ephemeris 3.01.00 - Programming interface",
+  swephprg3 => "Swiss Ephemeris 3.01.01 - Programming interface",
   swisseph => "Swiss Ephemeris 2.10.04",
   swephprg => "Swiss Ephemeris 2.10.04 - Programming interface",
 );
