@@ -4413,6 +4413,16 @@ static int app_pos_etc_moon(struct swe_data *swed, int32 iflag, char *serr)
         retc = sweplan(swed, t, SEI_MOON, SEI_FILE_PLANET, iflag, NO_SAVE, xx, xe, xs, NULL, serr);
         if (retc != OK)
           return(retc);
+        // t and teval in different segments of the Earth (EMB): the Earth at t
+        // from the segment of teval (its position and speed at teval), because
+        // the two segments differ by up to some 10 m at the boundary
+        // (until 3.01 a step of up to 47 mas in the apparent Moon for 1.3 s)
+        if (swed->pldat[SEI_EMB].tseg1 < pdp->teval) {
+          for (i = 0; i <= 2; i++) {
+            xe[i] = pedp->x[i] - (pdp->teval - t) * pedp->x[i + 3];
+            xe[i + 3] = pedp->x[i + 3];
+          }
+        }
 	for (i = 0; i <= 5; i++) {
 	  xx[i] += xe[i];
 	}
