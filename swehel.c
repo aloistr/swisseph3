@@ -349,14 +349,19 @@ static int32 call_swe_fixstar_mag(struct swe_data *swed, char *star, double *mag
 {
   int32 retval;
   char star2[AS_MAXCH];
-  if (strcmp(star, swed->helc.fixstar_mag_star) == 0) {
+  if (*swed->helc.fixstar_mag_star != '\0' && strcmp(star, swed->helc.fixstar_mag_star) == 0) {
     *mag = swed->helc.fixstar_mag;
     return OK;
   }
-  strcpy(swed->helc.fixstar_mag_star, star);
   strcpy(star2, star);
   retval = swe_ctx_fixstar_mag(swed, star2, &swed->helc.fixstar_mag, serr);
   *mag = swed->helc.fixstar_mag;
+  // the name is kept only after a successful lookup (until 3.01.00 a failed
+  // lookup was kept, and the next call returned OK with magnitude 0)
+  if (retval == OK)
+    strcpy(swed->helc.fixstar_mag_star, star);
+  else
+    *swed->helc.fixstar_mag_star = '\0';
   return retval;
 }
 

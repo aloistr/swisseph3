@@ -1372,6 +1372,10 @@ void CALL_CONV swe_ctx_close(struct swe_data *swed)
     swed->n_fixstars_named = 0;
     swed->n_fixstars_records = 0;
   }
+  // the stars of the last calls (until 3.01.00 they survived swe_close(), and
+  // a new star file gave the data of the old one for these stars)
+  memset((void *) &swed->fsc, 0, sizeof(struct fixstar_cache));
+  *swed->helc.fixstar_mag_star = '\0';
 /*  swed.ephe_path_is_set = FALSE;
   *swed.ephepath = '\0'; */
 }
@@ -2307,6 +2311,8 @@ again:
 #endif
         if (fdp->fptr == NULL)
           return(NOT_AVAILABLE);
+        // the message of the failed swi_fopen() above, if the built-in data were used
+        if (serr != NULL) *serr = '\0';
         retc = read_const(swed, ifno, serr);
         if (retc != OK)
           return(retc);
