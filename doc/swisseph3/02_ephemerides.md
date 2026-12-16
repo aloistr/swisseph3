@@ -176,6 +176,8 @@ An ephemeris can only be as good as the orbit it starts from. An orbit is determ
 
 -   **The 362 largest asteroids and Kuiper Belt objects:** for these we do not compute the orbits ourselves but take the positions directly from JPL’s ephemeris SB441-N373. JPL computed this ephemeris together with its planetary ephemeris DE441, including the mutual attraction of these 373 bodies. Exceptions are 28978 Ixion and 307261 Mani, which agree better with JPL Horizons when computed with our own method.
 
+-   **Asteroids with a short observation arc:** when the observations of an asteroid cover less than one orbital period, orbit solutions that fit the same observations can still differ, and the differences grow over the centuries. For these asteroids (mostly centaurs and trans-Neptunian objects) we use, since December 2026, the orbital elements of JPL’s Small-Body Database, i.e. the orbit that Horizons uses, with full precision. Example: 7066 Nessus was observed only from 1993 to 2009, 16 years of its 121-year orbit. Computed from the elements of astorb.dat, its positions differed from Horizons by up to 1312 arcseconds between 1600 and 2100; computed from the elements of JPL, by less than 0.01 arcsecond. Of the 50 named asteroids computed this way, 49 agree with Horizons within 0.05 arcsecond between 1600 and 2100 (as seen from the Sun), and 8405 Asbolus, which passed Saturn at 0.43 AU in 1702, within 0.5 arcsecond.
+
 -   **Near-Earth asteroids and other special cases:** for about 2700 asteroids our files are made from positions computed by JPL Horizons. These are:
 
     -   2293 asteroids that cross the orbit of the Earth (94 named, 2199 unnamed);
