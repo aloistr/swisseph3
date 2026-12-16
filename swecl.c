@@ -5827,7 +5827,12 @@ int32 CALL_CONV swe_ctx_nod_aps(struct swe_data *swed, double tjd_et, int32 ipl,
          * (i.e. bary sun, earth nutation matrix!). 
          * to restore it:
          */
-        if (swe_ctx_calc(swed, tjd_et, SE_SUN, iflg0 | (iflag & SEFLG_TOPOCTR), x2, serr) == ERR)
+        // with the planet itself, which was last computed for t - dt and is
+        // therefore computed again (until 3.01.01 SE_SUN: its result came from
+        // the cache, Earth and Sun of t - dt stayed in the save area, and the
+        // descending node, perihelion and aphelion with SEFLG_SPEED were off,
+        // e.g. Mars 4e-6 deg, Jupiter 1.2e-4 deg)
+        if (swe_ctx_calc(swed, tjd_et, ipli, iflg0 | (iflag & SEFLG_TOPOCTR), x2, serr) == ERR)
           return ERR;
       }
     }
