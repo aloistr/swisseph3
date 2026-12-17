@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 17-dec-2026 10:46
+Revision 17-dec-2026 10:48
 
 Release 3.02.00
 
@@ -2457,21 +2457,15 @@ Gal.Plane Pole,GPPlan,ICRS,12,51,5.731104,27,10,39.554849,0.0,0.0,0.0,0.0,0.0,0,
 Infrared Dragon,IDrag, ICRS,13,48,0.0,-9,0,0.0,0,0,0,0,0.0, 19, 477
 ```
 
-You may edit the star catalogue and move the stars you prefer to the top
-of the file. With older versions of the Swiss Ephemeris, this will
-increase the speed of computations. The search mode is linear through
-the whole star file for each call of [swe_fixstar()]{.fn}.
+[swe_fixstar()]{.fn}, [swe_fixstar_ut()]{.fn} and [swe_fixstar_mag()]{.fn}
+search the star file line by line in each call, except for the star of
+the last call; stars near the top of the file are found faster, and you
+may move the stars you use most to the top. [swe_fixstar2()]{.fn},
+[swe_fixstar2_ut()]{.fn} and [swe_fixstar2_mag()]{.fn} load all stars at the
+first call and find each star by binary search, so the speed is the same
+for all stars; they are faster for programs that compute many stars.
 
-However, since SE 2.07 with the new functions [swe_fixstar2()]{.fn} and
-[swe_fixstar2_ut()]{.fn}, this won't speed up calculations anymore, and the
-calculation speed will be the same for all stars.
-
-**Attention:**
-
-With older versions of the Swiss Ephemeris, [swe_fixstar()]{.fn} does not
-compute []{#Hlk477863706 .anchor}speeds of the fixed stars. Also,
-distance is always returned as 1 for all stars. Since SE 2.07 distances
-and daily motions have been included in the return array.
+The return array contains distances and []{#Hlk477863706 .anchor}daily motions of the stars.
 
 Distances are given in AU. To convert them from AU to lightyears or
 parsec, please use the following defines, which are located in
