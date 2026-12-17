@@ -304,7 +304,10 @@ static int32 fixstar_cut_string(struct swe_data *swed, char *srecord, char *star
 static int32 load_all_fixed_stars(struct swe_data *swed, char *serr) 
 {
   int32 retc = OK;
-  int nstars = 0, nrecs = 0, nnamed = 0, ibuiltin;
+  int nstars = 0, nrecs = 0, nnamed = 0;
+#ifndef SE3_NOBUILTIN
+  int ibuiltin = 0;
+#endif
   char s[AS_MAXCH], *sp;
   char srecord[AS_MAXCH];
   struct fixed_star fstdata;
@@ -319,11 +322,15 @@ static int32 load_all_fixed_stars(struct swe_data *swed, char *serr)
     rewind(swed->fixfp);
   swed->fixed_stars = NULL;
   // the records of the star file, or of the built-in stars (since 3.02)
-  for (ibuiltin = 0; ; ) {
+  for (;;) {
     if (swed->fixstar_builtin) {
+#ifndef SE3_NOBUILTIN
       if (ibuiltin >= swi_builtin_nstars)
         break;
       fstdata = swi_builtin_stars[ibuiltin++];
+#else
+      break;  // not reached: fixstar_builtin is never set without built-in data
+#endif
     } else {
       if (fgets(s, AS_MAXCH, swed->fixfp) == NULL)
         break;
@@ -1003,6 +1010,7 @@ int32 CALL_CONV swe_fixstar2_mag(char *star, double *mag, char *serr)
 }
 
 
+#ifndef SE3_NOBUILTIN
 // does the record of a built-in star match the search name (same rules as
 // for a line of the star file in swi_fixstar_load_record())
 static AS_BOOL builtin_star_matches(const struct fixed_star *fs, char *sstar, size_t cmplen, AS_BOOL is_bayer)
@@ -1023,6 +1031,7 @@ static AS_BOOL builtin_star_matches(const struct fixed_star *fs, char *sstar, si
     *sp = tolower((int) *sp);
   return strncmp(fstar, sstar, cmplen) == 0;
 }
+#endif
 
 /* searches a star for swe_fixstar() and swe_fixstar_mag(): by number (the
  * n-th data record), Bayer designation (",alTau") or traditional name, in
@@ -1070,6 +1079,7 @@ static int32 swi_fixstar_load_record(struct swe_data *swed, char *star, struct f
    ******************************************************/
   if (swed->fixfp == NULL && open_star_file(swed, serr) == ERR)
     return ERR;
+#ifndef SE3_NOBUILTIN
   // the built-in stars (since 3.02): one data record per star, in file order
   if (swed->fixstar_builtin) {
     for (i = 0; i < swi_builtin_nstars; i++) {
@@ -1081,6 +1091,7 @@ static int32 swi_fixstar_load_record(struct swe_data *swed, char *star, struct f
     }
     goto not_found;
   }
+#endif
   rewind(swed->fixfp);
   while (fgets(s, AS_MAXCH, swed->fixfp) != NULL) {
     fline++;	
@@ -1131,7 +1142,9 @@ static int32 swi_fixstar_load_record(struct swe_data *swed, char *star, struct f
     if (strncmp(fstar, sstar, cmplen) == 0) 
       goto found;
   }
+#ifndef SE3_NOBUILTIN
   not_found:
+#endif
   if (serr != NULL) {
     sprintf(serr, "star  not found");
     if (strlen(serr) + strlen(star) < AS_MAXCH) {

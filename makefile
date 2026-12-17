@@ -30,6 +30,12 @@ swectx: swectx.o $(SWEOBJ)
 libswe: $(SWEOBJ)
 	cc -shared -Wl,-soname,libswe.so.1 -o libswe.so.$(SWEVERSION) $(SWEOBJ) -lm
 
+# check: with -DSE3_NOBUILTIN the library builds and links without the
+# built-in data files sepl_18.c, sepl_12.c, sefstars_dat.c, seorbel_dat.c
+NOBUILTIN_SRC = $(filter-out sepl_18.c sepl_12.c sefstars_dat.c seorbel_dat.c,$(SWEOBJ:.o=.c))
+nobuiltin:
+	cc $(OP) -DSE3_NOBUILTIN -o swetest_nobuiltin swetest.c $(NOBUILTIN_SRC) -lm -ldl
+
 # static library libswe.a, used by setest
 libswe.a: $(SWEOBJ)
 	ar r libswe.a $(SWEOBJ)
