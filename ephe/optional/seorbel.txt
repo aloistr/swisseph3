@@ -1,4 +1,4 @@
-    # Orbital elements of ficticious planets
+    # Orbital elements of fictitious planets
     # update 11-nov-2026
     #
     # This file is part of the Swiss Ephemeris, from Version 1.52 on.
@@ -6,11 +6,11 @@
     # Warning! These planets do not exist!
     #
     # The user can add his or her own elements.
-    # 960 is the maximum number of ficticious planets.
+    # 960 is the maximum number of fictitious planets.
     #
     # The elements order is as follows:
     # 1. epoch of elements (Julian day)
-    # 2. equinox (Julian day or "J1900" or "B1950" or "J2000")
+    # 2. equinox (Julian day or "J1900" or "B1950" or "J2000" or "JDATE")
     # 3. mean anomaly at epoch
     # 4. semi-axis
     # 5. eccentricity

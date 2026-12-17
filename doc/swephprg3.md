@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 17-dec-2026 10:52
+Revision 17-dec-2026 11:00
 
 Release 3.02.00
 
@@ -707,6 +707,10 @@ minutes, seconds of arc
 [29. What is not contained in SE? 113](#what-is-not-contained-in-se)
 
 [30. Index 114](#index)
+
+[31. Appendix](#appendix)
+
+[31.1. The file seorbel.txt](#the-file-seorbel.txt)
 
 # 1 The programming steps to get a planet's position
 
@@ -1562,92 +1566,9 @@ fictitious planet is defined as
 
 e.g. for Kronos: `ipl` = 39 + 4 = 43.
 
-The file [seorbel.txt]{.file} has the following structure:
-
-```
-# Orbital elements of fictitious planets
-# 27 Jan. 2000
-#
-# This file is part of the Swiss Ephemeris, from Version 1.60 on.
-#
-# Warning! These planets do not exist!
-#
-# The user can add his or her own elements.
-# 960 is the maximum number of fictitious planets.
-#
-# The elements order is as follows:
-# 1. epoch of elements (Julian day)
-# 2. equinox (Julian day or "J1900" or "B1950" or "J2000" or "JDATE")
-# 3. mean anomaly at epoch
-# 4. semi-axis
-# 5. eccentricity
-# 6. argument of perihelion (ang. distance of perihelion from node)
-# 7. ascending node
-# 8. inclination
-# 9. name of planet
-#
-# use '#' for comments
-# to compute a body with swe_calc(), use planet number
-# ipl = SE_FICT_OFFSET_1 + number_of_elements_set,
-# e.g. number of Kronos is ipl = 39 + 4 = 43
-#
-# Witte/Sieggruen planets, refined by James Neely
-J1900, J1900, 163.7409, 40.99837, 0.00460, 171.4333, 129.8325, 1.0833, Cupido # 1
-J1900, J1900, 27.6496, 50.66744, 0.00245, 148.1796, 161.3339, 1.0500, Hades # 2
-J1900, J1900, 165.1232, 59.21436, 0.00120, 299.0440, 0.0000, 0.0000, Zeus # 3
-J1900, J1900, 169.0193, 64.81960, 0.00305, 208.8801, 0.0000, 0.0000, Kronos # 4
-J1900, J1900, 138.0533, 70.29949, 0.00000, 0.0000, 0.0000, 0.0000, Apollon # 5
-J1900, J1900, 351.3350, 73.62765, 0.00000, 0.0000, 0.0000, 0.0000, Admetos # 6
-J1900, J1900, 55.8983, 77.25568, 0.00000, 0.0000, 0.0000, 0.0000, Vulcanus # 7
-J1900, J1900, 165.5163, 83.66907, 0.00000, 0.0000, 0.0000, 0.0000, Poseidon # 8
-#
-# Isis-Transpluto; elements from "Die Sterne" 3/1952, p. 70ff.
-# Strubell does not give an equinox. 1945 is taken in order to
-# reproduce the as best as ASTRON ephemeris. (This is a strange
-# choice, though.)
-# The epoch according to Strubell is 1772.76.
-# 1772 is a leap year!
-# The fraction is counted from 1 Jan. 1772
-2368547.66, 2431456.5, 0.0, 77.775, 0.3, 0.7, 0, 0, Isis-Transpluto # 9
-# Nibiru, elements from Christian Woeltge, Hannover
-1856113.380954, 1856113.380954, 0.0, 234.8921, 0.981092, 103.966, -44.567, 158.708, Nibiru # 10
-# Harrington, elements from Astronomical Journal 96(4), Oct. 1988
-2374696.5, J2000, 0.0, 101.2, 0.411, 208.5, 275.4, 32.4, Harrington # 11
-# according to W.G. Hoyt, "Planets X and Pluto", Tucson 1980, p. 63
-2395662.5, 2395662.5, 34.05, 36.15, 0.10761, 284.75, 0, 0, Leverrier (Neptune) # 12
-2395662.5, 2395662.5, 24.28, 37.25, 0.12062, 299.11, 0, 0, Adams (Neptune) # 13
-2425977.5, 2425977.5, 281, 43.0, 0.202, 204.9, 0, 0, Lowell (Pluto) # 14
-2425977.5, 2425977.5, 48.95, 55.1, 0.31, 280.1, 100, 15, Pickering (Pluto) # 15
-J1900,JDATE, 252.8987988 + 707550.7341 * T, 0.13744, 0.019, 322.212069+1670.056*T, 47.787931-1670.056*T, 7.5, Vulcan # 16
-# Selena/White Moon
-J2000,JDATE, 242.2205555, 0.05279142865925, 0.0, 0.0, 0.0, 0.0, Selena/White Moon, geo # 17
-```
-
-All orbital elements except epoch and equinox may have T terms, where:
-
-T = (`tjd` -- epoch) / 36525.
-
-(See, e.g., Vulcan, the second last elements set (not the "Uranian"
-Vulcanus but the intramercurian hypothetical planet Vulcan).) "T \* T",
-"T2", "T3" are also allowed.
-
-The equinox can either be entered as a Julian day or as "J1900" or
-"B1950" or "J2000" or, if the equinox of date is required, as "JDATE".
-If you use T terms, note that precession has to be taken into account
-with JDATE, whereas it has to be neglected with fixed equinoxes.
-
-No T term is required with the mean anomaly, i.e. for the speed of the
-body, because our software can compute it from the body's semi-axis and
-gravity. However, a mean anomaly T term had to be added with Vulcan
-because its speed is not in agreement with the laws of physics. In such
-cases, the software takes the speed given in the elements and does not
-compute it internally.
-
-The software also accepts orbital elements for fictitious bodies that
-move about the Earth. As an example, study the last elements set in the
-excerpt of [seorbel.txt]{.file} above. After the name of the body, ", geo" is
-added to indicate that it is a geocentric orbit (cf. Selena/White Moon
-above).
+The format of the file [seorbel.txt]{.file}, an excerpt and the rules for the
+orbital elements (T terms, equinox, geocentric orbits) are in the
+Appendix, [31.1](#the-file-seorbel.txt).
 
 ### 3.2.4 Obliquity and nutation
 
@@ -10214,6 +10135,99 @@ ephemeris module. We do not tell you:
 | [swe_difcsn](#Hlk478111870) | distance in centisecs `p1` -- p2 normalized to \[0..360\] |
 | [swe_difdeg2n](#Hlk478111928) | distance in degrees |
 | [swe_difdegn](#Hlk478111884) | distance in degrees |
+
+# 31 Appendix
+
+## 31.1 The file seorbel.txt
+
+The file [seorbel.txt]{.file} (folder ephe/optional of the distribution,
+see 3.2.3) contains the orbital elements of the fictitious planets, one
+set per line. The beginning of the file:
+
+```
+    # Orbital elements of fictitious planets
+    # update 11-nov-2026
+    #
+    # This file is part of the Swiss Ephemeris, from Version 1.52 on.
+    #
+    # Warning! These planets do not exist!
+    #
+    # The user can add his or her own elements.
+    # 960 is the maximum number of fictitious planets.
+    #
+    # The elements order is as follows:
+    # 1. epoch of elements (Julian day)
+    # 2. equinox (Julian day or "J1900" or "B1950" or "J2000" or "JDATE")
+    # 3. mean anomaly at epoch
+    # 4. semi-axis
+    # 5. eccentricity
+    # 6. argument of perihelion (ang. distance of perihelion from node)
+    # 7. ascending node
+    # 8. inclination
+    # 9. name of planet
+    #
+    # use '#' for comments
+    # to compute a body with swe_calc(), use planet number 
+    # ipl = SE_FICT_OFFSET_1 + number_of_elements_set,
+    # e.g. number of Kronos is ipl = 39 + 4 = 43
+    #
+    # Witte/Sieggruen planets, refined by James Neely
+J1900, J1900, 163.7409, 40.99837, 0.00460, 171.4333, 129.8325, 1.0833, Cupido   # 1
+J1900, J1900,  27.6496, 50.66744, 0.00245, 148.1796, 161.3339, 1.0500, Hades    # 2
+J1900, J1900, 165.1232, 59.21436, 0.00120, 299.0440,   0.0000, 0.0000, Zeus     # 3
+J1900, J1900, 169.0193, 64.81690, 0.00305, 208.8801,   0.0000, 0.0000, Kronos   # 4
+J1900, J1900, 138.0533, 70.29949, 0.00000,   0.0000,   0.0000, 0.0000, Apollon  # 5
+J1900, J1900, 351.3350, 73.62765, 0.00000,   0.0000,   0.0000, 0.0000, Admetos  # 6
+J1900, J1900,  55.8983, 77.25568, 0.00000,   0.0000,   0.0000, 0.0000, Vulcanus # 7
+J1900, J1900, 165.5163, 83.66907, 0.00000,   0.0000,   0.0000, 0.0000, Poseidon # 8
+    #
+    # Isis-Transpluto; elements from "Die Sterne" 3/1952, p. 70ff. 
+    # Strubell does not give an equinox. The unusual equinox year 1945 was chosen
+    # in order to reproduce the printed ephemeris of Isis by ASTRON-Verlag, Hamburg,
+    # Germany 1988, as precisely as possible. 
+    # The epoch, according to Strubell, is 1772.76. 
+    # 1772 is a leap year! The fraction is counted from 1 Jan. 1772.
+2368547.66, 2431456.5, 0.0, 77.775, 0.3, 0.7, 0, 0, Isis-Transpluto             # 9
+    # Nibiru, elements from Christian Woeltge, Hannover
+1856113.380954, 1856113.380954, 0.0, 234.8921, 0.981092, 103.966, -44.567, 158.708, Nibiru # 10
+    # Harrington, elements from Astronomical Journal 96(4), Oct. 1988 
+2374696.5, J2000, 0.0, 101.2, 0.411, 208.5, 275.4, 32.4, Harrington             # 11
+    # according to W.G. Hoyt, "Planets X and Pluto", Tucson 1980, p. 63 
+2395662.5, 2395662.5, 34.05, 36.15, 0.10761, 284.75, 0, 0, Leverrier (Neptune)  # 12
+2395662.5, 2395662.5, 24.28, 37.25, 0.12062, 299.11, 0, 0, Adams (Neptune)      # 13
+2425977.5, 2425977.5, 281, 43.0, 0.202, 204.9, 0, 0, Lowell (Pluto)             # 14
+2425977.5, 2425977.5, 48.95, 55.1, 0.31, 280.1, 100, 15, Pickering (Pluto)      # 15
+# intramercurian hypothetical Vulcan acc. to L.H. Weston
+J1900,JDATE, 252.8987988 + 707550.7341 * T, 0.13744, 0.019, 322.212069+1670.056*T, 47.787931-1670.056*T, 7.5, Vulcan # 16
+# Selena/White Moon
+J2000,JDATE, 242.2205555 + 5143.5418158 * T, 0.05280098949, 0.0, 0.0, 0.0, 0.0, Selena/White Moon, geo # 17
+```
+
+All orbital elements except epoch and equinox may have T terms, where:
+
+T = (`tjd` -- epoch) / 36525.
+
+(See, e.g., Vulcan, the second last elements set (not the "Uranian"
+Vulcanus but the intramercurian hypothetical planet Vulcan).) "T \* T",
+"T2", "T3" are also allowed.
+
+The equinox can either be entered as a Julian day or as "J1900" or
+"B1950" or "J2000" or, if the equinox of date is required, as "JDATE".
+If you use T terms, note that precession has to be taken into account
+with JDATE, whereas it has to be neglected with fixed equinoxes.
+
+No T term is required with the mean anomaly, i.e. for the speed of the
+body, because our software can compute it from the body's semi-axis and
+gravity. However, a mean anomaly T term had to be added with Vulcan
+because its speed is not in agreement with the laws of physics. In such
+cases, the software takes the speed given in the elements and does not
+compute it internally.
+
+The software also accepts orbital elements for fictitious bodies that
+move about the Earth. As an example, study the last elements set in the
+excerpt of [seorbel.txt]{.file} above. After the name of the body, ", geo" is
+added to indicate that it is a geocentric orbit (cf. Selena/White Moon
+above).
 
 **End of swephprg3.pdf**
 
