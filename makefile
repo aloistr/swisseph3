@@ -86,10 +86,10 @@ swetest.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h
 swevents.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h swevents.h
 
 # built-in data as C constants, parsed by the library's own parsers (since
-# 3.02): 'make builtin' after a change of ephe/sefstars.txt or ephe/seorbel.txt
+# 3.02): 'make builtin' after a change of ephe/optional/sefstars.txt or ephe/optional/seorbel.txt
 mkbuiltin: mkbuiltin.c libswe.a
 	cc $(OP) -o mkbuiltin mkbuiltin.c libswe.a -lm -ldl
 
 builtin: mkbuiltin
-	./mkbuiltin stars ephe/sefstars.txt sefstars_dat.c
-	./mkbuiltin fict ephe/seorbel.txt seorbel_dat.c
+	./mkbuiltin stars ephe/optional/sefstars.txt sefstars_dat.c
+	./mkbuiltin fict ephe/optional/seorbel.txt seorbel_dat.c

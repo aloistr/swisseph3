@@ -1,7 +1,7 @@
 // mkbuiltin: writes the built-in data of the library as C constants, parsed
 // with the parsers of the library itself (since 3.02):
-//   mkbuiltin stars ephe/sefstars.txt sefstars_dat.c
-//   mkbuiltin fict ephe/seorbel.txt seorbel_dat.c
+//   mkbuiltin stars ephe/optional/sefstars.txt sefstars_dat.c
+//   mkbuiltin fict ephe/optional/seorbel.txt seorbel_dat.c
 // Not part of the library; made with 'make builtin'.
 /* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 

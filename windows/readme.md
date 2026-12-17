@@ -42,7 +42,9 @@ these data, and calculations in parallel threads could crash.
 The ephemeris for 1200 CE to 2400 CE (files sepl_12.se3 and sepl_18.se3) is
 built into the DLLs; for this time range no ephemeris files are needed. For
 other years, install the files sepl_*.se3 and seplm*.se3 of folder ephe;
-for asteroid files (.se1) see the readme of this repository.
+for asteroid files (.se1) see the readme of this repository. The fixed
+stars and fictitious bodies are also built in; the files sefstars.txt and
+seorbel.txt (folder ephe/optional) are needed only to change their data.
 
 The default ephemeris path on Windows is \sweph\ephe\ on the current drive.
 A program can set another path with swe_set_ephe_path(); the environment

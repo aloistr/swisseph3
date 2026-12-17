@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 17-dec-2026 10:48
+Revision 17-dec-2026 10:52
 
 Release 3.02.00
 
@@ -1542,22 +1542,21 @@ transit calculations you could run into troubles.
 
 ### 3.2.3 Fictitious planets
 
-Fictitious planets have numbers greater than or equal to 40. The users
-can define their own fictitious planets. The Keplerian orbital elements
-of these planets must be written into the file [seorbel.txt]{.file}. The function
-[swe_calc_ut()]{.fn} (or [swe_calc()]{.fn}) looks for the file [seorbel.txt]{.file} in
-the ephemeris path set by [swe_set_ephe_path()]{.fn}. If no orbital
-elements file is found there, the library uses its built-in data of
-[seorbel.txt]{.file} (since 3.02; the bodies of the file of the distribution,
-parsed and compiled into the library), so all of them are available
-without a file. A file found is read once and kept until [swe_close()]{.fn}
-or [swe_set_ephe_path()]{.fn}.
-A file in the ephemeris path always has priority: users can add their own
-bodies there. A library built with `SE3_NOBUILTIN` has no built-in data;
-without a file it uses the built-in orbital elements of the above
-mentioned [Uranian planets](#Hlk477832209) and some other bodies (the
-first 15 bodies). The planet number of a fictitious planet is defined
-as
+Fictitious planets have numbers greater than or equal to 40. Since
+release 3.02 the orbital elements of the file [seorbel.txt]{.file} of the
+distribution are compiled into the library, so all its bodies are
+available without a file. The file is in the folder ephe/optional of the
+distribution; it belongs into the ephemeris path only if you want to
+change the elements or add your own fictitious planets.
+
+The function [swe_calc_ut()]{.fn} (or [swe_calc()]{.fn}) looks for the file
+[seorbel.txt]{.file} in the ephemeris path set by [swe_set_ephe_path()]{.fn}. A file
+found there has priority over the built-in data; it is read once and kept
+until [swe_close()]{.fn} or [swe_set_ephe_path()]{.fn}. A library built with
+`SE3_NOBUILTIN` has no built-in data; without a file it uses the built-in
+orbital elements of the above mentioned [Uranian planets](#Hlk477832209)
+and some other bodies (the first 15 bodies). The planet number of a
+fictitious planet is defined as
 
 -   `ipl =` `SE_FICT_OFFSET_1` + `number_of_object_in_seorbel_txt`;
 
@@ -2300,14 +2299,18 @@ computation is wanted
 -   `serr[256] =` character string to contain error messages in case of
 error.
 
-The fixed stars functions search the fixed stars data file
-[sefstars.txt]{.file} in the ephemeris path. If it is not found, the library uses its built-in data of
-[sefstars.txt]{.file} (since 3.02; the stars of the file of the distribution,
-parsed and compiled into the library); [swe_get_current_file_data()]{.fn} with ifno = 4 then
-returns the bare file name "sefstars.txt" (the search for the file happens once,
-until [swe_close()]{.fn} or [swe_set_ephe_path()]{.fn}). A file in the ephemeris path
-always has priority: users can add their own stars there. A library
-built with `SE3_NOBUILTIN` has no built-in data.
+Since release 3.02 the stars of the file [sefstars.txt]{.file} of the
+distribution are compiled into the library, so the fixed stars functions
+work without a file. The file is in the folder ephe/optional of the
+distribution; it belongs into the ephemeris path only if you want to
+change star data or add your own stars.
+
+The fixed stars functions search the file [sefstars.txt]{.file} in the
+ephemeris path. A file found there has priority over the built-in data;
+without a file, [swe_get_current_file_data()]{.fn} with ifno = 4 returns the
+bare file name "sefstars.txt" for the built-in data. The search for the
+file happens once, until [swe_close()]{.fn} or [swe_set_ephe_path()]{.fn}. A
+library built with `SE3_NOBUILTIN` has no built-in data.
 
 The fixed star functions keep star data in memory until [swe_close()]{.fn}:
 [swe_fixstar2()]{.fn} and [swe_fixstar2_mag()]{.fn} all stars of the file,
@@ -7129,8 +7132,10 @@ Built-in data of [sefstars.txt]{.file} and [seorbel.txt]{.file}
 ([sefstars_dat.c]{.file}, [seorbel_dat.c]{.file}: the records parsed into C
 constants by the new program [mkbuiltin.c]{.file} with the parsers of the
 library, make builtin; no file reading): the fixed stars and all fictitious bodies of
-[seorbel.txt]{.file} (e.g. Planet_9) work without data files (3.2.3, 6.2). A file
-in the ephemeris path still has priority; the files are searched
+[seorbel.txt]{.file} (e.g. Planet_9) work without data files (3.2.3, 6.2). The two files
+are now in the folder ephe/optional of the distribution, not in ephe: a
+file in the ephemeris path is needed only to change data, and it has
+priority; the files are searched
 once, until [swe_close()]{.fn} or [swe_set_ephe_path()]{.fn}, and
 [seorbel.txt]{.file} is read once instead of on every call.
 [swe_get_current_file_data()]{.fn} with ifno = 4 returns "sefstars.txt" for the
