@@ -5,7 +5,7 @@
  * on the Swiss Ephemeris mailing list.
 
 **************************************************************/
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -243,7 +243,6 @@ int max_cols = MAX_COLS;
 
 #define J2000           2451545.0  /* 2000 January 1.5 */
 #define square_sum(x)   (x[0]*x[0]+x[1]*x[1]+x[2]*x[2])
-#define SEFLG_EPHMASK   (SEFLG_JPLEPH|SEFLG_SWIEPH)
 #define SUN_RADIUS      (959.63 / 3600 * DEGTORAD)  /*  Meeus germ. p 391 */
 #define VENUS_RADIUS	(8.34 / 3600 * DEGTORAD) /* AA96 E43 */
 #define MERCURY_RADIUS	(3.36 / 3600 * DEGTORAD) /* AA96 E43 */
@@ -301,9 +300,9 @@ char cmdline[4 * AS_MAXCH];
 char *stit = "Planetary Phenomena";
 
 #ifdef _WIN32
-# define   EPHEPATH SE_EPHE_PATH	// default ephemeris path of the library
+#  define   EPHEPATH SE_EPHE_PATH	// default ephemeris path of the library
 #else
-# define   EPHEPATH "/home/ephe"
+#  define   EPHEPATH "/home/ephe"
 #endif
 
 static char *dms(double x, int iflag);
@@ -1833,7 +1832,7 @@ static void print_item(char *s, double teph, double dpos, double delon, double d
     PrintLn();
     line_count++;
   }
-# endif
+#endif
 }
 
 static char *dms(double x, int iflag)

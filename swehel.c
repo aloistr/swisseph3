@@ -13,7 +13,7 @@
   Problem reports can be sent to victor.reijs@gmail.com or dieter@astro.ch
   
   Copyright (c) Victor Reijs, 2008
-  Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+  Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -72,17 +72,13 @@
 #include "sweph.h"
 #include "swephlib.h"
 
-/* test mode for the heliacal functions (moved here from swephexp.h) */
-#define SIMULATE_VICTORVB 1
 #include <sys/stat.h>
 
 #define PLSV   0 /*if Planet, Lunar and Stellar Visibility formula is needed PLSV=1*/
 #define criticalangle   0.0 /*[deg]*/
 #define BNIGHT   	1479.0 /*[nL]*/
 #define BNIGHT_FACTOR   1.0
-#define PI		M_PI
 #define Min2Deg   (1.0 / 60.0)
-#define SWEHEL_DEBUG  0
 #define DONE  1
 #define MaxTryHours   4 
 #define TimeStepDefault	1
@@ -277,19 +273,6 @@ static double OpticFactor(double Bback, double kX, double *dobs, double JDNDaysU
   Fa = pow((Pst / OpticDia), 2);
   Fr = (1 + 0.03 * pow((OpticMag * ObjectSize / CVA(Bback, SNi, helflag)), 2)) / pow(SNi, 2);
   Fm = pow(OpticMag, 2);
-#if SWEHEL_DEBUG
-  fprintf(stderr, "Pst=%f\n", Pst);
-  fprintf(stderr, "Fb =%f\n", Fb);
-  fprintf(stderr, "Fe =%f\n", Fe);
-  fprintf(stderr, "Ft =%f\n", Ft);
-  fprintf(stderr, "Fp =%f\n", Fp);
-  fprintf(stderr, "Fa =%f\n", Fa);
-  fprintf(stderr, "Fm =%f\n", Fm);
-  fprintf(stderr, "Fsc=%f\n", Fsc);
-  fprintf(stderr, "Fci=%f\n", Fci);
-  fprintf(stderr, "Fcb=%f\n", Fcb);
-  fprintf(stderr, "Fr =%f\n", Fr );
-#endif
   if (TypeFactor == 0) 
     return Fb * Fe * Ft * Fp * Fa * Fr * Fsc * Fci;
   else
@@ -298,12 +281,25 @@ static double OpticFactor(double Bback, double kX, double *dobs, double JDNDaysU
 
 /*###################################################################
 */
+// copy of a name into a buffer of AS_MAXCH bytes, cut if longer (since 3.02;
+// until 3.01.01 a long name from swe_vis_limit_mag() overflowed the stack;
+// report T. van der Ham, 7-dec-2026, sec-01)
+static void strcpy_maxch(char *dst, const char *src)
+{
+  if (src == NULL) {
+    *dst = '\0';
+    return;
+  }
+  strncpy(dst, src, AS_MAXCH - 1);
+  dst[AS_MAXCH - 1] = '\0';
+}
+
 static int32 DeterObject(char *ObjectName)
 {
   char s[AS_MAXCH];
   char *sp;
   int32 ipl;
-  strcpy(s, ObjectName);
+  strcpy_maxch(s, ObjectName);
   for (sp = s; *sp != '\0'; sp++)
     *sp = tolower(*sp);
   if (strncmp(s, "sun", 3) == 0)
@@ -338,7 +334,7 @@ static int32 call_swe_fixstar(struct swe_data *swed, char *star, double tjd, int
 {
   int32 retval;
   char star2[AS_MAXCH];
-  strcpy(star2, star);
+  strcpy_maxch(star2, star);
   retval =  swe_ctx_fixstar(swed, star2, tjd, iflag, xx, serr);
   return retval;
 }
@@ -353,13 +349,13 @@ static int32 call_swe_fixstar_mag(struct swe_data *swed, char *star, double *mag
     *mag = swed->helc.fixstar_mag;
     return OK;
   }
-  strcpy(star2, star);
+  strcpy_maxch(star2, star);
   retval = swe_ctx_fixstar_mag(swed, star2, &swed->helc.fixstar_mag, serr);
   *mag = swed->helc.fixstar_mag;
-  // the name is kept only after a successful lookup (until 3.01.00 a failed
+  // the name is kept only after a successful lookup (until 3.01 a failed
   // lookup was kept, and the next call returned OK with magnitude 0)
   if (retval == OK)
-    strcpy(swed->helc.fixstar_mag_star, star);
+    strcpy_maxch(swed->helc.fixstar_mag_star, star);
   else
     *swed->helc.fixstar_mag_star = '\0';
   return retval;
@@ -372,126 +368,24 @@ static int32 call_swe_rise_trans(struct swe_data *swed, double tjd, int32 ipl, c
   int32 retval;
   int32 iflag = helflag & (SEFLG_JPLEPH|SEFLG_SWIEPH);
   char star2[AS_MAXCH];
-  strcpy(star2, star);
+  strcpy_maxch(star2, star);
   retval = swe_ctx_rise_trans(swed, tjd, ipl, star2, iflag, eventtype, dgeo, atpress, attemp, tret, serr);
   return retval;
 }
 
-/* 
- * Written by Dieter Koch:
- * Fast function for risings and settings of planets, can be used instead of 
- * swe_rise_trans(), which is much slower.
- * For circumpolar and near-circumpolar planets use swe_rise_trans(), or 
- * generally use it for geographical latitudes higher than 58N/S.
- * For fixed stars, swe_rise_trans() is fast enough.
- */
-static int32 calc_rise_and_set(struct swe_data *swed, double tjd_start, int32 ipl, double *dgeo, double *datm, int32 eventflag, int32 helflag, double *trise, char *serr)
-{
-  int retc = OK, i;
-  double sda, xs[6], xx[6], xaz[6], xaz2[6], dfac = 1/365.25;
-  double rdi, rh;
-  double tjd0 = tjd_start, tjdrise;
-  double tjdnoon = (int) tjd0 - dgeo[0] / 15.0 / 24.0;
-  int32 iflag = helflag & (SEFLG_JPLEPH|SEFLG_SWIEPH);
-  int32 epheflag = iflag;
-  iflag |= SEFLG_EQUATORIAL;
-  if (!(helflag & SE_HELFLAG_HIGH_PRECISION)) 
-    iflag |= SEFLG_NONUT|SEFLG_TRUEPOS;
-  if (swe_ctx_calc_ut(swed, tjd0, SE_SUN, iflag, xs, serr) == 0) {
-    if (serr != NULL)
-      strcpy(serr, "error in calc_rise_and_set(): calc(sun) failed ");
-    return ERR;
-  }
-  if (swe_ctx_calc_ut(swed, tjd0, ipl, iflag, xx, serr) == 0) {
-    if (serr != NULL)
-      strcpy(serr, "error in calc_rise_and_set(): calc(sun) failed ");
-    return ERR;
-  }
-  tjdnoon -= swe_degnorm(xs[0] - xx[0])/360.0 + 0;
-  /* is planet above horizon or below? */
-  swe_ctx_azalt(swed, tjd0, SE_EQU2HOR, dgeo, datm[0], datm[1], xx, xaz);
-if (eventflag & SE_CALC_RISE) {
-  if (xaz[2] > 0) {
-    while (tjdnoon - tjd0 < 0.5) {/*printf("e");*/tjdnoon += 1;}
-    while (tjdnoon - tjd0 > 1.5) {/*printf("f");*/tjdnoon -= 1;}
-  } else {
-    while (tjdnoon - tjd0 < 0.0) {/*printf("g");*/tjdnoon += 1;}
-    while (tjdnoon - tjd0 > 1.0) {/*printf("h");*/tjdnoon -= 1;}
-  }
-} else {
-  if (xaz[2] > 0) {
-    while (tjd0 - tjdnoon > 0.5) {/*printf("a");*/ tjdnoon += 1;}
-    while (tjd0 - tjdnoon < -0.5) {/*printf("b");*/ tjdnoon -= 1;}
-  } else {
-    while (tjd0 - tjdnoon > 0.0) {/*printf("c");*/ tjdnoon += 1;}
-    while (tjd0 - tjdnoon < -1.0) {/*printf("d");*/ tjdnoon -= 1;}
-  }
-}
-  /* position of planet */
-  if (swe_ctx_calc_ut(swed, tjdnoon, ipl, iflag, xx, serr) == ERR) {
-    if (serr != NULL)
-      strcpy(serr, "error in calc_rise_and_set(): calc(sun) failed ");
-    return ERR;
-  }
-  /* apparent radius of solar disk (ignoring refraction) */
-  rdi = 0;
-  if (ipl == SE_SUN) 
-    rdi = asin(696000000.0 / 1.49597870691e+11 / xx[2]) / DEGTORAD;
-  else if (ipl == SE_MOON)
-    rdi = asin(1737000.0 / 1.49597870691e+11 / xx[2]) / DEGTORAD;
-  if (eventflag & SE_BIT_DISC_CENTER)
-    rdi = 0;
-  /* true altitude of sun, when it appears at the horizon */
-  /* refraction for a body visible at the horizon at 0m above sea,
-   * atmospheric temperature 10 deg C, atmospheric pressure 1013.25 is 34.5 arcmin*/
-  rh = -(34.5 / 60.0 + rdi);
-  /* semidiurnal arc of sun */
-  sda = acos(-tan(dgeo[1] * DEGTORAD) * tan(xx[1] * DEGTORAD)) * RADTODEG;
-  /* rough rising and setting times */
-  if (eventflag & SE_CALC_RISE)
-    tjdrise = tjdnoon - sda / 360.0;
-  else
-    tjdrise = tjdnoon + sda / 360.0;
-  /*ph->tset = tjd_start + sda / 360.0;*/
-  /* now calculate more accurate rising and setting times.
-   * use vertical speed in order to determine crossing of the horizon  
-   * refraction of 34' and solar disk diameter of 16' = 50' = 0.84 deg */
-  iflag = epheflag|SEFLG_SPEED|SEFLG_EQUATORIAL;
-  if (ipl == SE_MOON)
-    iflag |= SEFLG_TOPOCTR;
-  if (!(helflag & SE_HELFLAG_HIGH_PRECISION)) 
-    iflag |= SEFLG_NONUT|SEFLG_TRUEPOS;
-  for (i = 0; i < 2; i++) {
-    if (swe_ctx_calc_ut(swed, tjdrise, ipl, iflag, xx, serr) == ERR) {
-      /*fprintf(stderr, "hev4 tjd=%f, ipl=%d, iflag=%d\n", tjdrise, ipl, iflag);*/
-      return ERR;
-    }
-    swe_ctx_azalt(swed, tjdrise, SE_EQU2HOR, dgeo, datm[0], datm[1], xx, xaz);
-    xx[0] -= xx[3] * dfac; 
-    xx[1] -= xx[4] * dfac;
-    swe_ctx_azalt(swed, tjdrise - dfac, SE_EQU2HOR, dgeo, datm[0], datm[1], xx, xaz2);
-    tjdrise -= (xaz[1] - rh) / (xaz[1] - xaz2[1]) *  dfac;
-    /*fprintf(stderr, "%f\n", ph->trise);*/
-  }
-  *trise = tjdrise;
-  return retc;
-}
-
+/* rise or set of a planet or star for the heliacal functions. Since 3.02
+ * always swe_rise_trans(); until 3.01, for planets below 63 deg latitude,
+ * the faster calc_rise_and_set() with a simplified model (fixed refraction
+ * 34.5 arcmin, no nutation, true positions), which Dieter Koch had written for
+ * speed; he agreed to replace it (13-dec-2026). */
 static int32 my_rise_trans(struct swe_data *swed, double tjd, int32 ipl, char* starname, int32 eventtype, int32 helflag, double *dgeo, double *datm, double *tret, char *serr)
 {
-  int retc = OK;
-  if (starname != NULL && *starname != '\0')
+  if (starname != NULL && *starname != 0)
     ipl = DeterObject(starname);
-  /* for non-circumpolar planets we can use a faster algorithm */
-  /*if (!(helflag & SE_HELFLAG_HIGH_PRECISION) && ipl != -1 && fabs(dgeo[1]) < 58) {*/
-  if (ipl != -1 && fabs(dgeo[1]) < 63) {
-    retc = calc_rise_and_set(swed, tjd, ipl, dgeo, datm, eventtype, helflag, tret, serr);
-  /* for stars and circumpolar planets we use a rigorous algorithm */
-  } else {
-    retc = call_swe_rise_trans(swed, tjd, ipl, starname, helflag, eventtype, dgeo, datm[0], datm[1], tret, serr);
-  }
-/*  printf("%f, %f\n", tjd, *tret);*/
-  return retc;
+  // a planet given by name: not as a star name to swe_rise_trans()
+  if (ipl != -1)
+    starname = "";
+  return call_swe_rise_trans(swed, tjd, ipl, starname, helflag, eventtype, dgeo, datm[0], datm[1], tret, serr);
 }
 
 /*###################################################################
@@ -530,21 +424,6 @@ static double SunRA(struct swe_data *swed, double JDNDaysUT, int32 helflag, char
   *serr = '\0';
   if (JDNDaysUT == swed->helc.sunra_tjd)
     return swed->helc.sunra;
-#ifndef SIMULATE_VICTORVB
-  if (1) { /*helflag & SE_HELFLAG_HIGH_PRECISION) {*/
-    double tjd_tt;
-    double x[6];
-    int32 epheflag = helflag & (SEFLG_JPLEPH|SEFLG_SWIEPH);
-    int32 iflag = epheflag | SEFLG_EQUATORIAL;
-    iflag |= SEFLG_NONUT | SEFLG_TRUEPOS;
-    tjd_tt = JDNDaysUT + swe_ctx_deltat_ex(swed, JDNDaysUT, epheflag, serr);
-    if (swe_ctx_calc(swed, tjd_tt, SE_SUN, iflag, x, serr) != ERR) {
-      swed->helc.sunra = x[0];
-      swed->helc.sunra_tjd = JDNDaysUT;
-      return swed->helc.sunra;
-    }
-  }
-#endif
   swe_revjul(JDNDaysUT, calflag, &iyar, &imon, &iday, &dut); /* this seems to be much faster than calling swe_revjul() ! Note: only because SunRA is called 1000s of times */
   swed->helc.sunra_tjd = JDNDaysUT;
   swed->helc.sunra = swe_degnorm((imon + (iday - 1) / 30.4 - 3.69) * 30);
@@ -573,12 +452,9 @@ static double TopoAltfromAppAlt(double AppAlt, double TempE, double PresE)
   double R = 0;
   double retalt = 0;
   if (AppAlt >= LowestAppAlt) {
-    if (AppAlt > 17.904104638432)
-      R = 0.97 / tan(AppAlt * DEGTORAD);
-    else
-      R = (34.46 + 4.23 * AppAlt + 0.004 * AppAlt * AppAlt) / (1 + 0.505 * AppAlt + 0.0845 * AppAlt * AppAlt);
-    R = (PresE - 80) / 930 / (1 + 0.00008 * (R + 39) * (TempE - 10)) * R;
-    retalt = AppAlt - R * Min2Deg;
+    // Sinclair refraction in degrees (until 3.01 a copy of the formula, in arcmin * Min2Deg)
+    R = swi_calc_astronomical_refr(AppAlt, PresE, TempE);
+    retalt = AppAlt - R;
   } else {
     retalt = AppAlt;
   }
@@ -683,7 +559,7 @@ static int32 ObjectLoc(struct swe_data *swed, double JDNDaysUT, double *dgeo, do
       if (Angle == 0)
 	*dret = xaz[1];
       if (Angle == 4)
-	*dret = AppAltfromTopoAlt(xaz[1], datm[0], datm[1], helflag);
+	*dret = AppAltfromTopoAlt(xaz[1], datm[1], datm[0], helflag);  // temperature, pressure (until 3.01 swapped)
       if (Angle == 1) {
 	xaz[0] += 180;
 	if (xaz[0] >= 360)
@@ -799,12 +675,6 @@ static double kOZ(struct swe_data *swed, double AltS, double sunra, double Lat)
   if (altslim < 0)
     altslim = 0;
   CHANGEKO = (100 - 11.6 * mymin(6, altslim)) / 100;
-if ((0)) {
-  static int a = 0;
-  if (a == 0)
-    printf("bsk=%f %f\n", kOZret, AltS);
-  a = 1;
-}
   swed->helc.koz = kOZret * CHANGEKO;
   return swed->helc.koz;
 }
@@ -883,10 +753,8 @@ static double ka(struct swe_data *swed, double AltS, double sunra, double Lat, d
     }
   } else {
     /* From Schaefer , Archaeoastronomy, XV, 2000, page 128 */
-#ifdef SIMULATE_VICTORVB
     if (RH <= 0.00000001) RH = 0.00000001;
     if (RH >= 99.99999999) RH = 99.99999999;
-#endif
     kaact = 0.1 * exp(-1 * HeightEye / scaleHaerosol) * pow(1 - 0.32 / log(RH / 100.0), 1.33) * (1 + 0.33 * SL * sin(sunra * DEGTORAD));
     kaact = kaact * pow(LAMBDA / 0.55, -1.3);
   }
@@ -1229,12 +1097,6 @@ static double Bsky(struct swe_data *swed, double AltO, double AziO, double AltM,
       Bsky += Bday(swed, AltO, AziO, AltS, AziS, sunra, Lat, HeightEye, datm, helflag, serr);
     } else {
       Bsky += mymin(Bday(swed, AltO, AziO, AltS, AziS, sunra, Lat, HeightEye, datm, helflag, serr), Btwi(swed, AltO, AziO, AltS, AziS, sunra, Lat, HeightEye, datm, helflag, serr));
-if ((0)) {
-  static int a = 0;
-  if (a == 0)
-    printf("bsk=%f\n", Bsky);
-  a = 1;
-}
     }
   }
   /* if max. Bm [1E7] <5% of Bsky don't add Bm*/
@@ -1279,10 +1141,6 @@ static void default_heliacal_parameters(double *datm, double *dgeo, double *dobs
       datm[2] = 40;
     /* note: datm[3] / VR defaults outside this function */
   } else {
-#ifndef SIMULATE_VICTORVB
-    if (datm[2] <= 0.00000001) datm[2] = 0.00000001;
-    if (datm[2] >= 99.99999999) datm[2] = 99.99999999;
-#endif
   }
   /* age of observer */
   if (dobs[0] == 0)
@@ -1332,12 +1190,6 @@ static double VisLimMagn(struct swe_data *swed, double *dobs, double AltO, doubl
   Bsk = Bsky(swed, AltO, AziO, AltM, AziM, JDNDaysUT, AltS, AziS, sunra, Lat, HeightEye, datm, helflag, serr);
   /* Schaefer, Astronomy and the limits of vision, Archaeoastronomy, 1993 Verder:*/
   kX = Deltam(swed, AltO, AltS, sunra, Lat, HeightEye, datm, helflag, serr);
-if ((0)) {
-  static int a = 0;
-  if (a == 0)
-    printf("bsk=%f, kx=%f\n", Bsk, kX);
-  a = 1;
-}
   /* influence of age*/
   /*Fa = mymax(1, pow(p(23, Bsk) / p(Age, Bsk), 2)); */
   CorrFactor1 = OpticFactor(Bsk, kX, dobs, JDNDaysUT, "", 1, helflag);
@@ -1369,13 +1221,6 @@ if ((0)) {
   /*Bsk = Bsk / CorrFactor1;*/
   Bsk = Bsk * CorrFactor1;
   Th = C1 * pow(1 + sqrt(C2 * Bsk), 2) * CorrFactor2;
-#if SWEHEL_DEBUG
-  fprintf(stderr, "Bsk=%f, ", Bsk);
-  fprintf(stderr, "kX =%f, ", kX);
-  fprintf(stderr, "Th =%f, ", Th);
-  fprintf(stderr, "CorrFactor1=%f, ", CorrFactor1);
-  fprintf(stderr, "CorrFactor2=%f\n", CorrFactor2);
-#endif
   /* Visual limiting magnitude of point source*/
   return -16.57 - 2.5 * (log(Th) / log10);
 }
@@ -1401,6 +1246,7 @@ static char *tolower_string_star(char *str)
 */
 static int32 vis_limit_mag_body(struct swe_data *swed, double tjdut, double *dgeo, double *datm, double *dobs, char *ObjectName, int32 helflag, double *dret, char *serr)
 {
+  double datm_loc[4], dobs_loc[6];  // copies: the caller's arrays stay unchanged
   int32 retval = OK, i, scotopic_flag = 0;
   double AltO, AziO, AltM, AziM, AltS, AziS;
   double sunra;
@@ -1416,6 +1262,13 @@ static int32 vis_limit_mag_body(struct swe_data *swed, double tjdut, double *dge
   swi_init_swed_if_start(swed);  /* first, so that the caches of this file in swed.helc are never wiped */
   swi_set_tid_acc(swed, tjdut, helflag, 0, serr);
   sunra = SunRA(swed, tjdut, helflag, serr);
+  // the defaults go into copies (since 3.02; until 3.01 they were written
+  // into the caller's datm[] and dobs[], and a reused array kept the
+  // atmosphere of the previous place)
+  memcpy(datm_loc, datm, sizeof(datm_loc));
+  memcpy(dobs_loc, dobs, sizeof(dobs_loc));
+  datm = datm_loc;
+  dobs = dobs_loc;
   default_heliacal_parameters(datm, dgeo, dobs, helflag);
   swe_ctx_set_topo(swed, dgeo[0], dgeo[1], dgeo[2]);
   if (ObjectLoc(swed, tjdut, dgeo, datm, ObjectName, 0, helflag, &AltO, serr) == ERR)
@@ -1448,21 +1301,6 @@ static int32 vis_limit_mag_body(struct swe_data *swed, double tjdut, double *dge
     if (ObjectLoc(swed, tjdut, dgeo, datm, "moon", 1, helflag, &AziM, serr) == ERR)
       return ERR;
   }
-#if SWEHEL_DEBUG
-{
-  int i;
-  for (i = 0; i < 6;i++)
-    printf("dobs[%d] = %f\n", i, dobs[i]);
-  printf("AltO = %.10f, AziO = %.10f\n", AltO, AziO);
-  printf("AltM = %.10f, AziM = %.10f\n", AltM, AziM);
-  printf("AltS = %.10f, AziS = %.10f\n", AltS, AziS);
-  printf("JD = %.10f\n", tjdut);
-  printf("lat = %f, eyeh = %f\n", dgeo[1], dgeo[2]);
-  for (i = 0; i < 4;i++)
-    printf("datm[%d] = %f\n", i, datm[i]);
-  printf("helflag = %d\n", helflag);
-}
-#endif
   dret[0] = VisLimMagn(swed, dobs, AltO, AziO, AltM, AziM, tjdut, AltS, AziS, sunra, dgeo[1], dgeo[2], datm, helflag, &scotopic_flag, serr);
   dret[1] = AltO;
   dret[2] = AziO;
@@ -1485,8 +1323,13 @@ int32 CALL_CONV swe_ctx_vis_limit_mag(struct swe_data *swed, double tjdut, doubl
 {
   struct topo_save ts;
   int32 retc;
+  char ObjectName2[AS_MAXCH];
+  // local copy, cut at AS_MAXCH - 1 bytes (since 3.02; until 3.01.01 a long
+  // name overflowed DeterObject(), and the caller's name was lowercased
+  // in place; T. van der Ham, sec-01)
+  strcpy_maxch(ObjectName2, ObjectName);
   swi_topo_save(swed, &ts);
-  retc = vis_limit_mag_body(swed, tjdut, dgeo, datm, dobs, ObjectName, helflag, dret, serr);
+  retc = vis_limit_mag_body(swed, tjdut, dgeo, datm, dobs, ObjectName2, helflag, dret, serr);
   swi_topo_restore(swed, &ts);
   return retc;
 }
@@ -1557,12 +1400,20 @@ static int32 TopoArcVisionis(struct swe_data *swed, double Magn, double *dobs, d
 
 int32 CALL_CONV swe_ctx_topo_arcus_visionis(struct swe_data *swed, double tjdut, double *dgeo, double *datm, double *dobs, int32 helflag, double mag, double azi_obj, double alt_obj, double azi_sun, double azi_moon, double alt_moon, double *dret, char *serr)
 {
+  double datm_loc[4], dobs_loc[6];  // copies: the caller's arrays stay unchanged
   double sunra;
   swi_init_swed_if_start(swed);  /* first, so that the caches of this file in swed.helc are never wiped */
   swi_set_tid_acc(swed, tjdut, helflag, 0, serr);
   sunra = SunRA(swed, tjdut, helflag, serr);
   if (serr != NULL && *serr != '\0')
     return ERR;
+  // the defaults go into copies (since 3.02; until 3.01 they were written
+  // into the caller's datm[] and dobs[], and a reused array kept the
+  // atmosphere of the previous place)
+  memcpy(datm_loc, datm, sizeof(datm_loc));
+  memcpy(dobs_loc, dobs, sizeof(dobs_loc));
+  datm = datm_loc;
+  dobs = dobs_loc;
   default_heliacal_parameters(datm, dgeo, dobs, helflag);
   return TopoArcVisionis(swed, mag, dobs, alt_obj, azi_obj, alt_moon, azi_moon, tjdut, azi_sun, sunra, dgeo[1], dgeo[2], datm, helflag, dret, serr);
 }
@@ -1658,6 +1509,7 @@ static int32 HeliacalAngle(struct swe_data *swed, double Magn, double *dobs, dou
 
 int32 CALL_CONV swe_ctx_heliacal_angle(struct swe_data *swed, double tjdut, double *dgeo, double *datm, double *dobs, int32 helflag, double mag, double azi_obj, double azi_sun, double azi_moon, double alt_moon, double *dret, char *serr)
 {
+  double datm_loc[4], dobs_loc[6];  // copies: the caller's arrays stay unchanged
   if (dgeo[2] < SEI_ECL_GEOALT_MIN || dgeo[2] > SEI_ECL_GEOALT_MAX) {
     if (serr != NULL)
       sprintf(serr, "location for heliacal events must be between %.0f and %.0f m above sea", SEI_ECL_GEOALT_MIN, SEI_ECL_GEOALT_MAX);
@@ -1665,6 +1517,13 @@ int32 CALL_CONV swe_ctx_heliacal_angle(struct swe_data *swed, double tjdut, doub
   }
   swi_init_swed_if_start(swed);  /* first, so that the caches of this file in swed.helc are never wiped */
   swi_set_tid_acc(swed, tjdut, helflag, 0, serr);
+  // the defaults go into copies (since 3.02; until 3.01 they were written
+  // into the caller's datm[] and dobs[], and a reused array kept the
+  // atmosphere of the previous place)
+  memcpy(datm_loc, datm, sizeof(datm_loc));
+  memcpy(dobs_loc, dobs, sizeof(dobs_loc));
+  datm = datm_loc;
+  dobs = dobs_loc;
   default_heliacal_parameters(datm, dgeo, dobs, helflag);
   return HeliacalAngle(swed, mag, dobs, azi_obj, alt_moon, azi_moon, tjdut, azi_sun, dgeo, datm, helflag, dret, serr);
 }
@@ -1832,6 +1691,7 @@ static void strcpy_VBsafe(char *sout, char *sin)
 */
 static int32 heliacal_pheno_ut_body(struct swe_data *swed, double JDNDaysUT, double *dgeo, double *datm, double *dobs, char *ObjectNameIn, int32 TypeEvent, int32 helflag, double *darr, char *serr)
 {
+  double datm_loc[4], dobs_loc[6];  // copies: the caller's arrays stay unchanged
   double AziS, AltS, AltS2, AziO, AltO, AltO2, GeoAltO, AppAltO, DAZact, TAVact, ParO, MagnO;
   double ARCVact, ARCLact, kact, WMoon, LMoon = 0, qYal, qCrit;
   double RiseSetO, RiseSetS, Lag, TbYallop, TfirstVR, TlastVR, TbVR;
@@ -1856,6 +1716,13 @@ static int32 heliacal_pheno_ut_body(struct swe_data *swed, double JDNDaysUT, dou
      may be too short, so we have to make sure we have enough space */
   strcpy_VBsafe(ObjectName, ObjectNameIn);
   tolower_string_star(ObjectName);
+  // the defaults go into copies (since 3.02; until 3.01 they were written
+  // into the caller's datm[] and dobs[], and a reused array kept the
+  // atmosphere of the previous place)
+  memcpy(datm_loc, datm, sizeof(datm_loc));
+  memcpy(dobs_loc, dobs, sizeof(dobs_loc));
+  datm = datm_loc;
+  dobs = dobs_loc;
   default_heliacal_parameters(datm, dgeo, dobs, helflag);
   swe_ctx_set_topo(swed, dgeo[0], dgeo[1], dgeo[2]);
   retval = ObjectLoc(swed, JDNDaysUT, dgeo, datm, "sun", 1, helflag, &AziS, serr);
@@ -2126,17 +1993,27 @@ static int32 moon_event_arc_vis(struct swe_data *swed, double JDNDaysUTStart, do
   /* start 30 days later if TypeEvent=4 (1) */
   if (TypeEvent == 1) JDNDaysUT = JDNDaysUT + 30;
   /* determination of new moon date */
-  swe_ctx_pheno_ut(swed, JDNDaysUT, Planet, iflag, x, serr);
+  // since 3.02 with check of the return value and a limit of 60 days (until
+  // 3.01 an error of swe_pheno_ut() left the phase unchanged, without end)
+  if (swe_ctx_pheno_ut(swed, JDNDaysUT, Planet, iflag, x, serr) == ERR)
+    return ERR;
   phase2 = x[0];
   goingup = 0;
+  JDNDaysUTi = JDNDaysUT;
   do {
     JDNDaysUT = JDNDaysUT + Daystep;
     phase1 = phase2;
-    swe_ctx_pheno_ut(swed, JDNDaysUT, Planet, iflag, x, serr);
+    if (swe_ctx_pheno_ut(swed, JDNDaysUT, Planet, iflag, x, serr) == ERR)
+      return ERR;
     phase2 = x[0];
     if (phase2 > phase1) 
       goingup = 1;
-  } while (goingup == 0 || (goingup == 1 && (phase2 > phase1)));
+  } while ((goingup == 0 || (goingup == 1 && (phase2 > phase1))) && fabs(JDNDaysUT - JDNDaysUTi) < 60);
+  if (fabs(JDNDaysUT - JDNDaysUTi) >= 60) {
+    if (serr != NULL)
+      strcpy(serr, "new moon not found within 60 days");
+    return ERR;
+  }
   /* fix the date to get the day with the smallest phase (nwest moon) */
   JDNDaysUT = JDNDaysUT - Daystep;
   /* initialize the date to look for set */
@@ -2192,7 +2069,7 @@ static int32 heliacal_ut_arc_vis(struct swe_data *swed, double JDNDaysUTStart, d
   double Trise, sunsangle, Theliacal, Tdelta, Angle;
   double TimeStep, TimePointer, OldestMinTAV, MinTAVoud, MinTAVact, extrax, TbVR = 0;
   double AziS, AltS, AziO, AltO, DeltaAlt;
-  double direct, Pressure, Temperature, d;
+  double direct, Pressure, Temperature, d, tloop0;
   int32 epheflag, retval = OK;
   int32 iflag, Planet, eventtype;
   int32 TypeEvent = TypeEventIn;
@@ -2355,6 +2232,7 @@ static int32 heliacal_ut_arc_vis(struct swe_data *swed, double JDNDaysUTStart, d
       MinTAVoud = OldestMinTAV;
     }
     /*TimePointer = TimePointer - Timestep*/
+    tloop0 = TimePointer;
     do {
       TimePointer = TimePointer + TimeStep;
       OldestMinTAV = MinTAVoud;
@@ -2365,11 +2243,19 @@ static int32 heliacal_ut_arc_vis(struct swe_data *swed, double JDNDaysUTStart, d
 	extrax = x2min(MinTAVact, MinTAVoud, OldestMinTAV);
 	TbVR = TimePointer - (1 - extrax) * TimeStep;
       }
-    } while (TbVR == 0);
+    } while (TbVR == 0 && fabs(TimePointer - tloop0) < 1);
+    // no minimum within one day (since 3.02; until 3.01 the search had no end)
+    if (TbVR == 0) {
+      dret[0] = JDNDaysUTinp;
+      retval = -2;
+      sprintf(serr, "heliacal event not found: no minimum of the arcus visionis within one day\n");
+      goto swe_heliacal_err;
+    }
     JDNarcvisUT = TbVR;
   }
   /*if (strncmp(AVkind, "pto", 3) == 0) */
   if (helflag & SE_HELFLAG_AVKIND_PTO) {
+    tloop0 = JDNarcvisUT;
     do {
       OudeDatum = JDNarcvisUT;
       JDNarcvisUT = JDNarcvisUT - direct;
@@ -2385,7 +2271,15 @@ static int32 heliacal_ut_arc_vis(struct swe_data *swed, double JDNDaysUTStart, d
       xin[1] = x[1];
       swe_ctx_azalt(swed, JDNarcvisUT, SE_EQU2HOR, dgeo, Pressure, Temperature, xin, xaz);
       Angle = xaz[1];
-    } while (Angle > 0);
+    } while (Angle > 0 && fabs(JDNarcvisUT - tloop0) < 1);
+    // an object that is circumpolar at the place never gets below the horizon
+    // (since 3.02; until 3.01 the search went back in time without end)
+    if (Angle > 0) {
+      dret[0] = JDNDaysUTinp;
+      retval = -2;
+      sprintf(serr, "heliacal event not found: the object does not rise or set (circumpolar)\n");
+      goto swe_heliacal_err;
+    }
     JDNarcvisUT = (JDNarcvisUT + OudeDatum) / 2.0;
   }
   if (JDNarcvisUT < -9999999 || JDNarcvisUT > 9999999) {
@@ -2395,6 +2289,9 @@ static int32 heliacal_ut_arc_vis(struct swe_data *swed, double JDNDaysUTStart, d
     goto swe_heliacal_err;
   }
   dret[0] = JDNarcvisUT;
+  // until 3.01 the method PTO returned the flags of its last call of
+  // swe_calc() or swe_fixstar() (e.g. 36434) instead of OK
+  retval = OK;
 swe_heliacal_err:
   if (serr_ret != NULL && *serr != '\0')
     strcpy(serr_ret, serr);
@@ -2409,7 +2306,7 @@ static int32 get_asc_obl(struct swe_data *swed, double tjd, int32 ipl, char *sta
   double x[6], adp;
   char s[AS_MAXCH];
   char star2[AS_MAXCH];
-  strcpy(star2, star);
+  strcpy_maxch(star2, star);
   if (ipl == -1) {
     if ((retval = swe_ctx_fixstar(swed, star2, tjd, epheflag | SEFLG_EQUATORIAL, x, serr)) == ERR)
       return ERR;
@@ -2420,7 +2317,7 @@ static int32 get_asc_obl(struct swe_data *swed, double tjd, int32 ipl, char *sta
   adp = tan(dgeo[1] * DEGTORAD) * tan(x[1] * DEGTORAD);
   if (fabs(adp) > 1) {
     if (star != NULL && *star != '\0')
-      strcpy(s, star);
+      strcpy_maxch(s, star);
     else
       swe_ctx_get_planet_name(swed, ipl, s);
     sprintf(serr, "%s is circumpolar, cannot calculate heliacal event", s);
@@ -2600,7 +2497,7 @@ static int32 find_conjunct_sun(struct swe_data *swed, double tjd_start, int32 ip
   }
   if (nfound == 0) {
     if (serr != NULL)
-      sprintf(serr, "conjunction with the sun not found within one synodic period of JD %.1f", tjdcon);
+      { char sj[40]; sprintf(serr, "conjunction with the sun not found within one synodic period of JD %s", swi_fmt_double(tjdcon, 1, sj)); }
     return ERR;
   }
   *tjd = tfound;
@@ -3290,6 +3187,7 @@ static int32 heliacal_ut(struct swe_data *swed, double JDNDaysUTStart, double *d
 */
 static int32 heliacal_ut_body(struct swe_data *swed, double JDNDaysUTStart, double *dgeo, double *datm, double *dobs, char *ObjectNameIn, int32 TypeEvent, int32 helflag, double *dret, char *serr_ret)
 {
+  double datm_loc[4], dobs_loc[6];  // copies: the caller's arrays stay unchanged
   int32 retval, Planet;
   int32 epheflag = helflag & (SEFLG_JPLEPH|SEFLG_SWIEPH);
   char ObjectName[AS_MAXCH], serr[AS_MAXCH] = "", s[AS_MAXCH];  // serr initialised since 3.01.01
@@ -3330,6 +3228,13 @@ static int32 heliacal_ut_body(struct swe_data *swed, double JDNDaysUTStart, doub
      may be too short, so we have to make sure we have enough space */
   strcpy_VBsafe(ObjectName, ObjectNameIn);
   tolower_string_star(ObjectName);
+  // the defaults go into copies (since 3.02; until 3.01 they were written
+  // into the caller's datm[] and dobs[], and a reused array kept the
+  // atmosphere of the previous place)
+  memcpy(datm_loc, datm, sizeof(datm_loc));
+  memcpy(dobs_loc, dobs, sizeof(dobs_loc));
+  datm = datm_loc;
+  dobs = dobs_loc;
   default_heliacal_parameters(datm, dgeo, dobs, helflag);
   swe_ctx_set_topo(swed, dgeo[0], dgeo[1], dgeo[2]);
   Planet = DeterObject(ObjectName);

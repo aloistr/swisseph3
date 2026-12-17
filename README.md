@@ -27,7 +27,9 @@ https://github.com/aloistr/swisseph3/tree/main/ephe
 Each file covers 600 years and contains the planets, the Moon and the
 asteroids Ceres, Pallas, Juno, Vesta, Chiron and Pholus. Folder ephe also
 contains seasnam.txt (asteroid names), sefstars.txt (fixed stars) and
-seorbel.txt (fictitious bodies).
+seorbel.txt (fictitious bodies). Since release 3.02.00 the data of
+sefstars.txt and seorbel.txt are also compiled into the library; a file
+in the ephemeris path has priority.
 
 ## Swiss Ephemeris 3 documentation
 

@@ -3,13 +3,13 @@
 CFLAGS = -g -Wall -fPIC -Wunused-but-set-variable # -DHAVE_FMEMOPEN=0
 
 OP=$(CFLAGS)
-SWEVERSION=3.01.01
+SWEVERSION=3.02.00
 
 # directory with the binary ephemeris files sepl_18.se3 and sepl_12.se3,
 # needed only by target 'sepl'
 EPHE_DIR = /home/ephe
 
-SWEOBJ = swecl.o sweph.o swephlib.o swejpl.o swemmoon.o swemplan.o swedate.o swehouse.o swehel.o sepl_18.o sepl_12.o
+SWEOBJ = swecl.o sweph.o swephlib.o swejpl.o swemmoon.o swemplan.o swedate.o swehouse.o swehel.o swecross.o swefixstar.o swesid.o swefile.o sweapp.o sepl_18.o sepl_12.o sefstars_dat.o seorbel_dat.o
 
 .c.o :
 	cc $(OP) -c $<
@@ -44,6 +44,17 @@ test: libswe.a
 test.exp: libswe.a
 	cd setest && rm -f setest && $(MAKE) setest && ./setest -g t
 
+.PHONY: utest utest.exp
+# unit tests of internal functions (utest/): output must equal expected.txt
+# bit by bit; utest.exp generates expected.txt (only from a verified state)
+utest: libswe.a
+	cd utest && rm -f utest && $(MAKE) -s utest && ./utest > out.txt && \
+	if cmp -s expected.txt out.txt; then echo "utest: OK, $$(grep -c . out.txt) lines identical"; \
+	else diff expected.txt out.txt | head -40; echo "utest: DIFFERENCES"; exit 1; fi
+
+utest.exp: libswe.a
+	cd utest && rm -f utest && $(MAKE) -s utest && ./utest > expected.txt && echo "utest: expected.txt written, $$(grep -c . expected.txt) lines"
+
 # generate built-in ephemeris files sepl_18.o etc.
 sepl:
 	./bin2c.pl	$(EPHE_DIR)/sepl_18.se3 sepl_18.c
@@ -56,7 +67,7 @@ clean:
 
 ###
 swecl.o: swejpl.h sweodef.h swephexp.h swedll.h sweph.h swephlib.h
-swedate.o: swephexp.h sweodef.h swedll.h sweph.h
+swedate.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h
 swehel.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h
 swehouse.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h swehouse.h
 swejpl.o: swephexp.h sweodef.h swedll.h sweph.h swejpl.h
@@ -65,6 +76,20 @@ swectx.o: swephexp.h sweodef.h swedll.h
 swemmoon.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h
 swemplan.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h
 sweph.o: swejpl.h sweodef.h swephexp.h swedll.h sweph.h swephlib.h
+swecross.o: sweodef.h swephexp.h swedll.h sweph.h swephlib.h
+swefixstar.o: swejpl.h sweodef.h swephexp.h swedll.h sweph.h swephlib.h
+swesid.o: swejpl.h sweodef.h swephexp.h swedll.h sweph.h swephlib.h
+swefile.o: swejpl.h sweodef.h swephexp.h swedll.h sweph.h swephlib.h
+sweapp.o: swejpl.h sweodef.h swephexp.h swedll.h sweph.h swephlib.h
 swephlib.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h swenut2000a.h
 swetest.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h
 swevents.o: swephexp.h sweodef.h swedll.h sweph.h swephlib.h swevents.h
+
+# built-in data as C constants, parsed by the library's own parsers (since
+# 3.02): 'make builtin' after a change of ephe/sefstars.txt or ephe/seorbel.txt
+mkbuiltin: mkbuiltin.c libswe.a
+	cc $(OP) -o mkbuiltin mkbuiltin.c libswe.a -lm -ldl
+
+builtin: mkbuiltin
+	./mkbuiltin stars ephe/sefstars.txt sefstars_dat.c
+	./mkbuiltin fict ephe/seorbel.txt seorbel_dat.c

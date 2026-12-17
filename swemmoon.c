@@ -3,7 +3,7 @@
  * Steve Moshier's analytical lunar ephemeris
 
 **************************************************************/
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -1102,7 +1102,7 @@ static double corr_mean_node(struct swe_data *swed, double J, int iflag)
 int swi_mean_node(struct swe_data *swed, double J, int32 iflag, double *pol, char *serr)
 {
   struct moon_work mw, *w = &mw;
-  char s[AS_MAXCH];
+  char s[AS_MAXCH], sj[40];
   double dcor;
   memset(w, 0, sizeof(struct moon_work));
   w->T = (J-J2000)/36525.0;
@@ -1110,10 +1110,11 @@ int swi_mean_node(struct swe_data *swed, double J, int32 iflag, double *pol, cha
   w->T3 = w->T*w->T2;
   w->T4 = w->T2*w->T2;
   /* with elements of Moshier's lunar theory, fitted to the JPL ephemeris */
-  if (J < MOSHNDEPH_START || J > MOSHNDEPH_END) {
+  // NaN-safe since 3.02 (until 3.01.01 a NaN date crashed; T. van der Ham)
+  if (!(J >= MOSHNDEPH_START && J <= MOSHNDEPH_END)) {
     if (serr != NULL) {
-      sprintf(s, "jd %f outside mean node range %.2f .. %.2f ",
-		    J, MOSHNDEPH_START, MOSHNDEPH_END);
+      sprintf(s, "jd %s outside mean node range %.2f .. %.2f ",
+		    swi_fmt_double(J, 6, sj), MOSHNDEPH_START, MOSHNDEPH_END);
       if (strlen(serr) + strlen(s) < AS_MAXCH)
 	strcat(serr, s);
     }
@@ -1180,17 +1181,18 @@ int swi_mean_apog(struct swe_data *swed, double J, int32 iflag, double *pol, cha
 {
   struct moon_work mw, *w = &mw;
   double node, dcor;
-  char s[AS_MAXCH];
+  char s[AS_MAXCH], sj[40];
   memset(w, 0, sizeof(struct moon_work));
   w->T = (J-J2000)/36525.0;
   w->T2 = w->T*w->T;
   w->T3 = w->T*w->T2;
   w->T4 = w->T2*w->T2;
   /* with elements of Moshier's lunar theory, fitted to the JPL ephemeris */
-  if (J < MOSHNDEPH_START || J > MOSHNDEPH_END) {
+  // NaN-safe since 3.02 (until 3.01.01 a NaN date crashed; T. van der Ham)
+  if (!(J >= MOSHNDEPH_START && J <= MOSHNDEPH_END)) {
     if (serr != NULL) {
-      sprintf(s, "jd %f outside mean apogee range %.2f .. %.2f ",
-		    J, MOSHNDEPH_START, MOSHNDEPH_END);
+      sprintf(s, "jd %s outside mean apogee range %.2f .. %.2f ",
+		    swi_fmt_double(J, 6, sj), MOSHNDEPH_START, MOSHNDEPH_END);
       if (strlen(serr) + strlen(s) < AS_MAXCH)
 	strcat(serr, s);
     }

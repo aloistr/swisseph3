@@ -4,7 +4,7 @@ module swehouse.c
 house and (simple) aspect calculation 
 
 ************************************************************/
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -197,7 +197,7 @@ static double plac_pole_slope(double cusp, double tanfi, double fac, double sine
 static double AscDashPole(double x, double f, double sine, double cose);
 static double plac_speed(double rectasc, double cusp, double f, double tanfi, double fac, double sine, double cose);
 static int CalcH(double th, double fi, double ekl, char hsy, struct houses *hsp);
-static int sidereal_houses_ecl_t0(struct swe_data *swed, double tjde, 
+static int sidereal_houses_frame(struct swe_data *swed, int ssypl, double tjde, 
 			   int32 iflag,
                            double armc, 
                            double eps, 
@@ -218,18 +218,6 @@ static int sidereal_houses_trad(struct swe_data *swed, double tjde,
                            double eps, 
                            double nutl, 
                            double lat, 
-			   int hsys, 
-                           double *cusp, 
-                           double *ascmc,
-			   double *cusp_speed,
-			   double *ascmc_speed,
-			   char *serr);
-static int sidereal_houses_ssypl(struct swe_data *swed, double tjde, 
-			   int32 iflag,
-                           double armc, 
-                           double eps, 
-                           double *nutlo, 
-                           double lat,
 			   int hsys, 
                            double *cusp, 
                            double *ascmc,
@@ -384,9 +372,9 @@ int CALL_CONV swe_ctx_houses_ex2(struct swe_data *swed, double tjd_ut,
   }
   if (iflag & SEFLG_SIDEREAL) { 
     if (sip->sid_mode & SE_SIDBIT_ECL_T0)
-      retc = sidereal_houses_ecl_t0(swed, tjde, iflag, armc, eps_mean + nutlo[1], nutlo, geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
+      retc = sidereal_houses_frame(swed, 0, tjde, iflag, armc, eps_mean + nutlo[1], nutlo, geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
     else if (sip->sid_mode & SE_SIDBIT_SSY_PLANE)
-      retc = sidereal_houses_ssypl(swed, tjde, iflag, armc, eps_mean + nutlo[1], nutlo, geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
+      retc = sidereal_houses_frame(swed, 1, tjde, iflag, armc, eps_mean + nutlo[1], nutlo, geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
     else
       retc = sidereal_houses_trad(swed, tjde, iflag, armc, eps_mean + nutlo[1], nutlo[0], geolat, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);
   } else {
@@ -459,7 +447,11 @@ int CALL_CONV swe_houses_ex2(double tjd_ut,
  * 6. subtract this distance from all house cusps.
  * 7. subtract ayanamsa_t0 from all house cusps.
  */
-static int sidereal_houses_ecl_t0(struct swe_data *swed, double tjde, 
+/* Sidereal houses in the ECL_T0 (ssypl == 0) and SSY_PLANE (ssypl == 1)
+ * modes, the procedures described above and below (until 3.01 two functions
+ * sidereal_houses_ecl_t0() and sidereal_houses_ssypl() with the same
+ * skeleton). */
+static int sidereal_houses_frame(struct swe_data *swed, int ssypl, double tjde, 
 			   int32 iflag,
                            double armc, 
                            double eps, 
@@ -473,72 +465,99 @@ static int sidereal_houses_ecl_t0(struct swe_data *swed, double tjde,
 			   char *serr)
 {
   int i, retc = OK;
-  double epsx, dvpx, dvpxe;
+  double x0[6];
+  double epsx, eps2000 = 0, dvpx, dvpxe, x00 = 0;
   double armcx;
   struct sid_data *sip = &swed->sidd;
   int ito;
-  if (toupper(hsys) == 'G')
+  int ihs = toupper(hsys);
+  int ihs2 = hsys;
+  if (ihs == 'G')
     ito = 36;
   else
     ito = 12;
+  // whole sign houses: computed as equal houses, cut to the sidereal sign
+  // boundaries below (since 3.02, as in sidereal_houses_trad())
+  if (ihs == 'W')
+    ihs2 = 'E';
   /* steps 1, 2 and 5: auxiliary obliquity, distance dvpx of the auxiliary
-   * vernal point from the vernal point at t, distance dvpxe of the auxiliary
-   * vernal point from the vernal point of t0 */
-  ecl_t0_frame(swed, tjde, eps, nutlo, &dvpx, &epsx, &dvpxe);
+   * vernal point from the vernal point at t (ECL_T0) or from the mean vernal
+   * point at t (SSY_PLANE), distance dvpxe of the auxiliary vernal point from
+   * the vernal point of t0 (ECL_T0) or from the sidereal zero point of 2000
+   * (SSY_PLANE) */
+  if (ssypl) {
+    eps2000 = swi_epsiln(swed, J2000, 0);
+    ssypl_frame(swed, tjde, eps, nutlo, &dvpx, &epsx, &dvpxe);
+  } else {
+    ecl_t0_frame(swed, tjde, eps, nutlo, &dvpx, &epsx, &dvpxe);
+  }
   /* auxiliary armc */
   armcx = swe_degnorm(armc - dvpx);        /* 3 */
   /* compute axes and houses: */
-  retc = swe_ctx_houses_armc_ex2(swed, armcx, lat, epsx, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);  /* 4 */
+  retc = swe_ctx_houses_armc_ex2(swed, armcx, lat, epsx, ihs2, cusp, ascmc, cusp_speed, ascmc_speed, serr);  /* 4 */
   /* On failure only the twelve Porphyry cusps exist, and swe_houses_armc_ex2()
    * has cleared 13 to 36. The loops below would otherwise subtract the ayanamsa
    * from those cleared elements and hand the caller values that look like
    * ordinary cusps rather than the "not computed" they are. */
   if (retc < 0)
     ito = 12;
-  for (i = 1; i <= ito; i++)                     /* 6, 7 */
-    cusp[i] = swe_degnorm(cusp[i] - dvpxe - sip->ayan_t0);
-  for (i = 0; i <= SE_NASCMC; i++) {
+  if (ssypl) {
+    /* ayanamsa between t0 and J2000, measured on solar system plane: */
+    /* position of zero point of t0 */
+    x0[0] = 1; 
+    x0[1] = x0[2] = 0; 
+    /* zero point of t0 in J2000 system */
+    if (sip->t0 != J2000)
+      swi_precess(swed, x0, sip->t0, 0, J_TO_J2000);
+    /* zero point to ecliptic 2000 */
+    swi_coortrf(x0, x0, eps2000);
+    /* to solar system plane */
+    swi_cartpol(x0, x0); 
+    x0[0] -= SSY_PLANE_NODE_E2000;
+    swi_polcart(x0, x0);
+    swi_coortrf(x0, x0, SSY_PLANE_INCL);
+    swi_cartpol(x0, x0);
+    x0[0] += SSY_PLANE_NODE;
+    x00 = x0[0] * RADTODEG;                       /* 7 */
+  }
+  // ECL_T0: steps 6, 7 (x00 = 0); SSY_PLANE: steps 6, 8, 9
+  for (i = 1; i <= ito; i++) {
+    cusp[i] = swe_degnorm(cusp[i] - dvpxe - sip->ayan_t0 - x00);
+    if (ihs == 'W')  // whole sign houses
+      cusp[i] -= fmod(cusp[i], 30);
+  }
+  // ascmc[8], ascmc[9] stay 0 (until 3.01 "<= SE_NASCMC" shifted ascmc[8])
+  for (i = 0; i < SE_NASCMC; i++) {
     if (i == 2)	/* armc */
       continue;
-    ascmc[i] = swe_degnorm(ascmc[i] - dvpxe - sip->ayan_t0);
+    ascmc[i] = swe_degnorm(ascmc[i] - dvpxe - sip->ayan_t0 - x00);
   }
-  if (hsys == 'N') { /* 1 = 0° Aries */
+  if (ihs == 'N') { /* 1 = 0° Aries; also 'n' since 3.02 */
     for (i = 1; i <= ito; i++) {
       cusp[i] = (i - 1) * 30;
     }
   }
   if (cusp_speed != NULL || ascmc_speed != NULL)
-    sidereal_frame_speeds(swed, 0, tjde, iflag, hsys, ito, cusp_speed, ascmc_speed);
+    sidereal_frame_speeds(swed, ssypl, tjde, iflag, ihs, ito, cusp_speed, ascmc_speed);
+  // whole sign and 0 Aries cusps stand still in the sidereal frame
+  if ((ihs == 'W' || ihs == 'N') && cusp_speed != NULL) {
+    for (i = 1; i <= ito; i++)
+      cusp_speed[i] = 0;
+  }
   return retc;
 }
 
-/* Frame of the ECL_T0 mode at tjde (steps 1, 2 and 5 of the procedure
- * above): the distance dvpx of the auxiliary vernal point from the vernal
- * point at tjde, on the equator; the auxiliary obliquity epsx; the distance
- * dvpxe of the auxiliary vernal point from the vernal point of t0, on the
- * ecliptic of t0. eps is the true obliquity and nutlo the nutation of tjde,
- * in degrees. */
-static void ecl_t0_frame(struct swe_data *swed, double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe)
+/* Common part of ecl_t0_frame() and ssypl_frame() (until 3.01 a copy in
+ * each): x[0..5] is the zero point of the sidereal plane and its motion, on
+ * the mean equator of tjde; to the true equator, auxiliary obliquity epsx,
+ * auxiliary vernal point, its distance dvpx from the vernal point on the
+ * equator and dvpxe from the zero point on the sidereal plane. */
+static void aux_vernal_point(double *x, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe)
 {
   int j;
-  double x[6], xvpx[6], x2[6], epst0, xnorm[6];
+  double xvpx[6], x2[6], xnorm[6];
   double rxy, rxyz, c2, sgn, fac;
-  struct sid_data *sip = &swed->sidd;
-  /* epsilon at t0 */
-  epst0 = swi_epsiln(swed, sip->t0, 0);
-  /* cartesian coordinates of an imaginary moving body on the
-   * the mean ecliptic of t0; we take the vernal point: */
-  x[0] = x[4] = 1; 
-  x[1] = x[2] = x[3] = x[5] = 0;
-  /* to equator */
-  swi_coortrf(x, x, -epst0);
-  swi_coortrf(x+3, x+3, -epst0);
-  /* to tjd_et */
-  swi_precess(swed, x, sip->t0, 0, J_TO_J2000);
-  swi_precess(swed, x, tjde, 0, J2000_TO_J);
-  swi_precess(swed, x+3, sip->t0, 0, J_TO_J2000);
-  swi_precess(swed, x+3, tjde, 0, J2000_TO_J);
-  /* to true equator of tjd_et */
+  // to true equator of tjde
   swi_coortrf(x, x, (eps - nutlo[1]) * DEGTORAD);
   swi_coortrf(x+3, x+3, (eps - nutlo[1]) * DEGTORAD);
   swi_cartpol_sp(x, x);
@@ -562,12 +581,38 @@ static void ecl_t0_frame(struct swe_data *swed, double tjde, double eps, double 
   for (j = 0; j <= 2; j++)
     xvpx[j] = (x[j] - fac * x[j+3]) * sgn;      /* 1b */
   /* distance of the auxiliary vernal point from 
-   * the zero point at tjd_et (a section on the equator): */
+   * the (mean) vernal point at tjd_et (a section on the equator): */
   swi_cartpol(xvpx, x2);
   *dvpx = x2[0] * RADTODEG;                      /* 2 */
-  /* distance between auxiliary vernal point and
-   * vernal point of t0 (a section on the sidereal plane) */
+  // distance from the zero point of the sidereal plane (a section on it)
   *dvpxe = swi_vec_angle(x, xvpx) * RADTODEG;  /* 5 */
+}
+
+/* Frame of the ECL_T0 mode at tjde (steps 1, 2 and 5 of the procedure
+ * above): the distance dvpx of the auxiliary vernal point from the vernal
+ * point at tjde, on the equator; the auxiliary obliquity epsx; the distance
+ * dvpxe of the auxiliary vernal point from the vernal point of t0, on the
+ * ecliptic of t0. eps is the true obliquity and nutlo the nutation of tjde,
+ * in degrees. */
+static void ecl_t0_frame(struct swe_data *swed, double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe)
+{
+  double x[6], epst0;
+  struct sid_data *sip = &swed->sidd;
+  /* epsilon at t0 */
+  epst0 = swi_epsiln(swed, sip->t0, 0);
+  /* cartesian coordinates of an imaginary moving body on the
+   * the mean ecliptic of t0; we take the vernal point: */
+  x[0] = x[4] = 1; 
+  x[1] = x[2] = x[3] = x[5] = 0;
+  /* to equator */
+  swi_coortrf(x, x, -epst0);
+  swi_coortrf(x+3, x+3, -epst0);
+  /* to tjd_et */
+  swi_precess(swed, x, sip->t0, 0, J_TO_J2000);
+  swi_precess(swed, x, tjde, 0, J2000_TO_J);
+  swi_precess(swed, x+3, sip->t0, 0, J_TO_J2000);
+  swi_precess(swed, x+3, tjde, 0, J2000_TO_J);
+  aux_vernal_point(x, eps, nutlo, dvpx, epsx, dvpxe);
   if (tjde < sip->t0)
     *dvpxe = -*dvpxe;
 }
@@ -592,77 +637,6 @@ static void ecl_t0_frame(struct swe_data *swed, double tjde, double eps, double 
  * 8. subtract ayanamsa_t0 from all house cusps.
  * 9. subtract ayanamsa_2000 from all house cusps.
  */
-static int sidereal_houses_ssypl(struct swe_data *swed, double tjde, 
-			   int32 iflag,
-                           double armc, 
-                           double eps, 
-                           double *nutlo, 
-                           double lat, 
-			   int hsys, 
-                           double *cusp, 
-                           double *ascmc,
-			   double *cusp_speed,
-			   double *ascmc_speed,
-			   char *serr)
-{
-  int i, retc = OK;
-  double x0[6];
-  double epsx, eps2000, dvpx, dvpxe, x00;
-  double armcx;
-  struct sid_data *sip = &swed->sidd;
-  int ito;
-  if (toupper(hsys) == 'G')
-    ito = 36;
-  else
-    ito = 12;
-  eps2000 = swi_epsiln(swed, J2000, 0);
-  /* steps 1, 2 and 5: auxiliary obliquity, distance dvpx of the auxiliary
-   * vernal point from the mean vernal point at t, distance dvpxe of the
-   * auxiliary vernal point from the sidereal zero point of 2000 */
-  ssypl_frame(swed, tjde, eps, nutlo, &dvpx, &epsx, &dvpxe);
-  /* auxiliary armc */
-  armcx = swe_degnorm(armc - dvpx);        /* 3 */
-  /* compute axes and houses: */
-  retc = swe_ctx_houses_armc_ex2(swed, armcx, lat, epsx, hsys, cusp, ascmc, cusp_speed, ascmc_speed, serr);  /* 4 */
-  /* On failure only the twelve Porphyry cusps exist, and swe_houses_armc_ex2()
-   * has cleared 13 to 36. The loops below would otherwise subtract the ayanamsa
-   * from those cleared elements and hand the caller values that look like
-   * ordinary cusps rather than the "not computed" they are. */
-  if (retc < 0)
-    ito = 12;
-  /* ayanamsa between t0 and J2000, measured on solar system plane: */
-  /* position of zero point of t0 */
-  x0[0] = 1; 
-  x0[1] = x0[2] = 0; 
-  /* zero point of t0 in J2000 system */
-  if (sip->t0 != J2000)
-    swi_precess(swed, x0, sip->t0, 0, J_TO_J2000);
-  /* zero point to ecliptic 2000 */
-  swi_coortrf(x0, x0, eps2000);
-  /* to solar system plane */
-  swi_cartpol(x0, x0); 
-  x0[0] -= SSY_PLANE_NODE_E2000;
-  swi_polcart(x0, x0);
-  swi_coortrf(x0, x0, SSY_PLANE_INCL);
-  swi_cartpol(x0, x0);
-  x0[0] += SSY_PLANE_NODE;
-  x00 = x0[0] * RADTODEG;                       /* 7 */
-  for (i = 1; i <= ito; i++)                     /* 6, 8, 9 */
-    cusp[i] = swe_degnorm(cusp[i] - dvpxe - sip->ayan_t0 - x00);
-  for (i = 0; i <= SE_NASCMC; i++) {
-    if (i == 2)	/* armc */
-      continue;
-    ascmc[i] = swe_degnorm(ascmc[i] - dvpxe - sip->ayan_t0 - x00);
-  }
-  if (hsys == 'N') { /* 1 = 0° Aries */
-    for (i = 1; i <= ito; i++) {
-      cusp[i] = (i - 1) * 30;
-    }
-  }
-  if (cusp_speed != NULL || ascmc_speed != NULL)
-    sidereal_frame_speeds(swed, 1, tjde, iflag, hsys, ito, cusp_speed, ascmc_speed);
-  return retc;
-}
 
 /* Frame of the SSY_PLANE mode at tjde (steps 1, 2 and 5 of the procedure
  * above): the distance dvpx of the auxiliary vernal point from the mean
@@ -672,9 +646,7 @@ static int sidereal_houses_ssypl(struct swe_data *swed, double tjde,
  * the nutation of tjde, in degrees. */
 static void ssypl_frame(struct swe_data *swed, double tjde, double eps, double *nutlo, double *dvpx, double *epsx, double *dvpxe)
 {
-  int j;
-  double x[6], xvpx[6], x2[6], xnorm[6];
-  double rxy, rxyz, c2, eps2000, sgn, fac;
+  double x[6], eps2000;
   eps2000 = swi_epsiln(swed, J2000, 0);
   /* cartesian coordinates of the zero point on the
    * the solar system rotation plane */
@@ -692,38 +664,7 @@ static void ssypl_frame(struct swe_data *swed, double tjde, double eps, double *
   /* to mean equator of t */
   swi_precess(swed, x, tjde, 0, J2000_TO_J);
   swi_precess(swed, x+3, tjde, 0, J2000_TO_J);
-  /* to true equator of t */
-  swi_coortrf(x, x, (eps - nutlo[1]) * DEGTORAD);
-  swi_coortrf(x+3, x+3, (eps - nutlo[1]) * DEGTORAD);
-  swi_cartpol_sp(x, x);
-  x[0] += nutlo[0] * DEGTORAD;
-  swi_polcart_sp(x, x);
-  swi_coortrf(x, x, -eps * DEGTORAD);
-  swi_coortrf(x+3, x+3, -eps * DEGTORAD);
-  /* now, we have the moving point precessed to tjd_et.
-   * next, we compute the auxiliary epsilon: */
-  swi_cross_prod(x, x+3, xnorm);
-  rxy =  xnorm[0] * xnorm[0] + xnorm[1] * xnorm[1];
-  c2 = (rxy + xnorm[2] * xnorm[2]);
-  rxyz = sqrt(c2);
-  rxy = sqrt(rxy);
-  *epsx = asin(rxy / rxyz) * RADTODEG;           /* 1a */
-  /* auxiliary vernal point */
-  if (fabs(x[5]) < 1e-15)
-    x[5] = 1e-15;
-  fac = x[2] / x[5];
-  sgn = x[5] / fabs(x[5]);
-  for (j = 0; j <= 2; j++)
-    xvpx[j] = (x[j] - fac * x[j+3]) * sgn;      /* 1b */
-  /* distance of the auxiliary vernal point from 
-   * mean vernal point at tjd_et (a section on the equator): */
-  swi_cartpol(xvpx, x2);
-  *dvpx = x2[0] * RADTODEG;                      /* 2 */
-  /* distance between the auxiliary vernal point at t and
-   * the sidereal zero point of 2000 at t
-   * (a section on the sidereal plane).
-   */ 
-  *dvpxe = swi_vec_angle(x, xvpx) * RADTODEG;  /* 5 */
+  aux_vernal_point(x, eps, nutlo, dvpx, epsx, dvpxe);
                 /* (always positive for dates after 5400 bc) */
   *dvpxe -= SSY_PLANE_NODE * RADTODEG;
 }
@@ -742,7 +683,7 @@ static void ssypl_frame(struct swe_data *swed, double tjde, double eps, double *
  * ECL_T0 mode dvpxe changes sign at t0 (see ecl_t0_frame()), and with
  * nutation the cusps jump there (by about 25 arcsec for SE_SIDM_J2000 at
  * lat 47.4); within 0.1 day of t0 the difference is therefore taken on the
- * side of tjde, the side whose positions sidereal_houses_ecl_t0() returns.
+ * side of tjde, the side whose positions sidereal_houses_frame() returns.
  * armc (ascmc[2]) is armcx in these modes and gets ARMCS - d(dvpx)/dt;
  * 0 Aries cusps ('N') stand still. Before 2026-11-13 these modes returned the
  * speeds without the frame terms, about 4e-5 degrees per day too large. */
@@ -1324,8 +1265,1315 @@ double swi_armc_to_mc(double armc, double eps)
   return mc;
 }
 
-//#define DEBUG_PLAC_ITER 1
 #define VERY_SMALL_PLAC_ITER (1.0 / 360000.0 )
+/* Placidus or Gauquelin cusp ih by iteration of the pole height (until
+ * 3.01 six copies in CalcH). rectasc: right ascension of the cusp's hour
+ * circle, fh: pole height for the first approximation, pole arc =
+ * asind(tanfi * tant) * mul / div, kfrac: fraction of the semi-arc (for the
+ * speed and for the case tan(declination) = 0). Sets hsp->cusp[ih] and,
+ * with do_hspeed, hsp->cusp_speed[ih]; ERR if it does not converge. */
+static int plac_cusp_iter(struct houses *hsp, int ih, double rectasc, double fh, double mul, double div, double kfrac, double tanfi, double sine, double cose, int niter_max)
+{
+  double tant, f, cuspsv;
+  int i;
+  int tant_small;  /* the |tant| < VERY_SMALL branch fired and has already set
+		    * the speed, so plac_speed() must not overwrite it with a
+		    * pole height from an earlier iterate */
+  tant = tand(asind(sine * sind(Asc1(rectasc, fh, sine, cose))));
+  if (fabs(tant) < VERY_SMALL) {
+    hsp->cusp[ih] = rectasc;
+    if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(kfrac * tanfi), sine, cose);
+    return OK;
+  }
+  /* pole height */
+  f = atand(sind(asind(tanfi * tant) * mul / div) / tant);
+  hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
+  cuspsv = 0;
+  tant_small = 0;
+  for (i = 1; i <= niter_max; i++) {
+    tant = tand(asind(sine * sind(hsp->cusp[ih])));
+    if (fabs(tant) < VERY_SMALL) {
+      hsp->cusp[ih] = rectasc;
+      if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(kfrac * tanfi), sine, cose);
+      tant_small = 1;
+      break;
+    }
+    /* pole height */
+    f = atand(sind(asind(tanfi * tant) * mul / div) / tant);
+    hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
+    if (i > 1 && fabs(swe_difdeg2n(hsp->cusp[ih], cuspsv)) < VERY_SMALL_PLAC_ITER)
+      break;
+    cuspsv = hsp->cusp[ih];
+  }
+  if (i >= niter_max)
+    return ERR;
+  if (hsp->do_hspeed && ! tant_small) hsp->cusp_speed[ih] = plac_speed(rectasc, hsp->cusp[ih], f, tanfi, kfrac, sine, cose);
+  return OK;
+}
+
+/* local variables of CalcH(), shared with the functions of the house systems
+ * (until 3.01 one function of 1300 lines) */
+struct calch_vars {
+  double th, fi, ekl;
+  char hsy;
+  double tane, tanfi, cosfi, sinfi, tant, sina, cosa, th2, mc0;
+  double a, c, f, fh1, fh2, xh1, xh2, xs1, xs2, rectasc, ad3, acmc, vemc;
+  int i, ih, ih2, retc;
+  double sine, cose;
+  double x[3], krHorizonLon; /* BK 14.02.2006 */
+  int niter_max;
+};
+#define CALCH_OK 0
+#define CALCH_PORPHYRY 1	/* switch to Porphyry houses */
+static int calch_O(struct houses *hsp, struct calch_vars *v);
+
+/* house system 'A', 'E', part of CalcH() */
+static int calch_A(struct houses *hsp, struct calch_vars *v)
+{
+/* equal houses */
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    /* within polar circle we swap AC/DC if AC is on wrong side */
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+    hsp->cusp[1] = hsp->ac;
+  }
+  for (v->i = 2; v->i <=12; v->i++) {
+    hsp->cusp[v->i] = swe_degnorm(hsp->cusp[1] + (v->i-1) * 30);
+  }
+  if (hsp->do_hspeed) {
+    for (v->i = 1; v->i <=12; v->i++) {
+	hsp->cusp_speed[v->i] = hsp->ac_speed;
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'D', part of CalcH() */
+static int calch_D(struct houses *hsp, struct calch_vars *v)
+{
+/* equal, begin  at MC */
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    /* within polar circle we swap AC/DC if AC is on wrong side */
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+  }
+  hsp->cusp[10] = hsp->mc;
+  for (v->i = 11; v->i <= 12; v->i++) 
+    hsp->cusp[v->i] = swe_degnorm(hsp->cusp[10] + (v->i-10) * 30);
+  for (v->i = 1; v->i <= 9; v->i++) 
+    hsp->cusp[v->i] = swe_degnorm(hsp->cusp[10] + (v->i + 2) * 30);
+  if (hsp->do_hspeed) {
+    for (v->i = 1; v->i <=12; v->i++) {
+	hsp->cusp_speed[v->i] = hsp->mc_speed;
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'C', part of CalcH() */
+static int calch_C(struct houses *hsp, struct calch_vars *v)
+{
+// Campanus houses:
+  // Prime vertical is divided into 3 parts of 30° each, great circles from
+  // north point to south point go through these points and intersect ecliptic.
+  // pole height = shortest distance of plane from North pole,
+  // measured along declination circle.
+  // NP = North Pole, N = north point, P11 = house 11 point in prime vertical
+  // triangle NP - N - P11 , angle 30 at N, side fi between NP and N
+  // sin fh1 = sin fi * sin 30°,
+  v->fh1 = asind(sind (v->fi) / 2);
+  // triangle NP - N - P12 , angle 60 at N, side fi between NP and N
+  // sin fh2 = sin fi * sin 60°,
+  v->fh2 = asind(sqrt (3.0) / 2 * sind(v->fi)); 
+  v->cosfi = cosd(v->fi);
+  if (fabs(v->cosfi) == 0) {	/* '==' should be save! */ 
+    if (v->fi > 0)
+	v->xh1 = v->xh2 = 90; /* cosfi = VERY_SMALL; */
+    else
+	v->xh1 = v->xh2 = 270; /* cosfi = -VERY_SMALL; */
+  } else {
+    // triangle formed by equator, prime vertical, great circle 
+    // through P11, S and N
+    // with right angle between prime vertical and great circle
+    // side length xh1 on equ, 60 on prime vertical, angle fi between
+    // tan xh1 = tan 60 / cos fi = √3 / cos fi
+    v->xh1 = atand(sqrt (3.0) / v->cosfi);	
+    // side length xh2 on equ, 30° on prime vertical, angle fi between
+    // tan xh2 = tan 30 / cos fi = 1/√3 / cos fi
+    v->xh2 = atand(1 / sqrt (3.0) / v->cosfi);
+  }
+  hsp->cusp[11] = Asc1(v->th + 90 - v->xh1, v->fh1, v->sine, v->cose);
+  hsp->cusp[12] = Asc1(v->th + 90 - v->xh2, v->fh2, v->sine, v->cose);
+  hsp->cusp[2] = Asc1(v->th + 90 + v->xh2, v->fh2, v->sine, v->cose);
+  hsp->cusp[3] = Asc1(v->th + 90 + v->xh1, v->fh1, v->sine, v->cose);
+  if (hsp->do_hspeed) {
+    hsp->cusp_speed[11] = AscDash(v->th + 90 - v->xh1, v->fh1, v->sine, v->cose);
+    hsp->cusp_speed[12] = AscDash(v->th + 90 - v->xh2, v->fh2, v->sine, v->cose);
+    hsp->cusp_speed[2] = AscDash(v->th + 90 + v->xh2, v->fh2, v->sine, v->cose);
+    hsp->cusp_speed[3] = AscDash(v->th + 90 + v->xh1, v->fh1, v->sine, v->cose);
+  }
+  /* within polar circle, when mc sinks below horizon and 
+	 * ascendant changes to western hemisphere, all cusps
+   * must be added 180 degrees. 
+   * houses will be in clockwise direction */
+  if (fabs(v->fi) >= 90 - v->ekl) {  /* within polar circle */
+    v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    if (v->acmc < 0) {
+      hsp->ac = swe_degnorm(hsp->ac + 180);
+      hsp->mc = swe_degnorm(hsp->mc + 180);
+	for (v->i = 1; v->i <= 12; v->i++) {
+	  if (v->i >= 4 && v->i < 10) continue;
+	  hsp->cusp[v->i] = swe_degnorm(hsp->cusp[v->i] + 180);
+      }
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'H', part of CalcH() */
+static int calch_H(struct houses *hsp, struct calch_vars *v)
+{
+/* Horizon or Azimut system, similar to Campanus calulation */
+  if (v->fi > 0)
+    v->fi = 90 - v->fi;
+  else
+    v->fi = -90 - v->fi;
+  /* equator */
+  if (fabs(fabs(v->fi) - 90) < VERY_SMALL) {
+    if (v->fi < 0)
+	v->fi = -90 + VERY_SMALL;
+    else
+	v->fi = 90 - VERY_SMALL;
+  } 
+  v->th = swe_degnorm(v->th + 180);
+  v->fh1 = asind(sind (v->fi) / 2);
+  v->fh2 = asind(sqrt (3.0) / 2 * sind(v->fi)); 
+  v->cosfi = cosd(v->fi);
+  if (fabs(v->cosfi) == 0) {	/* '==' should be save! */ 
+    if (v->fi > 0)
+	v->xh1 = v->xh2 = 90; /* cosfi = VERY_SMALL; */
+    else
+	v->xh1 = v->xh2 = 270; /* cosfi = -VERY_SMALL; */
+  } else {
+    // triangle formed by equator, prime vertical, declination circle,
+    // with right angle between equator and declination circle:
+    // side length xh1 on equ, 60 on prime vertical, angle fi between
+    // tan xh1 = tan 60 / cos fi = √3 / cos fi
+    v->xh1 = atand(sqrt (3.0) / v->cosfi);	
+    // side length xh2 on equ, 30° on prime vertical, angle fi between
+    // tan xh2 = tan 30 / cos fi = 1/√3 / cos fi
+    v->xh2 = atand(1 / sqrt (3.0) / v->cosfi);
+  }
+  hsp->cusp[11] = Asc1(v->th + 90 - v->xh1, v->fh1, v->sine, v->cose);
+  hsp->cusp[12] = Asc1(v->th + 90 - v->xh2, v->fh2, v->sine, v->cose);
+  hsp->cusp[1] = Asc1(v->th + 90, v->fi, v->sine, v->cose);
+  hsp->cusp[2] = Asc1(v->th + 90 + v->xh2, v->fh2, v->sine, v->cose);
+  hsp->cusp[3] = Asc1(v->th + 90 + v->xh1, v->fh1, v->sine, v->cose);
+  if (hsp->do_hspeed) {
+    hsp->cusp_speed[11] = AscDash(v->th + 90 - v->xh1, v->fh1, v->sine, v->cose);
+    hsp->cusp_speed[12] = AscDash(v->th + 90 - v->xh2, v->fh2, v->sine, v->cose);
+    hsp->cusp_speed[1] = AscDash(v->th + 90, v->fi, v->sine, v->cose);
+    hsp->cusp_speed[2] = AscDash(v->th + 90 + v->xh2, v->fh2, v->sine, v->cose);
+    hsp->cusp_speed[3] = AscDash(v->th + 90 + v->xh1, v->fh1, v->sine, v->cose);
+  }
+  /* cusp 1 must lie in the east (hour angle 180 - 360 degrees; th was
+   * increased by 180 above, the cusps are turned by 180 below). Within
+   * the tropics the transformed fi is >= 90 - ekl, and Asc1() can return
+   * the western intersection of the prime vertical with the ecliptic;
+   * then the cusps 1 - 3, 11, 12 are turned by 180 degrees. (Until Nov.
+   * 2026 the polar circle rule of the other systems stood here; with the
+   * transformed fi it did not catch this case: at the equator cusp 1 was
+   * in the west for half of all ARMC.) */
+  {
+    double c1 = swe_degnorm(hsp->cusp[1] + 180);
+    double ra = swe_degnorm(atan2(sind(c1) * v->cose, cosd(c1)) * RADTODEG);
+    double ha = swe_degnorm(v->th - 180 - ra);
+    if (ha > 0 && ha < 180) {
+	for (v->i = 1; v->i <= 12; v->i++) {
+	  if (v->i >= 4 && v->i < 10) continue;
+	  hsp->cusp[v->i] = swe_degnorm(hsp->cusp[v->i] + 180);
+	}
+    }
+  }
+  for (v->i = 1; v->i <= 3; v->i++)
+    hsp->cusp[v->i] = swe_degnorm(hsp->cusp[v->i] + 180);
+  for (v->i = 11; v->i <= 12; v->i++)
+    hsp->cusp[v->i] = swe_degnorm(hsp->cusp[v->i] + 180);
+  /* restore fi and th */
+  if (v->fi > 0)
+    v->fi = 90 - v->fi;
+  else
+    v->fi = -90 - v->fi;
+  v->th = swe_degnorm(v->th + 180);
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+  }
+  return CALCH_OK;
+/* Sunshine houses, invented by Bob Makransky and published in 1988 in
+ * "Primary Directions: A Primer of Calculation". Two solutions of the same
+ * definition: Treindl for 'I', Makransky for 'i'. */
+}
+
+/* house system 'I', 'i', part of CalcH() */
+static int calch_I(struct houses *hsp, struct calch_vars *v)
+{
+/* Sunshine houses, solution Treindl */
+/* Sunshine houses, solution Makranski */
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    /* we shift axes */
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+    hsp->cusp[1] = hsp->ac;
+    if (! SUNSHINE_KEEP_MC_SOUTH && v->hsy == 'I') {
+	hsp->mc = swe_degnorm(hsp->mc + 180);
+	hsp->cusp[10] = hsp->mc;
+    }
+  }
+  hsp->cusp[4] = swe_degnorm(hsp->cusp[10] + 180);
+  hsp->cusp[7] = swe_degnorm(hsp->cusp[1] + 180);
+  /* Cusps 1 and 10 are the Ascendant and the MC and already have their
+   * speeds from before the switch; 4 and 7 are their opposites and share
+   * them. The sunshine solution below fills in the other eight, skipping
+   * exactly these four. */
+  if (hsp->do_hspeed) {
+    hsp->cusp_speed[4] = hsp->cusp_speed[10];
+    hsp->cusp_speed[7] = hsp->cusp_speed[1];
+  }
+  if (v->hsy == 'I') {
+    /* Sunshine, invented by Bob Makransky and published in 1988 in
+     * "Primary Directions: A Primer of Calculation", divides the Sun's
+     * diurnal and nocturnal arcs into six each and projects the division
+     * points with house circles. Cusp 1 is therefore the Ascendant and
+     * cusp 10 the MC exactly, which is why they are assigned above rather
+     * than solved for, while cusps 11 12 2 3 are not opposite 5 6 8 9 and
+     * the mirroring below is skipped.
+     * The cusps depend on the Sun's declination as well as on armc, but
+     * this function receives that declination as a bare number in
+     * ascmc[9] with no rate attached, so the speeds below hold it fixed,
+     * exactly as the interpolation they replace did. The omitted term
+     * d(cusp)/d(sundec) * d(sundec)/dt reaches about 0.14 deg/day at
+     * latitude 35, 0.6 at latitude 52, and under half a percent of the
+     * reported speed as far as latitude 70. A caller wanting the total
+     * derivative has to add it. */
+    v->retc = sunshine_solution_treindl(v->th, v->fi, v->ekl, hsp);
+  } else {
+    v->retc = sunshine_solution_makransky(v->th, v->fi, v->ekl, hsp);
+  }
+  if (v->retc == ERR) {	// only Makransky version does this
+    strcpy(hsp->serr, "within polar circle, switched to Porphyry"); 
+    v->hsy = 'O';
+    return CALCH_PORPHYRY;
+  }
+  return CALCH_OK;
+}
+
+/* house system 'J', part of CalcH() */
+static int calch_J(struct houses *hsp, struct calch_vars *v)
+{
+/* Savard's supposed Albategnius houses */
+  // house 11: latitude circle at 2/3 fi intersects prime meridian at p11.
+  // house 12: latitude circle at fi / 3 intersects prime meridian at p12.
+  // triangle X-p12-E formed by equator, prime vertical, declination circle,
+  // side length xs1 or xs2 on prime vertical, 2/3 fi or fi/3  on declination circle,
+  // angle fi between prime vertical and equator at E, right angle between equator
+  // and declination circle.
+  // sin b = sin B sin c, with b = 1/3 or 2/3 fi, B = fi
+  v->sinfi = sind(v->fi);
+  v->cosfi = cosd(v->fi);
+  if (fabs(v->fi) < VERY_SMALL) {	
+    v->xs2 = 1 / 3.0;
+    v->xs1 = 2 / 3.0;
+  } else {
+    v->xs2 = sind(v->fi / 3) / v->sinfi;	
+    v->xs1 = sind(2 * v->fi / 3) / v->sinfi;
+  }
+  v->xs2 = asind(v->xs2);
+  v->xs1 = asind(v->xs1);
+  // now consider triangle great circle through h11, equ, prime vertical, with
+  // right angle between prime vertical and great circle
+  // side length xh1 on equ, xs1 on prime vertical, angle fi between
+  // tan xh1 = tan xs1 / cos fi 
+  if (v->cosfi == 0) {
+    if (v->fi > 0)
+	v->xh1 = v->xh2 = 90; 
+    else
+	v->xh1 = v->xh2 = 270;
+  } else {
+    v->xh1 = atand(tand(v->xs1) / v->cosfi);	
+    v->xh2 = atand(tand(v->xs2) / v->cosfi);	
+  }
+  // Pole height:
+  // great circle S - p11 - N has angle 90 - xs1 on North or South point,
+  // north point to south point go through these points and intersect ecliptic.
+  // pole height = shortest distance of plane from North pole,
+  // measured along declination circle.
+  // NP = North Pole, N = north point, H11 = house 11 point in prime vertical
+  // triangle NP - N - h11 , angle xs1 at N, side fi between NP and N
+  // sin fh1 = sin fi * sin (90 - xs1),
+  v->fh1 = asind(sind (v->fi) * sind(90 - v->xs1));
+  v->fh2 = asind(sind (v->fi) * sind(90 - v->xs2));
+  hsp->cusp[12] = Asc1(v->th + 90 - v->xh2, v->fh2, v->sine, v->cose);
+  hsp->cusp[11] = Asc1(v->th + 90 - v->xh1, v->fh1, v->sine, v->cose);
+  hsp->cusp[2] = Asc1(v->th + 90 + v->xh2, v->fh2, v->sine, v->cose);
+  hsp->cusp[3] = Asc1(v->th + 90 + v->xh1, v->fh1, v->sine, v->cose);
+  if (hsp->do_hspeed) {
+    hsp->cusp_speed[11] = AscDash(v->th + 90 - v->xh1, v->fh1, v->sine, v->cose);
+    hsp->cusp_speed[12] = AscDash(v->th + 90 - v->xh2, v->fh2, v->sine, v->cose);
+    hsp->cusp_speed[3] = AscDash(v->th + 90 + v->xh1, v->fh1, v->sine, v->cose);
+    hsp->cusp_speed[2] = AscDash(v->th + 90 + v->xh2, v->fh2, v->sine, v->cose);
+  }
+  /* within polar circle, when mc sinks below horizon and 
+	 * ascendant changes to western hemisphere, all cusps
+   * must be added 180 degrees. 
+   * houses will be in clockwise direction */
+  if (fabs(v->fi) >= 90 - v->ekl) {  /* within polar circle */
+    v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    if (v->acmc < 0) {
+      hsp->ac = swe_degnorm(hsp->ac + 180);
+      hsp->mc = swe_degnorm(hsp->mc + 180);
+	for (v->i = 1; v->i <= 12; v->i++) {
+	  if (v->i >= 4 && v->i < 10) continue;
+	  hsp->cusp[v->i] = swe_degnorm(hsp->cusp[v->i] + 180);
+      }
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'K', part of CalcH() */
+static int calch_K(struct houses *hsp, struct calch_vars *v)
+{
+/* Koch houses */
+  if (fabs(v->fi) >= 90 - v->ekl) {  /* within polar circle */
+    v->retc = ERR;
+    strcpy(hsp->serr, "within polar circle, switched to Porphyry"); 
+    return CALCH_PORPHYRY;
+  }
+  v->mc0 = hsp->mc;
+  v->sina = sind(hsp->mc) * v->sine / cosd(v->fi);
+  if (v->sina > 1) v->sina = 1;
+  if (v->sina < -1) v->sina = -1;
+  v->cosa = sqrt(1 - v->sina * v->sina);		/* always >> 0 */
+  v->c = atand(v->tanfi / v->cosa);
+  v->ad3 = asind(sind(v->c) * v->sina) / 3.0;
+  hsp->cusp[11] = Asc1(v->th + 30 - 2 * v->ad3, v->fi, v->sine, v->cose);
+  hsp->cusp[12] = Asc1(v->th + 60 - v->ad3, v->fi, v->sine, v->cose);
+  hsp->cusp[2] = Asc1(v->th + 120 + v->ad3, v->fi, v->sine, v->cose);
+  hsp->cusp[3] = Asc1(v->th + 150 + 2 * v->ad3, v->fi, v->sine, v->cose);
+  if (hsp->do_hspeed) {
+    /* Derivative of the four Asc1() calls just above. If the ad3 or sina
+     * expressions above change, this block has to change with them.
+     * Koch trisects the semi-arc of the MC rather than of each cusp, which
+     * is why one ascensional difference ad3 serves all four and why the
+     * derivative is a single chain through the MC. Like Placidus it is
+     * undefined beyond the polar circles, and the case bails to Porphyry
+     * there before reaching this block.
+     * ad3 is a third of the ascensional difference of the MC, so it moves
+     * as the MC does and the arguments of Asc1() below advance at a rate
+     * different from armc's. AscDash() supplies the derivative with respect
+     * to its first argument, already scaled by ARMCS, so it needs only the
+     * factor by which that argument actually moves.
+     * Differentiating ad3 = asind(sind(c) * sina) / 3 through
+     * c = atand(tanfi / cosa) and sina = sind(mc) * sine / cosd(fi):  */
+    double dad3 = 0, kk;
+    /* Neither test can fail as the code stands: the polar circle bailout
+     * above keeps cos(fi) above sin(ekl), so sina stays strictly inside
+     * +-1, cosa strictly above 0, and uu = sind(c) * sina with it. They
+     * guard the asind() and the division, and cost one comparison. */
+    if (v->cosa > VERY_SMALL) {
+	double uu = sind(v->c) * v->sina;
+	if (fabs(uu) < 1) {
+	  double dsina_dmc = cosd(v->mc0) * DEGTORAD * v->sine / cosd(v->fi);
+	  double dcosa_dsina = -v->sina / v->cosa;
+	  double dc_dcosa = (1 / DEGTORAD) * (-v->tanfi / (v->cosa * v->cosa))
+			  / (1 + (v->tanfi / v->cosa) * (v->tanfi / v->cosa));
+	  double du_dmc = (cosd(v->c) * DEGTORAD * v->sina * dc_dcosa * dcosa_dsina
+			   + sind(v->c)) * dsina_dmc;
+	  dad3 = du_dmc / (3 * DEGTORAD * sqrt(1 - uu * uu)) * hsp->mc_speed;
+	}
+    }
+    kk = dad3 / ARMCS;
+    hsp->cusp_speed[11] = AscDash(v->th + 30 - 2 * v->ad3, v->fi, v->sine, v->cose) * (1 - 2 * kk);
+    hsp->cusp_speed[12] = AscDash(v->th + 60 - v->ad3, v->fi, v->sine, v->cose) * (1 - kk);
+    hsp->cusp_speed[2] = AscDash(v->th + 120 + v->ad3, v->fi, v->sine, v->cose) * (1 + kk);
+    hsp->cusp_speed[3] = AscDash(v->th + 150 + 2 * v->ad3, v->fi, v->sine, v->cose) * (1 + 2 * kk);
+  }
+  return CALCH_OK;
+}
+
+/* house system 'L', part of CalcH() */
+static int calch_L(struct houses *hsp, struct calch_vars *v)
+{
+/* Pullen SD sinusoidal delta, ex Neo-Porphyry */
+  {
+    double d, q1;
+    v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    if (v->acmc < 0) {
+	/* within polar circle we swap AC/DC if AC is on wrong side */
+	hsp->ac = swe_degnorm(hsp->ac + 180);
+	hsp->cusp[1] = hsp->ac;
+	v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    } 
+    q1 = 180 - v->acmc;
+    d = (v->acmc - 90) / 4.0;
+    if (v->acmc <= 30) {	// is quadrant <= 30, house 11 = zero width.
+	hsp->cusp[11] = hsp->cusp[12] = swe_degnorm(hsp->mc + v->acmc / 2);
+    } else {
+	hsp->cusp[11] = swe_degnorm(hsp->mc + 30 + d);
+	hsp->cusp[12] = swe_degnorm(hsp->mc + 60 + 3 * d);
+    }
+    d = (q1 - 90) / 4.0;
+    if (q1 <= 30) {	// is quadrant <= 30, house 2 = zero width.
+	hsp->cusp[2] = hsp->cusp[3] = swe_degnorm(hsp->ac + q1 / 2);
+    } else {
+	hsp->cusp[2] = swe_degnorm(hsp->ac + 30 + d);
+	hsp->cusp[3] = swe_degnorm(hsp->ac + 60 + 3 * d);
+    }
+    /* Every cusp above is the Ascendant or the MC plus a term that depends
+     * on the quadrant size acmc only, so the speeds follow by the chain rule
+     * from ac_speed and mc_speed. dq is the rate at which the 4th quadrant
+     * grows; the 1st quadrant q1 = 180 - acmc grows at -dq.
+     * The zero-width branches have their own derivative and are handled
+     * separately, as their cusps depend on acmc with a different factor.
+     * The switch at 30 degrees is part of the definition, not a numerical
+     * guard: Pullen (astrolog.org/astrolog/astsine.htm) states that below a
+     * 30 degree quadrant the middle house
+     * is pinned at zero width and the quadrant is simply bisected. The
+     * position is continuous there but its slope is not, so the two branches
+     * here must track the two branches above exactly. */
+    if (hsp->do_hspeed) {
+	double dq = hsp->ac_speed - hsp->mc_speed;
+	if (v->acmc <= 30) {
+	  hsp->cusp_speed[11] = hsp->cusp_speed[12] = hsp->mc_speed + dq / 2;
+	} else {
+	  hsp->cusp_speed[11] = hsp->mc_speed + dq / 4;
+	  hsp->cusp_speed[12] = hsp->mc_speed + dq * 3 / 4;
+	}
+	if (q1 <= 30) {
+	  hsp->cusp_speed[2] = hsp->cusp_speed[3] = hsp->ac_speed - dq / 2;
+	} else {
+	  hsp->cusp_speed[2] = hsp->ac_speed - dq / 4;
+	  hsp->cusp_speed[3] = hsp->ac_speed - dq * 3 / 4;
+	}
+    }
+  }
+  return CALCH_OK;
+/* Whole signs from 0 Aries: the cusps are the twelve sign boundaries and do
+ * not depend on armc at all, so every speed is zero. The code before this
+ * patch left ac_speed on cusp 1 and mc_speed on cusp 10, and the mirroring
+ * carried them to 7 and 4, describing a motion these cusps do not have. */
+}
+
+/* house system 'N', part of CalcH() */
+static int calch_N(struct houses *hsp, struct calch_vars *v)
+{
+/* whole signs, begin at 0° Aries */
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    /* within polar circle we swap AC/DC if AC is on wrong side */
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+  }
+  for (v->i = 1; v->i <= 12; v->i++) 
+    hsp->cusp[v->i] = (v->i - 1) * 30.0;
+  /* These cusps are constants, they do not move at all. Without this the
+   * Ascendant and MC speeds set before the switch would be reported for
+   * cusps 1 and 10 (and, through the mirroring below, for 4 and 7). */
+  if (hsp->do_hspeed)
+    for (v->i = 1; v->i <= 12; v->i++)
+	hsp->cusp_speed[v->i] = 0;
+  return CALCH_OK;
+}
+
+/* house system 'O', part of CalcH() */
+static int calch_O(struct houses *hsp, struct calch_vars *v)
+{
+/* Porphyry houses */
+
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    /* within polar circle we swap AC/DC if AC is on wrong side */
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+    hsp->cusp[1] = hsp->ac;
+    v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  }
+  hsp->cusp[1] = hsp->ac;  // may have been destroyed if defaulting from Gauquelin
+  hsp->cusp[10] = hsp->mc; // dito
+  hsp->cusp[2] = swe_degnorm(hsp->ac + (180 - v->acmc) / 3);
+  hsp->cusp[3] = swe_degnorm(hsp->ac + (180 - v->acmc) / 3 * 2);
+  hsp->cusp[11] = swe_degnorm(hsp->mc + v->acmc / 3);
+  hsp->cusp[12] = swe_degnorm(hsp->mc + v->acmc / 3 * 2);
+  /* Porphyry trisects each ecliptic quadrant equally, so every cusp is the
+   * Ascendant or the MC plus a fixed fraction of the quadrant acmc and the
+   * speeds follow directly. Cusps 11 and 12 are offsets from the MC and
+   * grow from mc_speed; before this patch they grew from ac_speed, which
+   * was wrong. */
+  if (hsp->do_hspeed) {
+    double q1_speed = hsp->ac_speed - hsp->mc_speed;	// rate of growth of quadrant 1
+    // double q4_speed = hsp->mc_speed - hsp->ac_speed;	// rate of growth of quadrant 4
+    hsp->cusp_speed[1] = hsp->ac_speed;  // may have been destroyed if defaulting from Gauquelin
+    hsp->cusp_speed[10] = hsp->mc_speed; // dito
+    hsp->cusp_speed[2] = hsp->ac_speed  - q1_speed / 3;
+    hsp->cusp_speed[3] = hsp->ac_speed  - q1_speed / 3 * 2;
+    /* cusps 11 and 12 are offsets from the MC, not from the Ascendant,
+     * so they grow from mc_speed. q1_speed is d(acmc)/dt. */
+    hsp->cusp_speed[11] = hsp->mc_speed  + q1_speed / 3;
+    hsp->cusp_speed[12] = hsp->mc_speed  + q1_speed / 3 * 2;
+  }
+  return CALCH_OK;
+}
+
+/* house system 'Q', part of CalcH() */
+static int calch_Q(struct houses *hsp, struct calch_vars *v)
+{
+/* Pullen sinusoidal ratio */
+  {
+    double q, x, xr, xr3, xr4, rr = 0;
+    v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    if (v->acmc < 0) {
+    /* within polar circle we swap AC/DC if AC is on wrong side */
+     hsp->ac = swe_degnorm(hsp->ac + 180);
+     hsp->cusp[1] = hsp->ac;
+     v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    }
+    q = v->acmc;
+    if (q > 90) q = 180 - q;
+    pullen_sr_sectors(q, &x, &xr, &xr3, &xr4, &rr);
+    if (v->acmc > 90) {
+	hsp->cusp[11] = swe_degnorm(hsp->mc + xr3);	// house 10 and 12 size xr^3
+	hsp->cusp[12] = swe_degnorm(hsp->cusp[11] + xr4);	// house 11 size xr^4
+	hsp->cusp[2] = swe_degnorm(hsp->ac + xr);	// house 1 and 3 size xr
+	hsp->cusp[3] = swe_degnorm(hsp->cusp[2] + x);	// house 2 size x
+    } else {
+	hsp->cusp[11] = swe_degnorm(hsp->mc + xr);	// house 10 and 12 size xr
+	hsp->cusp[12] = swe_degnorm(hsp->cusp[11] + x);	// house 11 size x
+	hsp->cusp[2] = swe_degnorm(hsp->ac + xr3);	// house 1 and 3 size xr^3
+	hsp->cusp[3] = swe_degnorm(hsp->cusp[2] + xr4);	// house 2 size xr^4
+    }
+    /* The two branches below repeat the width-to-cusp mapping of the two
+     * branches just above. Keep the pairs in step.
+     * The sector widths depend on the quadrant size q alone, and q on the
+     * Ascendant and MC, so the speeds follow by the chain rule. The widths
+     * are a root of a quartic in q and unpleasant to differentiate as the
+     * radicals above are written, so pullen_sr_slopes() differentiates the
+     * two defining equations implicitly instead. That is exact, and it is
+     * defined at q = 90, where a difference taken in q would have to turn
+     * one-sided. Nothing here differences the cusp positions with respect to
+     * armc, which is what the interpolation this patch replaces did,
+     * straight through the direction in which they can jump. */
+    if (hsp->do_hspeed) {
+	double dq = hsp->ac_speed - hsp->mc_speed;	// rate of growth of acmc
+	double dxdq, dxrdq, dxr3dq, dxr4dq;
+	if (q < 1e-4) {
+	  /* The quadrant is collapsing, as it does at the geographic pole where
+	   * the Ascendant and the MC coincide. r runs away there, so the term is
+	   * dropped and the cusps move with the Ascendant and the MC alone. */
+	  dxdq = dxrdq = dxr3dq = dxr4dq = 0;
+	} else {
+	  pullen_sr_slopes(q, rr, x, xr, xr3, &dxdq, &dxrdq, &dxr3dq, &dxr4dq);
+	}
+	/* q = acmc below 90 degrees, q = 180 - acmc above it */
+	if (v->acmc > 90) dq = -dq;
+	if (v->acmc > 90) {
+	  hsp->cusp_speed[11] = hsp->mc_speed + dxr3dq * dq;
+	  hsp->cusp_speed[12] = hsp->cusp_speed[11] + dxr4dq * dq;
+	  hsp->cusp_speed[2] = hsp->ac_speed + dxrdq * dq;
+	  hsp->cusp_speed[3] = hsp->cusp_speed[2] + dxdq * dq;
+	} else {
+	  hsp->cusp_speed[11] = hsp->mc_speed + dxrdq * dq;
+	  hsp->cusp_speed[12] = hsp->cusp_speed[11] + dxdq * dq;
+	  hsp->cusp_speed[2] = hsp->ac_speed + dxr3dq * dq;
+	  hsp->cusp_speed[3] = hsp->cusp_speed[2] + dxr4dq * dq;
+	}
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'R', part of CalcH() */
+static int calch_R(struct houses *hsp, struct calch_vars *v)
+{
+/* Regiomontanus houses */
+  v->fh1 = atand (v->tanfi * 0.5);
+  v->fh2 = atand (v->tanfi * cosd(30));
+  hsp->cusp[11] = Asc1(30 + v->th, v->fh1, v->sine, v->cose); 
+  hsp->cusp[12] = Asc1(60 + v->th, v->fh2, v->sine, v->cose); 
+  hsp->cusp[2] = Asc1(120 + v->th, v->fh2, v->sine, v->cose);
+  hsp->cusp[3] = Asc1(150 + v->th, v->fh1, v->sine, v->cose); 
+  if (hsp->do_hspeed) {
+    hsp->cusp_speed[11] = AscDash(30 + v->th, v->fh1, v->sine, v->cose); 
+    hsp->cusp_speed[12] = AscDash(60 + v->th, v->fh2, v->sine, v->cose); 
+    hsp->cusp_speed[2] = AscDash(120 + v->th, v->fh2, v->sine, v->cose);
+    hsp->cusp_speed[3] = AscDash(150 + v->th, v->fh1, v->sine, v->cose); 
+  }
+  /* within polar circle, when mc sinks below horizon and 
+   * ascendant changes to western hemisphere, all cusps
+   * must be added 180 degrees.
+   * houses will be in clockwise direction */
+  if (fabs(v->fi) >= 90 - v->ekl) {  /* within polar circle */
+    v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    if (v->acmc < 0) {
+      hsp->ac = swe_degnorm(hsp->ac + 180);
+      hsp->mc = swe_degnorm(hsp->mc + 180);
+	for (v->i = 1; v->i <= 12; v->i++) {
+	  if (v->i >= 4 && v->i < 10) continue;
+	  hsp->cusp[v->i] = swe_degnorm(hsp->cusp[v->i] + 180);
+      }
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'S', part of CalcH() */
+static int calch_S(struct houses *hsp, struct calch_vars *v)
+{
+/* Sripati houses */
+  /* uses Porphyry sectors, but then takes middle of sectors as cusps */
+  {
+    double s1, s4, q1;
+    v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);	// size of 4th quadrant
+    if (v->acmc < 0) {
+	/* within polar circle we swap AC/DC if AC is on wrong side */
+	hsp->ac = swe_degnorm(hsp->ac + 180);
+	v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    }
+    q1 = 180 - v->acmc;	// size of 1st quadrant
+    s1 = q1 / 3.0;
+    s4 = v->acmc / 3.0;
+    hsp->cusp[1] = swe_degnorm(hsp->ac - s4 * 0.5);
+    hsp->cusp[2] = swe_degnorm(hsp->ac + s1 * 0.5);
+    hsp->cusp[3] = swe_degnorm(hsp->ac + s1 * 1.5);
+    hsp->cusp[10] = swe_degnorm(hsp->mc - s1 * 0.5);
+    hsp->cusp[11] = swe_degnorm(hsp->mc + s4 * 0.5);
+    hsp->cusp[12] = swe_degnorm(hsp->mc + s4 * 1.5);
+    /* As with Porphyry above, the cusps are the Ascendant or the MC plus a
+     * multiple of a sector width, and the sector widths depend only on the
+     * quadrant size acmc, which grows at dq = ac_speed - mc_speed.
+     * So s4 grows at dq/3 and s1 at -dq/3, and the speeds follow directly.
+     * Sripati shifts the Porphyry cusps back by half a sector, so cusp 1
+     * is not the Ascendant for this house system, it is
+     * half a sector before it, so it does not have ac_speed. */
+    if (hsp->do_hspeed) {
+	double dq = hsp->ac_speed - hsp->mc_speed;
+	hsp->cusp_speed[1] = hsp->ac_speed - dq / 6;
+	hsp->cusp_speed[2] = hsp->ac_speed - dq / 6;
+	hsp->cusp_speed[3] = hsp->ac_speed - dq / 2;
+	hsp->cusp_speed[10] = hsp->mc_speed + dq / 6;
+	hsp->cusp_speed[11] = hsp->mc_speed + dq / 6;
+	hsp->cusp_speed[12] = hsp->mc_speed + dq / 2;
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'T', part of CalcH() */
+static int calch_T(struct houses *hsp, struct calch_vars *v)
+{
+/* 'topocentric' houses */
+  v->fh1 = atand (v->tanfi / 3.0);
+  v->fh2 = atand (v->tanfi * 2.0 / 3.0);
+  hsp->cusp[11] =  Asc1(30 + v->th, v->fh1, v->sine, v->cose); 
+  hsp->cusp[12] =  Asc1(60 + v->th, v->fh2, v->sine, v->cose);
+  hsp->cusp[2] =  Asc1(120 + v->th, v->fh2, v->sine, v->cose); 
+  hsp->cusp[3] =  Asc1(150 + v->th, v->fh1, v->sine, v->cose);
+  if (hsp->do_hspeed) {
+    hsp->cusp_speed[11] =  AscDash(30 + v->th, v->fh1, v->sine, v->cose); 
+    hsp->cusp_speed[12] =  AscDash(60 + v->th, v->fh2, v->sine, v->cose);
+    hsp->cusp_speed[2] =  AscDash(120 + v->th, v->fh2, v->sine, v->cose); 
+    hsp->cusp_speed[3] =  AscDash(150 + v->th, v->fh1, v->sine, v->cose);
+  }
+  /* within polar circle, when mc sinks below horizon and 
+   * ascendant changes to western hemisphere, all cusps
+   * must be added 180 degrees.
+	 * houses will be in clockwise direction */
+  if (fabs(v->fi) >= 90 - v->ekl) {  /* within polar circle */
+    v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    if (v->acmc < 0) {
+      hsp->ac = swe_degnorm(hsp->ac + 180);
+	hsp->mc = swe_degnorm(hsp->mc + 180);
+	/* cusps 1-3, 10-12; 4-9 are set below as their opposites */
+	for (v->i = 1; v->i <= 12; v->i++)
+	  if (v->i <= 3 || v->i >= 10)
+	    hsp->cusp[v->i] = swe_degnorm(hsp->cusp[v->i] + 180);
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'V', part of CalcH() */
+static int calch_V(struct houses *hsp, struct calch_vars *v)
+{
+/* equal houses after Vehlow */
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    /* within polar circle we swap AC/DC if AC is on wrong side */
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+  }
+  hsp->cusp[1] = swe_degnorm(hsp->ac - 15);
+  for (v->i = 2; v->i <=12; v->i++)
+    hsp->cusp[v->i] = swe_degnorm(hsp->cusp[1] + (v->i-1) * 30);
+  if (hsp->do_hspeed) {
+    for (v->i = 1; v->i <=12; v->i++) {
+	hsp->cusp_speed[v->i] = hsp->ac_speed;
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'W', part of CalcH() */
+static int calch_W(struct houses *hsp, struct calch_vars *v)
+{
+/* equal, whole-sign houses */
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    /* within polar circle we swap AC/DC if AC is on wrong side */
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+    hsp->cusp[1] = hsp->ac;
+  }
+  /* Whole sign houses: the cusps sit on sign boundaries and do not move
+   * between ingresses, so every speed is zero. The derivative does not
+   * exist at an ingress and is zero everywhere else; reporting ac_speed
+   * here, as the code did before, described a motion the cusps do not
+   * have. */
+  hsp->cusp[1] = hsp->ac - fmod(hsp->ac, 30);
+  for (v->i = 2; v->i <=12; v->i++)
+    hsp->cusp[v->i] = swe_degnorm(hsp->cusp[1] + (v->i-1) * 30);
+  /* The cusps are the start of the Ascendant's sign and fixed multiples of
+   * 30 degrees from it. They stand still while the Ascendant crosses a sign
+   * and jump when it enters the next one, so the derivative is zero
+   * everywhere it exists. */
+  if (hsp->do_hspeed)
+    for (v->i = 1; v->i <= 12; v->i++)
+	hsp->cusp_speed[v->i] = 0;
+  return CALCH_OK;
+}
+
+/* house system 'X', part of CalcH() */
+static int calch_X(struct houses *hsp, struct calch_vars *v)
+{
+{
+  /*
+   * Meridian or axial rotation system:
+   * ecliptic points whose rectascensions
+   * are armc + n * 30
+   */
+  int j;
+  double a = v->th;
+  for (v->i = 1; v->i <= 12; v->i++) {
+    j = v->i + 10;
+    if (j > 12) j -= 12;
+    a = swe_degnorm(a + 30);
+	  if (fabs(a - 90) > VERY_SMALL
+      && fabs(a - 270) > VERY_SMALL) {
+      v->tant = tand(a);
+      hsp->cusp[j] = atand(v->tant / v->cose);
+      if (a > 90 && a <= 270) 
+        hsp->cusp[j] = swe_degnorm(hsp->cusp[j] + 180);
+    } else {
+      if (fabs(a - 90) <= VERY_SMALL)
+        hsp->cusp[j] = 90;
+      else 
+		  hsp->cusp[j] = 270;
+    } /*  if */
+	  hsp->cusp[j] = swe_degnorm(hsp->cusp[j]);
+  }
+  /* Each cusp is the ecliptic point whose right ascension is armc plus a
+   * fixed multiple of 30 degrees, so that right ascension advances at
+   * exactly the rate of armc. Differentiating tan(lon) = tan(a) / cos(eps)
+   * gives d(lon)/da = (cos^2 lon + cos^2 eps sin^2 lon) / cos(eps), which is
+   * never zero or singular.
+   * Nothing here depends on geographic latitude, and neither do the cusps,
+   * as the definition requires (astro.com/swisseph/sweph_ht_e.htm). Cusp 10 is the MC and takes mc_speed to the
+   * last bit, but cusp 1 is the equatorial ascendant, not the Ascendant, so
+   * it does not take ac_speed; the loop overwrites the value set before the
+   * switch. */
+  if (hsp->do_hspeed) {
+    for (v->i = 1; v->i <= 12; v->i++) {
+	double cl = cosd(hsp->cusp[v->i]), sl = sind(hsp->cusp[v->i]);
+	hsp->cusp_speed[v->i] = ARMCS * (cl * cl + v->cose * v->cose * sl * sl) / v->cose;
+    }
+  }
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+  }
+  return CALCH_OK; }
+}
+
+/* house system 'M', part of CalcH() */
+static int calch_M(struct houses *hsp, struct calch_vars *v)
+{
+{
+  /* 
+   * Morinus
+   * points of the equator (armc + n * 30) are transformed
+   * into the ecliptic coordinate system
+   */
+  int j;
+  double a = v->th;
+  double x[3];
+  for (v->i = 1; v->i <= 12; v->i++) {
+    j = v->i + 10;
+    if (j > 12) j -= 12;
+    a = swe_degnorm(a + 30);
+    x[0] = a;
+    x[1] = 0;
+    swe_cotrans(x, x, v->ekl);
+    hsp->cusp[j] = x[0];
+  }
+  /* As with the meridian system above, each cusp comes from a point of the
+   * equator whose right ascension advances with armc, so only the conversion
+   * to the ecliptic has to be differentiated. Here swe_cotrans() carries the
+   * equatorial point into the ecliptic the other way round, giving
+   * tan(lon) = cos(eps) tan(a) and hence
+   * d(lon)/da = (cos^2 eps cos^2 lon + sin^2 lon) / cos(eps).
+   * Morinus projects from the pole of the ecliptic rather than the pole of
+   * the equator (astro.com/swisseph/sweph_ht_e.htm), so neither the cusps
+   * nor these speeds depend on geographic
+   * latitude. Cusp 1 is not the Ascendant and cusp 10 is not quite the MC,
+   * so all twelve are taken from the formula and neither ac_speed nor
+   * mc_speed survives from before the switch. */
+  if (hsp->do_hspeed) {
+    for (v->i = 1; v->i <= 12; v->i++) {
+	double cl = cosd(hsp->cusp[v->i]), sl = sind(hsp->cusp[v->i]);
+	hsp->cusp_speed[v->i] = ARMCS * (v->cose * v->cose * cl * cl + sl * sl) / v->cose;
+    }
+  }
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+  }
+  return CALCH_OK; }
+}
+
+/* house system 'F', part of CalcH() */
+static int calch_F(struct houses *hsp, struct calch_vars *v)
+{
+{
+  /* 
+  * Carter poli-equatorial
+  * Rectascension a of ascendant is the starting point.
+  * house cusps nh on the ecliptic are the points where
+  * great circles through points of the equator (a + (nh -1) * 30) 
+  * and the poles intersect it.
+  */
+  double a, ra;
+  double x[3];
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    /* within polar circle we swap AC/DC if AC is on wrong side */
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+    hsp->cusp[1] = hsp->ac;
+  }
+  x[0] = hsp->ac;
+  x[1] = 0;
+  swe_cotrans(x, x, -v->ekl);
+  a = x[0];   /* rectascension of ascendant */
+  for (v->i = 2; v->i <= 12; v->i++) {
+    if (v->i <= 3 || v->i >= 10) {
+      ra = swe_degnorm(a + (v->i - 1) * 30);
+	if (fabs(ra - 90) > VERY_SMALL
+	  && fabs(ra - 270) > VERY_SMALL) {
+	  v->tant = tand(ra);
+	  hsp->cusp[v->i] = atand(v->tant / v->cose);
+	  if (ra > 90 && ra <= 270) 
+	    hsp->cusp[v->i] = swe_degnorm(hsp->cusp[v->i] + 180);
+	} else {
+	  if (fabs(ra - 90) <= VERY_SMALL)
+	    hsp->cusp[v->i] = 90;
+	  else 
+	    hsp->cusp[v->i] = 270;
+	} /*  if */
+	hsp->cusp[v->i] = swe_degnorm(hsp->cusp[v->i]);
+    }
+  }
+  /* Every cusp is the ecliptic longitude whose right ascension is the
+   * Ascendant's plus a fixed multiple of 30 degrees, so all of them move
+   * because the Ascendant does. With
+   *   dRA/dlon = cos(eps) / (cos^2 lon + cos^2 eps * sin^2 lon)
+   * the chain rule through RA gives
+   *   speed[i] = ac_speed * w(cusp[i]) / w(ac),  w(L) = cos^2 L + cos^2 eps * sin^2 L,
+   * the cos(eps) factors cancelling. w is never zero, so this is safe
+   * everywhere, including where the cusp formula above takes its
+   * ra = 90 or 270 branch.
+   * The loop starts at 2 because cusp 1 is the Ascendant in this system and
+   * already carries ac_speed. Cusp 10 is not the MC
+   * (astro.com/swisseph/sweph_ht_e.htm), and is covered by the loop like
+   * the rest. */
+  if (hsp->do_hspeed) {
+    double wac = cosd(hsp->ac) * cosd(hsp->ac)
+               + v->cose * v->cose * sind(hsp->ac) * sind(hsp->ac);
+    for (v->i = 2; v->i <= 12; v->i++) {
+	if (v->i <= 3 || v->i >= 10) {
+	  double wc = cosd(hsp->cusp[v->i]) * cosd(hsp->cusp[v->i])
+	            + v->cose * v->cose * sind(hsp->cusp[v->i]) * sind(hsp->cusp[v->i]);
+	  hsp->cusp_speed[v->i] = hsp->ac_speed * wc / wac;
+	}
+    }
+  }
+  return CALCH_OK; }
+}
+
+/* house system 'B', part of CalcH() */
+static int calch_B(struct houses *hsp, struct calch_vars *v)
+{
+{	/* Alcabitius */
+    // created by Alois 17-sep-2000, followed example in Matrix
+    // electrical library. The code reproduces the example!
+    // This corresponds to Munkasey 'The Alcibitius Semiarc House System'
+    // as described in his Astrological House Formulae'
+    double dek, r, sna, sda, sn3, sd3;
+    v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    if (v->acmc < 0) {
+	hsp->ac = swe_degnorm(hsp->ac + 180);
+	hsp->cusp[1] = hsp->ac;
+	v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    }
+    dek = asind(sind(hsp->ac) * v->sine);	/* declination of Ascendant */
+    // triangle horizon - decl circle - equator, right angle between equ and 
+    // decl circle, angle 90 - fi between horizon and equator A, decl = a
+    // tan a = sin b tan A, sin b = tan decl * cot (90-fi) = tan decl * tan fi
+    // We want semidiurnal circle  90 + b; cos (90 + b) = - sin b = r = -tan decl * tan fi
+    // sda = arccos r
+    // case fi == 90 or -90 is dealt with at entry into function
+    r = -v->tanfi * tand(dek);
+    // must treat the case of abs(r) > 1; happens very rarely
+    // because dek becomes smaller when fi is large, as ac is close to
+    // zero Aries/Libra in that case.
+    if (r > 1) r = 1;
+    if (r < -1) r = -1;
+    sda = acosd(r);	// semidiurnal arc, measured on equator 
+    sna = 180 - sda;	// complement, seminocturnal arc
+    sd3 = sda / 3;
+    sn3 = sna / 3;
+    v->rectasc = swe_degnorm(v->th + sd3);	/* cusp 11 */
+    // project rectasc onto eclipitic with pole height 0, i.e. along the
+    // declination circle 
+    hsp->cusp[11] = Asc1(v->rectasc, 0, v->sine, v->cose);
+    v->rectasc = swe_degnorm(v->th + 2 * sd3);	/* cusp 12 */
+    hsp->cusp[12] = Asc1(v->rectasc, 0, v->sine, v->cose);
+    v->rectasc = swe_degnorm(v->th + 180 - 2 * sn3);	/* cusp 2 */
+    hsp->cusp[2] = Asc1(v->rectasc, 0, v->sine, v->cose);
+    v->rectasc = swe_degnorm(v->th + 180 -  sn3);	/* cusp 3 */
+    hsp->cusp[3] = Asc1(v->rectasc, 0, v->sine, v->cose);
+    /* Derivative of the four Asc1() calls just above. If the sda, sd3 or
+     * sn3 expressions above change, this block has to change with them.
+     * Alcabitius trisects the diurnal arc of the Ascendant per quadrant and
+     * draws meridian circles through the division points
+     * (astro.com/swisseph/sweph_ht_e.htm), so sda below is
+     * the Ascendant's semidiurnal arc and moves with the Ascendant alone.
+     * The opposite cusps are exactly 180 degrees away, so the mirroring
+     * below applies and their speeds are equal.
+     * Each cusp is Asc1() of an equatorial point that moves with th and, in
+     * addition, with the semidiurnal arc sda, which depends on the
+     * declination of the Ascendant and so on the Ascendant itself.
+     * Differentiating sda = acos(-tan(fi) * tan(dek)) with
+     * dek = asin(sin(ac) * sin(eps)) gives
+     *   d(sda)/dt = tan(fi)*cos(ac)*sin(eps) / (sqrt(1-r^2)*cos(dek)^3) * ac_speed,
+     * the degree conversions cancelling. AscDash() supplies the derivative
+     * of Asc1() with respect to its first argument, already scaled by ARMCS,
+     * so all it needs is the factor by which that argument moves faster than
+     * th itself.
+     * If r was clamped, the arc is at an extreme and no longer responds to
+     * the Ascendant, so the sda term is dropped. */
+    if (hsp->do_hspeed) {
+	double dsda = 0, k;
+	if (fabs(r) < 1) {
+	  double cdek = cosd(dek);
+	  dsda = v->tanfi * cosd(hsp->ac) * v->sine
+	       / (sqrt(1 - r * r) * cdek * cdek * cdek) * hsp->ac_speed;
+	}
+	k = dsda / (3 * ARMCS);
+	hsp->cusp_speed[11] = AscDash(swe_degnorm(v->th + sd3), 0, v->sine, v->cose) * (1 + k);
+	hsp->cusp_speed[12] = AscDash(swe_degnorm(v->th + 2 * sd3), 0, v->sine, v->cose) * (1 + 2 * k);
+	hsp->cusp_speed[2] = AscDash(swe_degnorm(v->th + 180 - 2 * sn3), 0, v->sine, v->cose) * (1 + 2 * k);
+	hsp->cusp_speed[3] = AscDash(swe_degnorm(v->th + 180 - sn3), 0, v->sine, v->cose) * (1 + k);
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'G', part of CalcH() */
+static int calch_G(struct houses *hsp, struct calch_vars *v)
+{
+/* 36 Gauquelin sectors */
+  for (v->i = 1; v->i <= 36; v->i++) {
+    hsp->cusp[v->i] = 0;
+    hsp->cusp_speed[v->i] = 0;
+  }
+  if (fabs(v->fi) >= 90 - v->ekl) {  /* within polar circle */
+    v->retc = ERR;
+    strcpy(hsp->serr, "within polar circle, switched to Porphyry"); 
+    v->hsy = (int) 'O';
+    return CALCH_PORPHYRY;
+  }
+  /*************** forth/second quarter ***************/
+  /* note: Gauquelin sectors are counted in clockwise direction */
+  v->a = asind(tand(v->fi) * v->tane);
+  for (v->ih = 2; v->ih <= 9; v->ih++) {
+    v->ih2 = 10 - v->ih;
+    v->fh1 = atand(sind(v->a * v->ih2 / 9) / v->tane);
+    v->rectasc = swe_degnorm((90 / 9) * v->ih2 + v->th);
+    if (plac_cusp_iter(hsp, v->ih, v->rectasc, v->fh1, v->ih2, 9, v->ih2 / 9.0, v->tanfi, v->sine, v->cose, v->niter_max) == ERR) {
+	v->retc = ERR;
+	v->hsy = (int) 'O';
+	strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
+	return CALCH_PORPHYRY;
+    }
+    hsp->cusp[v->ih+18] = swe_degnorm(hsp->cusp[v->ih] + 180);
+    if (hsp->do_hspeed) hsp->cusp_speed[v->ih + 18] = hsp->cusp_speed[v->ih];
+  }
+  /*************** first/third quarter ***************/
+  for (v->ih = 29; v->ih <= 36; v->ih++) {
+    v->ih2 = v->ih - 28;
+    v->fh1 = atand(sind(v->a * v->ih2 / 9) / v->tane);
+    v->rectasc = swe_degnorm(180 - v->ih2 * 90 / 9 + v->th);
+    if (plac_cusp_iter(hsp, v->ih, v->rectasc, v->fh1, v->ih2, 9, v->ih2 / 9.0, v->tanfi, v->sine, v->cose, v->niter_max) == ERR) {
+	v->retc = ERR;
+	v->hsy = (int) 'O';
+	strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
+	return CALCH_PORPHYRY;
+    }
+    hsp->cusp[v->ih-18] = swe_degnorm(hsp->cusp[v->ih] + 180);
+    if (hsp->do_hspeed) hsp->cusp_speed[v->ih - 18] = hsp->cusp_speed[v->ih];
+  }
+  hsp->cusp[1] = hsp->ac;
+  hsp->cusp[10] = hsp->mc;
+  hsp->cusp[19] = swe_degnorm(hsp->ac + 180);
+  hsp->cusp[28] = swe_degnorm(hsp->mc + 180);
+  if (hsp->do_hspeed) {
+    hsp->cusp_speed[1] = hsp->ac_speed;
+    hsp->cusp_speed[10] = hsp->mc_speed;
+    hsp->cusp_speed[19] = hsp->ac_speed;
+    hsp->cusp_speed[28] = hsp->mc_speed;
+  }
+  return CALCH_OK;
+}
+
+/* house system 'U', part of CalcH() */
+static int calch_U(struct houses *hsp, struct calch_vars *v)
+{
+/* Krusinski-Pisa */
+  /*
+   * The following code was written by Bogdan Krusinski in 2006.
+   * bogdan@astrologia.pl
+   *
+   * Definition:
+   * "Krusinski - house system based on the great circle passing through 
+   * ascendant and zenith. This circle is divided into 12 equal parts 
+   * (1st cusp is ascendent, 10th cusp is zenith), then the resulting 
+   * points are projected onto the ecliptic through meridian circles.
+   * The house cusps in space are half-circles perpendicular to the equator
+   * and running from the north to the south celestial pole through the
+   * resulting cusp points on the house circle. The points where they 
+   * cross the ecliptic mark the ecliptic house cusps."
+   *
+   * Description of the algorithm:
+   * Transform into great circle running through Asc and zenit (where arc 
+   * between Asc and zenith is always 90 deg), and then return with 
+   * house cusps into ecliptic. Eg. solve trigonometrical triangle 
+   * with three transformations and two rotations starting from ecliptic. 
+   * House cusps in space are meridian circles. 
+   *
+   * Notes:
+   * 1. In this definition we assume MC on ecliptic as point where
+   *    half-meridian (from north to south pole) cuts ecliptic,
+   *    so MC may be below horizon in arctic regions.
+   * 2. Houses could be calculated in all latitudes except the poles 
+   *    themselves (-90,90) and points on arctic circle in cases where 
+   *    ecliptic is equal to horizon and then ascendant is undefined. 
+   *    But ascendant when 'horizon=ecliptic' could be deduced as limes 
+   *    from both sides of that point and houses with that provision can 
+   *    be computed also there.
+   *
+   * Starting values for calculations:
+   *	   - Asc ecliptic longitude
+   *	   - right ascension of MC (RAMC)
+   *	   - geographic latitude.
+   */
+  /*
+   * within polar circle we swap AC/DC if AC is on wrong side
+   */
+  v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+  if (v->acmc < 0) {
+    hsp->ac = swe_degnorm(hsp->ac + 180);
+  }
+  /* A0. Start point - ecliptic coords of ascendant */
+  v->x[0] = hsp->ac; /* Asc longitude   */
+  v->x[1] = 0.0;     /* Asc declination */
+  v->x[2] = 1.0;     /* Radius to test validity of subsequent transformations. */
+  swe_cotrans(v->x, v->x, -v->ekl);      /* A1. Transform into equatorial coords */
+  v->x[0] = v->x[0] - (v->th-90);        /* A2. Rotate                           */
+  swe_cotrans(v->x, v->x, -(90-v->fi));  /* A3. Transform into horizontal coords */
+  v->krHorizonLon = v->x[0];          /* ...save asc lon on horizon to get back later with house cusp */
+  v->x[0] = v->x[0] - v->x[0];           /* A4. Rotate                           */
+  swe_cotrans(v->x, v->x, -90);       /* A5. Transform into this house system great circle (asc-zenith) */
+  /* As it is house circle now, simple add 30 deg increments... */
+  for(v->i = 0; v->i < 6; v->i++) {
+    /* B0. Set 'n-th' house cusp. 
+     *     Note that IC/MC are also calculated here to check 
+     *     if really this is the asc-zenith great circle. */
+    v->x[0] = 30.0*v->i;
+    v->x[1] = 0.0;
+    swe_cotrans(v->x, v->x, 90);                 /* B1. Transform back into horizontal coords */
+    v->x[0] = v->x[0] + v->krHorizonLon;            /* B2. Rotate back.                          */
+    swe_cotrans(v->x, v->x, 90-v->fi);              /* B3. Transform back into equatorial coords */
+    v->x[0] = swe_degnorm(v->x[0] + (v->th-90));    /* B4. Rotate back -> RA of house cusp as result. */
+    /* B5. Where's this house cusp on ecliptic? */
+    /* ... so last but not least - get ecliptic longitude of house cusp: */
+    hsp->cusp[v->i+1] = atand(tand(v->x[0])/cosd(v->ekl));
+    if (v->x[0] > 90 && v->x[0] <= 270)
+	hsp->cusp[v->i+1] = swe_degnorm(hsp->cusp[v->i+1] + 180);
+    hsp->cusp[v->i+1] = swe_degnorm(hsp->cusp[v->i+1]);
+    hsp->cusp[v->i+7] = swe_degnorm(hsp->cusp[v->i+1]+180);
+  }
+  /* The cusps come out of a chain of rotations rather than a closed
+   * formula, but the chain is still differentiable. Only two things move:
+   * armc itself, and the Ascendant, which enters through its right
+   * ascension and its declination.
+   *   u    = RA(ac) - (th - 90)
+   *   kr   = longitude of (u, dec(ac)) rotated by -(90 - fi)
+   *   RA_i = longitude of (30i, 0) rotated by 90, shifted by kr, rotated
+   *          by (90 - fi), plus (th - 90)
+   *   cusp = ecliptic longitude having right ascension RA_i
+   * The two rotations are carried by swe_cotrans_sp(), which moves a
+   * velocity along with its position, so nothing here is differenced; the
+   * ecliptic/equator conversions are differentiated in closed form
+   * through dRA/dlon = cos(eps) / (cos^2 lon + cos^2 eps sin^2 lon).
+   * The singular direction enters only through ac_speed, which is
+   * AscDash()'s and is already correct at the horizon tangency. */
+  if (hsp->do_hspeed) {
+    double de, dde, u, du, kr, dkr, wac;
+    double xa[6];
+    xa[0] = hsp->ac; xa[1] = 0.0; xa[2] = 1.0;
+    swe_cotrans(xa, xa, -v->ekl);
+    de = xa[1];
+    wac = cosd(hsp->ac) * cosd(hsp->ac) + v->cose * v->cose * sind(hsp->ac) * sind(hsp->ac);
+    dde = cosd(hsp->ac) * v->sine / cosd(de) * hsp->ac_speed;
+    u = swe_degnorm(xa[0] - (v->th - 90));
+    du = v->cose / wac * hsp->ac_speed - ARMCS;
+    {
+	/* swe_cotrans_sp() rotates a position and its velocity together, so the
+	 * rotation needs no differencing: hand it (u, de) moving at (du, dde) and
+	 * read the rotated longitude and its rate straight back out. */
+	double xb[6];
+	xb[0] = u; xb[1] = de; xb[2] = 1.0;
+	xb[3] = du; xb[4] = dde; xb[5] = 0.0;
+	swe_cotrans_sp(xb, xb, -(90 - v->fi));
+	kr = xb[0];
+	dkr = xb[3];
+    }
+    for (v->i = 0; v->i < 6; v->i++) {
+	double xc[6], dRAi, wc;
+	xc[0] = 30.0 * v->i; xc[1] = 0.0; xc[2] = 1.0;
+	xc[3] = 0.0; xc[4] = 0.0; xc[5] = 0.0;
+	swe_cotrans_sp(xc, xc, 90);
+	xc[0] += kr; xc[3] = dkr;
+	swe_cotrans_sp(xc, xc, 90 - v->fi);
+	dRAi = xc[3] + ARMCS;
+	wc = cosd(hsp->cusp[v->i+1]) * cosd(hsp->cusp[v->i+1])
+	   + v->cose * v->cose * sind(hsp->cusp[v->i+1]) * sind(hsp->cusp[v->i+1]);
+	hsp->cusp_speed[v->i+1] = dRAi * wc / v->cose;
+	hsp->cusp_speed[v->i+7] = hsp->cusp_speed[v->i+1];
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system 'Y', part of CalcH() */
+static int calch_Y(struct houses *hsp, struct calch_vars *v)
+{
+/* APC houses */
+  for (v->i = 1; v->i <= 12; v->i++) {
+    hsp->cusp[v->i] = apc_sector(v->i, v->fi * DEGTORAD, v->ekl * DEGTORAD, v->th * DEGTORAD);
+  }
+  //hsp->ac = hsp->cusp[1];
+  //hsp->mc = hsp->cusp[10];
+  /* note the MC provided by apc_sector() near latitude 90 is not accurate */
+  hsp->cusp[10] = hsp->mc;
+  hsp->cusp[4] = swe_degnorm(hsp->mc + 180);
+  if (hsp->do_hspeed) {
+    for (v->i = 1; v->i <= 12; v->i++)
+	hsp->cusp_speed[v->i] = apc_sector_speed(v->i, v->fi * DEGTORAD, v->ekl * DEGTORAD, v->th * DEGTORAD);
+    /* cusps 4 and 10 are taken from the generic MC above, not from
+     * apc_sector(), so their speeds come from the MC as well; cusps 1 and 7
+     * are the Ascendant and Descendant and use AscDash(), which is defined
+     * at the horizon tangency where apc_sector() itself is not.
+     * In the released code that identity failed within 1e-10 degrees of
+     * the equator, where apc_sector() replaced the declination of the
+     * Ascendant by the constant 90 - VERY_SMALL. The product
+     * tan(dasc) * tan(ph) then swept from 0 to about 10 across that band
+     * and the cusps it returned were not the Ascendant and Descendant at
+     * all: just inside 1e-10 degrees of latitude cusp 1 was 48 degrees from
+     * the Ascendant and cusps 1 and 7 were 95 degrees away from opposite.
+     * This file repairs that defect in apc_sector() by using sin(kv) in
+     * place of the round trip through dasc, which moves positions inside
+     * that band only (e.g. lat 5e-11, armc 242: cusp 1 was 303.139, is now
+     * the Ascendant 329.906). apc_sector_speed() differentiates the
+     * corrected form. Cusps 1 and 7 now agree with the Ascendant and
+     * Descendant to about 1e-11 degrees at every latitude (test of
+     * 2026-11-13). The band is about a fiftieth of a millimetre wide on the
+     * ground. */
+    hsp->cusp_speed[10] = hsp->mc_speed;
+    hsp->cusp_speed[4] = hsp->mc_speed;
+    hsp->cusp_speed[1] = hsp->ac_speed;
+    hsp->cusp_speed[7] = hsp->ac_speed;
+  }
+  /* within polar circle, when mc sinks below horizon and 
+   * ascendant changes to western hemisphere, all cusps
+   * must be added 180 degrees. 
+   * houses will be in clockwise direction */
+  if (fabs(v->fi) >= 90 - v->ekl) {  /* within polar circle */
+    v->acmc = swe_difdeg2n(hsp->ac, hsp->mc);
+    if (v->acmc < 0) {
+      hsp->ac = swe_degnorm(hsp->ac + 180);
+      hsp->mc = swe_degnorm(hsp->mc + 180);
+	for (v->i = 1; v->i <= 12; v->i++)
+	  hsp->cusp[v->i] = swe_degnorm(hsp->cusp[v->i] + 180);
+    }
+  }
+  return CALCH_OK;
+}
+
+/* house system Placidus (default), part of CalcH() */
+static int calch_P(struct houses *hsp, struct calch_vars *v)
+{
+/* Placidus houses */
+  if (fabs(v->fi) >= 90 - v->ekl) {  /* within polar circle */
+    v->retc = ERR;
+    strcpy(hsp->serr, "within polar circle, switched to Porphyry"); 
+    return CALCH_PORPHYRY;
+  } 
+  v->a = asind(tand(v->fi) * v->tane);
+  v->fh1 = atand(sind(v->a / 3) / v->tane);
+  v->fh2 = atand(sind(v->a * 2 / 3) / v->tane);
+  /* ************  house 11 ******************** */
+  if (plac_cusp_iter(hsp, 11, swe_degnorm(30 + v->th), v->fh1, 1, 3, 1.0 / 3, v->tanfi, v->sine, v->cose, v->niter_max) == ERR) {
+    v->retc = ERR;
+    strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
+    return CALCH_PORPHYRY;
+  }
+  /* ************  house 12 ******************** */
+  if (plac_cusp_iter(hsp, 12, swe_degnorm(60 + v->th), v->fh2, 1, 1.5, 2.0 / 3, v->tanfi, v->sine, v->cose, v->niter_max) == ERR) {
+    v->retc = ERR;
+    strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
+    return CALCH_PORPHYRY;
+  }
+  /* ************  house  2 ******************** */
+  if (plac_cusp_iter(hsp, 2, swe_degnorm(120 + v->th), v->fh2, 1, 1.5, 2.0 / 3, v->tanfi, v->sine, v->cose, v->niter_max) == ERR) {
+    v->retc = ERR;
+    strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
+    return CALCH_PORPHYRY;
+  }
+  /* ************  house  3 ******************** */
+  if (plac_cusp_iter(hsp, 3, swe_degnorm(150 + v->th), v->fh1, 1, 3, 1.0 / 3, v->tanfi, v->sine, v->cose, v->niter_max) == ERR) {
+    v->retc = ERR;
+    strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
+    return CALCH_PORPHYRY;
+  }
+  return CALCH_OK;
+}
+
 static int CalcH(
 	double th, double fi, double ekl, char hsy, struct houses *hsp)
 /* *********************************************************
@@ -1369,54 +2617,36 @@ static int CalcH(
  *  implemented for arguments in degrees.
  ***********************************************************/
 {
-  double tane, tanfi, cosfi, sinfi, tant, sina, cosa, th2, mc0;
-  double a, c, f, fh1, fh2, xh1, xh2, xs1, xs2, rectasc, ad3, acmc, vemc;
-  int 	i, ih, ih2, retc = OK;
-  int 	tant_small;		/* the |tant| < VERY_SMALL branch of a Placidus or
-				 * Gauquelin iteration fired and has already set
-				 * the speed, so plac_speed() must not overwrite it
-				 * with a pole height from an earlier iterate */
-  double sine, cose;
-  double x[3], krHorizonLon; /* BK 14.02.2006 */
-  int niter_max = 100; // maximum iterations allowed with Placidus
-  double cuspsv;
+  struct calch_vars cv, *v = &cv;
+  int rc;
+  v->th = th; v->fi = fi; v->ekl = ekl; v->hsy = hsy;
+  v->retc = OK;
+  v->niter_max = 100; // maximum iterations allowed with Placidus
   *hsp->serr = '\0';
   hsp->do_interpol = 0;
-  cose  = cosd(ekl);
-  sine  = sind(ekl);
-  tane  = tand(ekl);
+  v->cose  = cosd(v->ekl);
+  v->sine  = sind(v->ekl);
+  v->tane  = tand(v->ekl);
   /* north and south poles */
-  if (fabs(fabs(fi) - 90) < VERY_SMALL) {
-    if (fi < 0)
-      fi = -90 + VERY_SMALL;
+  if (fabs(fabs(v->fi) - 90) < VERY_SMALL) {
+    if (v->fi < 0)
+      v->fi = -90 + VERY_SMALL;
     else
-      fi = 90 - VERY_SMALL;
+      v->fi = 90 - VERY_SMALL;
   }
-  tanfi = tand(fi);
-  /* mc */
-  if (fabs(th - 90) > VERY_SMALL
-      && fabs(th - 270) > VERY_SMALL) {
-    tant = tand(th);
-    hsp->mc = atand(tant / cose);
-    if (th > 90 && th <= 270)
-      hsp->mc = swe_degnorm(hsp->mc + 180);
-  } else {
-    if (fabs(th - 90) <= VERY_SMALL)
-      hsp->mc = 90;
-    else
-      hsp->mc = 270;
-  } /*  if */
-  hsp->mc = swe_degnorm(hsp->mc);
-  if (hsp->do_speed) hsp->mc_speed = AscDash(th, 0, sine, cose); 
+  v->tanfi = tand(v->fi);
+  // mc (until 3.01 a copy of the code of swi_armc_to_mc())
+  hsp->mc = swe_degnorm(swi_armc_to_mc(v->th, v->ekl));
+  if (hsp->do_speed) hsp->mc_speed = AscDash(v->th, 0, v->sine, v->cose); 
   // ascendant
   // In case of ascendant, the great circle is the horizon, which has pole height latitude.
   // intersection equator horizon is at th + 90, reactasce 90° east of meridian.
-  hsp->ac = Asc1(th + 90, fi, sine, cose);
+  hsp->ac = Asc1(v->th + 90, v->fi, v->sine, v->cose);
   if (hsp->do_speed) 
-    hsp->ac_speed = AscDash(th + 90, fi, sine, cose);
+    hsp->ac_speed = AscDash(v->th + 90, v->fi, v->sine, v->cose);
   if (hsp->do_hspeed) {
-    for (i = 0; i <= 12; i++)
-      hsp->cusp_speed[i] = 0;
+    for (v->i = 0; v->i <= 12; v->i++)
+      hsp->cusp_speed[v->i] = 0;
   }
   hsp->armc_speed = ARMCS;
   // these cusp[1] and cusp[10] values may be changed further down for some house systems
@@ -1427,1327 +2657,87 @@ static int CalcH(
     hsp->cusp_speed[10] = hsp->mc_speed;
   }
   /* we respect smaller case letter for i, otherwise they are deprecated */
-  if (hsy > 95 && hsy != 'i') {
-    sprintf(hsp->serr, "use of lower case letters like %c for house systems is deprecated", hsy);
-    hsy = (char) (hsy - 32);/* translate into capital letter */
+  if (v->hsy > 95 && v->hsy != 'i') {
+    sprintf(hsp->serr, "use of lower case letters like %c for house systems is deprecated", v->hsy);
+    v->hsy = (char) (v->hsy - 32);/* translate into capital letter */
   }
-  switch (hsy) {
-  case 'A':	/* equal houses */
-  case 'E':
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      /* within polar circle we swap AC/DC if AC is on wrong side */
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-      hsp->cusp[1] = hsp->ac;
-    }
-    for (i = 2; i <=12; i++) {
-      hsp->cusp[i] = swe_degnorm(hsp->cusp[1] + (i-1) * 30);
-    }
-    if (hsp->do_hspeed) {
-      for (i = 1; i <=12; i++) {
-	hsp->cusp_speed[i] = hsp->ac_speed;
-      }
-    }
+  switch (v->hsy) {
+  case 'A': case 'E':
+    rc = calch_A(hsp, v);
     break;
-  case 'D':	/* equal, begin  at MC */
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      /* within polar circle we swap AC/DC if AC is on wrong side */
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-    }
-    hsp->cusp[10] = hsp->mc;
-    for (i = 11; i <= 12; i++) 
-      hsp->cusp[i] = swe_degnorm(hsp->cusp[10] + (i-10) * 30);
-    for (i = 1; i <= 9; i++) 
-      hsp->cusp[i] = swe_degnorm(hsp->cusp[10] + (i + 2) * 30);
-    if (hsp->do_hspeed) {
-      for (i = 1; i <=12; i++) {
-	hsp->cusp_speed[i] = hsp->mc_speed;
-      }
-    }
+  case 'D':
+    rc = calch_D(hsp, v);
     break;
-  case 'C': // Campanus houses:
-    // Prime vertical is divided into 3 parts of 30° each, great circles from
-    // north point to south point go through these points and intersect ecliptic.
-    // pole height = shortest distance of plane from North pole,
-    // measured along declination circle.
-    // NP = North Pole, N = north point, P11 = house 11 point in prime vertical
-    // triangle NP - N - P11 , angle 30 at N, side fi between NP and N
-    // sin fh1 = sin fi * sin 30°,
-    fh1 = asind(sind (fi) / 2);
-    // triangle NP - N - P12 , angle 60 at N, side fi between NP and N
-    // sin fh2 = sin fi * sin 60°,
-    fh2 = asind(sqrt (3.0) / 2 * sind(fi)); 
-    cosfi = cosd(fi);
-    if (fabs(cosfi) == 0) {	/* '==' should be save! */ 
-      if (fi > 0)
-	xh1 = xh2 = 90; /* cosfi = VERY_SMALL; */
-      else
-	xh1 = xh2 = 270; /* cosfi = -VERY_SMALL; */
-    } else {
-      // triangle formed by equator, prime vertical, great circle 
-      // through P11, S and N
-      // with right angle between prime vertical and great circle
-      // side length xh1 on equ, 60 on prime vertical, angle fi between
-      // tan xh1 = tan 60 / cos fi = √3 / cos fi
-      xh1 = atand(sqrt (3.0) / cosfi);	
-      // side length xh2 on equ, 30° on prime vertical, angle fi between
-      // tan xh2 = tan 30 / cos fi = 1/√3 / cos fi
-      xh2 = atand(1 / sqrt (3.0) / cosfi);
-    }
-    hsp->cusp[11] = Asc1(th + 90 - xh1, fh1, sine, cose);
-    hsp->cusp[12] = Asc1(th + 90 - xh2, fh2, sine, cose);
-    hsp->cusp[2] = Asc1(th + 90 + xh2, fh2, sine, cose);
-    hsp->cusp[3] = Asc1(th + 90 + xh1, fh1, sine, cose);
-    if (hsp->do_hspeed) {
-      hsp->cusp_speed[11] = AscDash(th + 90 - xh1, fh1, sine, cose);
-      hsp->cusp_speed[12] = AscDash(th + 90 - xh2, fh2, sine, cose);
-      hsp->cusp_speed[2] = AscDash(th + 90 + xh2, fh2, sine, cose);
-      hsp->cusp_speed[3] = AscDash(th + 90 + xh1, fh1, sine, cose);
-    }
-    /* within polar circle, when mc sinks below horizon and 
-	 * ascendant changes to western hemisphere, all cusps
-     * must be added 180 degrees. 
-     * houses will be in clockwise direction */
-    if (fabs(fi) >= 90 - ekl) {  /* within polar circle */
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      if (acmc < 0) {
-        hsp->ac = swe_degnorm(hsp->ac + 180);
-        hsp->mc = swe_degnorm(hsp->mc + 180);
-	for (i = 1; i <= 12; i++) {
-	  if (i >= 4 && i < 10) continue;
-	  hsp->cusp[i] = swe_degnorm(hsp->cusp[i] + 180);
-        }
-      }
-    }
+  case 'C':
+    rc = calch_C(hsp, v);
     break;
-  case 'H': /* Horizon or Azimut system, similar to Campanus calulation */
-    if (fi > 0)
-      fi = 90 - fi;
-    else
-      fi = -90 - fi;
-    /* equator */
-    if (fabs(fabs(fi) - 90) < VERY_SMALL) {
-      if (fi < 0)
-	fi = -90 + VERY_SMALL;
-      else
-	fi = 90 - VERY_SMALL;
-    } 
-    th = swe_degnorm(th + 180);
-    fh1 = asind(sind (fi) / 2);
-    fh2 = asind(sqrt (3.0) / 2 * sind(fi)); 
-    cosfi = cosd(fi);
-    if (fabs(cosfi) == 0) {	/* '==' should be save! */ 
-      if (fi > 0)
-	xh1 = xh2 = 90; /* cosfi = VERY_SMALL; */
-      else
-	xh1 = xh2 = 270; /* cosfi = -VERY_SMALL; */
-    } else {
-      // triangle formed by equator, prime vertical, declination circle,
-      // with right angle between equator and declination circle:
-      // side length xh1 on equ, 60 on prime vertical, angle fi between
-      // tan xh1 = tan 60 / cos fi = √3 / cos fi
-      xh1 = atand(sqrt (3.0) / cosfi);	
-      // side length xh2 on equ, 30° on prime vertical, angle fi between
-      // tan xh2 = tan 30 / cos fi = 1/√3 / cos fi
-      xh2 = atand(1 / sqrt (3.0) / cosfi);
-    }
-    hsp->cusp[11] = Asc1(th + 90 - xh1, fh1, sine, cose);
-    hsp->cusp[12] = Asc1(th + 90 - xh2, fh2, sine, cose);
-    hsp->cusp[1] = Asc1(th + 90, fi, sine, cose);
-    hsp->cusp[2] = Asc1(th + 90 + xh2, fh2, sine, cose);
-    hsp->cusp[3] = Asc1(th + 90 + xh1, fh1, sine, cose);
-    if (hsp->do_hspeed) {
-      hsp->cusp_speed[11] = AscDash(th + 90 - xh1, fh1, sine, cose);
-      hsp->cusp_speed[12] = AscDash(th + 90 - xh2, fh2, sine, cose);
-      hsp->cusp_speed[1] = AscDash(th + 90, fi, sine, cose);
-      hsp->cusp_speed[2] = AscDash(th + 90 + xh2, fh2, sine, cose);
-      hsp->cusp_speed[3] = AscDash(th + 90 + xh1, fh1, sine, cose);
-    }
-    /* cusp 1 must lie in the east (hour angle 180 - 360 degrees; th was
-     * increased by 180 above, the cusps are turned by 180 below). Within
-     * the tropics the transformed fi is >= 90 - ekl, and Asc1() can return
-     * the western intersection of the prime vertical with the ecliptic;
-     * then the cusps 1 - 3, 11, 12 are turned by 180 degrees. (Until Nov.
-     * 2026 the polar circle rule of the other systems stood here; with the
-     * transformed fi it did not catch this case: at the equator cusp 1 was
-     * in the west for half of all ARMC.) */
-    {
-      double c1 = swe_degnorm(hsp->cusp[1] + 180);
-      double ra = swe_degnorm(atan2(sind(c1) * cose, cosd(c1)) * RADTODEG);
-      double ha = swe_degnorm(th - 180 - ra);
-      if (ha > 0 && ha < 180) {
-	for (i = 1; i <= 12; i++) {
-	  if (i >= 4 && i < 10) continue;
-	  hsp->cusp[i] = swe_degnorm(hsp->cusp[i] + 180);
-	}
-      }
-    }
-    for (i = 1; i <= 3; i++)
-      hsp->cusp[i] = swe_degnorm(hsp->cusp[i] + 180);
-    for (i = 11; i <= 12; i++)
-      hsp->cusp[i] = swe_degnorm(hsp->cusp[i] + 180);
-    /* restore fi and th */
-    if (fi > 0)
-      fi = 90 - fi;
-    else
-      fi = -90 - fi;
-    th = swe_degnorm(th + 180);
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-    }
+  case 'H':
+    rc = calch_H(hsp, v);
     break;
-  /* Sunshine houses, invented by Bob Makransky and published in 1988 in
-   * "Primary Directions: A Primer of Calculation". Two solutions of the same
-   * definition: Treindl for 'I', Makransky for 'i'. */
-  case 'I': /* Sunshine houses, solution Treindl */
-  case 'i': /* Sunshine houses, solution Makranski */
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      /* we shift axes */
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-      hsp->cusp[1] = hsp->ac;
-      if (! SUNSHINE_KEEP_MC_SOUTH && hsy == 'I') {
-	hsp->mc = swe_degnorm(hsp->mc + 180);
-	hsp->cusp[10] = hsp->mc;
-      }
-    }
-    hsp->cusp[4] = swe_degnorm(hsp->cusp[10] + 180);
-    hsp->cusp[7] = swe_degnorm(hsp->cusp[1] + 180);
-    /* Cusps 1 and 10 are the Ascendant and the MC and already have their
-     * speeds from before the switch; 4 and 7 are their opposites and share
-     * them. The sunshine solution below fills in the other eight, skipping
-     * exactly these four. */
-    if (hsp->do_hspeed) {
-      hsp->cusp_speed[4] = hsp->cusp_speed[10];
-      hsp->cusp_speed[7] = hsp->cusp_speed[1];
-    }
-    if (hsy == 'I') {
-      /* Sunshine, invented by Bob Makransky and published in 1988 in
-       * "Primary Directions: A Primer of Calculation", divides the Sun's
-       * diurnal and nocturnal arcs into six each and projects the division
-       * points with house circles. Cusp 1 is therefore the Ascendant and
-       * cusp 10 the MC exactly, which is why they are assigned above rather
-       * than solved for, while cusps 11 12 2 3 are not opposite 5 6 8 9 and
-       * the mirroring below is skipped.
-       * The cusps depend on the Sun's declination as well as on armc, but
-       * this function receives that declination as a bare number in
-       * ascmc[9] with no rate attached, so the speeds below hold it fixed,
-       * exactly as the interpolation they replace did. The omitted term
-       * d(cusp)/d(sundec) * d(sundec)/dt reaches about 0.14 deg/day at
-       * latitude 35, 0.6 at latitude 52, and under half a percent of the
-       * reported speed as far as latitude 70. A caller wanting the total
-       * derivative has to add it. */
-      retc = sunshine_solution_treindl(th, fi, ekl, hsp);
-    } else {
-      retc = sunshine_solution_makransky(th, fi, ekl, hsp);
-    }
-    if (retc == ERR) {	// only Makransky version does this
-      strcpy(hsp->serr, "within polar circle, switched to Porphyry"); 
-      hsy = 'O';
-      goto porphyry;
-    }
+  case 'I': case 'i':
+    rc = calch_I(hsp, v);
     break;
-  case 'J': /* Savard's supposed Albategnius houses */
-    // house 11: latitude circle at 2/3 fi intersects prime meridian at p11.
-    // house 12: latitude circle at fi / 3 intersects prime meridian at p12.
-    // triangle X-p12-E formed by equator, prime vertical, declination circle,
-    // side length xs1 or xs2 on prime vertical, 2/3 fi or fi/3  on declination circle,
-    // angle fi between prime vertical and equator at E, right angle between equator
-    // and declination circle.
-    // sin b = sin B sin c, with b = 1/3 or 2/3 fi, B = fi
-    sinfi = sind(fi);
-    cosfi = cosd(fi);
-    if (fabs(fi) < VERY_SMALL) {	
-      xs2 = 1 / 3.0;
-      xs1 = 2 / 3.0;
-    } else {
-      xs2 = sind(fi / 3) / sinfi;	
-      xs1 = sind(2 * fi / 3) / sinfi;
-    }
-    xs2 = asind(xs2);
-    xs1 = asind(xs1);
-    // now consider triangle great circle through h11, equ, prime vertical, with
-    // right angle between prime vertical and great circle
-    // side length xh1 on equ, xs1 on prime vertical, angle fi between
-    // tan xh1 = tan xs1 / cos fi 
-    if (cosfi == 0) {
-      if (fi > 0)
-	xh1 = xh2 = 90; 
-      else
-	xh1 = xh2 = 270;
-    } else {
-      xh1 = atand(tand(xs1) / cosfi);	
-      xh2 = atand(tand(xs2) / cosfi);	
-    }
-    // Pole height:
-    // great circle S - p11 - N has angle 90 - xs1 on North or South point,
-    // north point to south point go through these points and intersect ecliptic.
-    // pole height = shortest distance of plane from North pole,
-    // measured along declination circle.
-    // NP = North Pole, N = north point, H11 = house 11 point in prime vertical
-    // triangle NP - N - h11 , angle xs1 at N, side fi between NP and N
-    // sin fh1 = sin fi * sin (90 - xs1),
-    fh1 = asind(sind (fi) * sind(90 - xs1));
-    fh2 = asind(sind (fi) * sind(90 - xs2));
-    hsp->cusp[12] = Asc1(th + 90 - xh2, fh2, sine, cose);
-    hsp->cusp[11] = Asc1(th + 90 - xh1, fh1, sine, cose);
-    hsp->cusp[2] = Asc1(th + 90 + xh2, fh2, sine, cose);
-    hsp->cusp[3] = Asc1(th + 90 + xh1, fh1, sine, cose);
-    if (hsp->do_hspeed) {
-      hsp->cusp_speed[11] = AscDash(th + 90 - xh1, fh1, sine, cose);
-      hsp->cusp_speed[12] = AscDash(th + 90 - xh2, fh2, sine, cose);
-      hsp->cusp_speed[3] = AscDash(th + 90 + xh1, fh1, sine, cose);
-      hsp->cusp_speed[2] = AscDash(th + 90 + xh2, fh2, sine, cose);
-    }
-    /* within polar circle, when mc sinks below horizon and 
-	 * ascendant changes to western hemisphere, all cusps
-     * must be added 180 degrees. 
-     * houses will be in clockwise direction */
-    if (fabs(fi) >= 90 - ekl) {  /* within polar circle */
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      if (acmc < 0) {
-        hsp->ac = swe_degnorm(hsp->ac + 180);
-        hsp->mc = swe_degnorm(hsp->mc + 180);
-	for (i = 1; i <= 12; i++) {
-	  if (i >= 4 && i < 10) continue;
-	  hsp->cusp[i] = swe_degnorm(hsp->cusp[i] + 180);
-        }
-      }
-    }
+  case 'J':
+    rc = calch_J(hsp, v);
     break;
-  case 'K': /* Koch houses */
-    if (fabs(fi) >= 90 - ekl) {  /* within polar circle */
-      retc = ERR;
-      strcpy(hsp->serr, "within polar circle, switched to Porphyry"); 
-      goto porphyry;
-    }
-    mc0 = hsp->mc;
-    sina = sind(hsp->mc) * sine / cosd(fi);
-    if (sina > 1) sina = 1;
-    if (sina < -1) sina = -1;
-    cosa = sqrt(1 - sina * sina);		/* always >> 0 */
-    c = atand(tanfi / cosa);
-    ad3 = asind(sind(c) * sina) / 3.0;
-    hsp->cusp[11] = Asc1(th + 30 - 2 * ad3, fi, sine, cose);
-    hsp->cusp[12] = Asc1(th + 60 - ad3, fi, sine, cose);
-    hsp->cusp[2] = Asc1(th + 120 + ad3, fi, sine, cose);
-    hsp->cusp[3] = Asc1(th + 150 + 2 * ad3, fi, sine, cose);
-    if (hsp->do_hspeed) {
-      /* Derivative of the four Asc1() calls just above. If the ad3 or sina
-       * expressions above change, this block has to change with them.
-       * Koch trisects the semi-arc of the MC rather than of each cusp, which
-       * is why one ascensional difference ad3 serves all four and why the
-       * derivative is a single chain through the MC. Like Placidus it is
-       * undefined beyond the polar circles, and the case bails to Porphyry
-       * there before reaching this block.
-       * ad3 is a third of the ascensional difference of the MC, so it moves
-       * as the MC does and the arguments of Asc1() below advance at a rate
-       * different from armc's. AscDash() supplies the derivative with respect
-       * to its first argument, already scaled by ARMCS, so it needs only the
-       * factor by which that argument actually moves.
-       * Differentiating ad3 = asind(sind(c) * sina) / 3 through
-       * c = atand(tanfi / cosa) and sina = sind(mc) * sine / cosd(fi):  */
-      double dad3 = 0, kk;
-      /* Neither test can fail as the code stands: the polar circle bailout
-       * above keeps cos(fi) above sin(ekl), so sina stays strictly inside
-       * +-1, cosa strictly above 0, and uu = sind(c) * sina with it. They
-       * guard the asind() and the division, and cost one comparison. */
-      if (cosa > VERY_SMALL) {
-	double uu = sind(c) * sina;
-	if (fabs(uu) < 1) {
-	  double dsina_dmc = cosd(mc0) * DEGTORAD * sine / cosd(fi);
-	  double dcosa_dsina = -sina / cosa;
-	  double dc_dcosa = (1 / DEGTORAD) * (-tanfi / (cosa * cosa))
-			  / (1 + (tanfi / cosa) * (tanfi / cosa));
-	  double du_dmc = (cosd(c) * DEGTORAD * sina * dc_dcosa * dcosa_dsina
-			   + sind(c)) * dsina_dmc;
-	  dad3 = du_dmc / (3 * DEGTORAD * sqrt(1 - uu * uu)) * hsp->mc_speed;
-	}
-      }
-      kk = dad3 / ARMCS;
-      hsp->cusp_speed[11] = AscDash(th + 30 - 2 * ad3, fi, sine, cose) * (1 - 2 * kk);
-      hsp->cusp_speed[12] = AscDash(th + 60 - ad3, fi, sine, cose) * (1 - kk);
-      hsp->cusp_speed[2] = AscDash(th + 120 + ad3, fi, sine, cose) * (1 + kk);
-      hsp->cusp_speed[3] = AscDash(th + 150 + 2 * ad3, fi, sine, cose) * (1 + 2 * kk);
-    }
+  case 'K':
+    rc = calch_K(hsp, v);
     break;
-  case 'L':	/* Pullen SD sinusoidal delta, ex Neo-Porphyry */
-    {
-      double d, q1;
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      if (acmc < 0) {
-	/* within polar circle we swap AC/DC if AC is on wrong side */
-	hsp->ac = swe_degnorm(hsp->ac + 180);
-	hsp->cusp[1] = hsp->ac;
-	acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      } 
-      q1 = 180 - acmc;
-      d = (acmc - 90) / 4.0;
-      if (acmc <= 30) {	// is quadrant <= 30, house 11 = zero width.
-	hsp->cusp[11] = hsp->cusp[12] = swe_degnorm(hsp->mc + acmc / 2);
-      } else {
-	hsp->cusp[11] = swe_degnorm(hsp->mc + 30 + d);
-	hsp->cusp[12] = swe_degnorm(hsp->mc + 60 + 3 * d);
-      }
-      d = (q1 - 90) / 4.0;
-      if (q1 <= 30) {	// is quadrant <= 30, house 2 = zero width.
-	hsp->cusp[2] = hsp->cusp[3] = swe_degnorm(hsp->ac + q1 / 2);
-      } else {
-	hsp->cusp[2] = swe_degnorm(hsp->ac + 30 + d);
-	hsp->cusp[3] = swe_degnorm(hsp->ac + 60 + 3 * d);
-      }
-      /* Every cusp above is the Ascendant or the MC plus a term that depends
-       * on the quadrant size acmc only, so the speeds follow by the chain rule
-       * from ac_speed and mc_speed. dq is the rate at which the 4th quadrant
-       * grows; the 1st quadrant q1 = 180 - acmc grows at -dq.
-       * The zero-width branches have their own derivative and are handled
-       * separately, as their cusps depend on acmc with a different factor.
-       * The switch at 30 degrees is part of the definition, not a numerical
-       * guard: Pullen (astrolog.org/astrolog/astsine.htm) states that below a
-       * 30 degree quadrant the middle house
-       * is pinned at zero width and the quadrant is simply bisected. The
-       * position is continuous there but its slope is not, so the two branches
-       * here must track the two branches above exactly. */
-      if (hsp->do_hspeed) {
-	double dq = hsp->ac_speed - hsp->mc_speed;
-	if (acmc <= 30) {
-	  hsp->cusp_speed[11] = hsp->cusp_speed[12] = hsp->mc_speed + dq / 2;
-	} else {
-	  hsp->cusp_speed[11] = hsp->mc_speed + dq / 4;
-	  hsp->cusp_speed[12] = hsp->mc_speed + dq * 3 / 4;
-	}
-	if (q1 <= 30) {
-	  hsp->cusp_speed[2] = hsp->cusp_speed[3] = hsp->ac_speed - dq / 2;
-	} else {
-	  hsp->cusp_speed[2] = hsp->ac_speed - dq / 4;
-	  hsp->cusp_speed[3] = hsp->ac_speed - dq * 3 / 4;
-	}
-      }
-    }
+  case 'L':
+    rc = calch_L(hsp, v);
     break;
-  /* Whole signs from 0 Aries: the cusps are the twelve sign boundaries and do
-   * not depend on armc at all, so every speed is zero. The code before this
-   * patch left ac_speed on cusp 1 and mc_speed on cusp 10, and the mirroring
-   * carried them to 7 and 4, describing a motion these cusps do not have. */
-  case 'N':	/* whole signs, begin at 0° Aries */
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      /* within polar circle we swap AC/DC if AC is on wrong side */
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-    }
-    for (i = 1; i <= 12; i++) 
-      hsp->cusp[i] = (i - 1) * 30.0;
-    /* These cusps are constants, they do not move at all. Without this the
-     * Ascendant and MC speeds set before the switch would be reported for
-     * cusps 1 and 10 (and, through the mirroring below, for 4 and 7). */
-    if (hsp->do_hspeed)
-      for (i = 1; i <= 12; i++)
-	hsp->cusp_speed[i] = 0;
+  case 'N':
+    rc = calch_N(hsp, v);
     break;
-  case 'O':	/* Porphyry houses */
-porphyry:
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      /* within polar circle we swap AC/DC if AC is on wrong side */
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-      hsp->cusp[1] = hsp->ac;
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    }
-    hsp->cusp[1] = hsp->ac;  // may have been destroyed if defaulting from Gauquelin
-    hsp->cusp[10] = hsp->mc; // dito
-    hsp->cusp[2] = swe_degnorm(hsp->ac + (180 - acmc) / 3);
-    hsp->cusp[3] = swe_degnorm(hsp->ac + (180 - acmc) / 3 * 2);
-    hsp->cusp[11] = swe_degnorm(hsp->mc + acmc / 3);
-    hsp->cusp[12] = swe_degnorm(hsp->mc + acmc / 3 * 2);
-    /* Porphyry trisects each ecliptic quadrant equally, so every cusp is the
-     * Ascendant or the MC plus a fixed fraction of the quadrant acmc and the
-     * speeds follow directly. Cusps 11 and 12 are offsets from the MC and
-     * grow from mc_speed; before this patch they grew from ac_speed, which
-     * was wrong. */
-    if (hsp->do_hspeed) {
-      double q1_speed = hsp->ac_speed - hsp->mc_speed;	// rate of growth of quadrant 1
-      // double q4_speed = hsp->mc_speed - hsp->ac_speed;	// rate of growth of quadrant 4
-      hsp->cusp_speed[1] = hsp->ac_speed;  // may have been destroyed if defaulting from Gauquelin
-      hsp->cusp_speed[10] = hsp->mc_speed; // dito
-      hsp->cusp_speed[2] = hsp->ac_speed  - q1_speed / 3;
-      hsp->cusp_speed[3] = hsp->ac_speed  - q1_speed / 3 * 2;
-      /* cusps 11 and 12 are offsets from the MC, not from the Ascendant,
-       * so they grow from mc_speed. q1_speed is d(acmc)/dt. */
-      hsp->cusp_speed[11] = hsp->mc_speed  + q1_speed / 3;
-      hsp->cusp_speed[12] = hsp->mc_speed  + q1_speed / 3 * 2;
-    }
+  case 'O':
+    rc = calch_O(hsp, v);
     break;
-  case 'Q':	/* Pullen sinusoidal ratio */
-    {
-      double q, x, xr, xr3, xr4, rr = 0;
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      if (acmc < 0) {
-      /* within polar circle we swap AC/DC if AC is on wrong side */
-       hsp->ac = swe_degnorm(hsp->ac + 180);
-       hsp->cusp[1] = hsp->ac;
-       acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      }
-      q = acmc;
-      if (q > 90) q = 180 - q;
-      pullen_sr_sectors(q, &x, &xr, &xr3, &xr4, &rr);
-      if (acmc > 90) {
-	hsp->cusp[11] = swe_degnorm(hsp->mc + xr3);	// house 10 and 12 size xr^3
-	hsp->cusp[12] = swe_degnorm(hsp->cusp[11] + xr4);	// house 11 size xr^4
-	hsp->cusp[2] = swe_degnorm(hsp->ac + xr);	// house 1 and 3 size xr
-	hsp->cusp[3] = swe_degnorm(hsp->cusp[2] + x);	// house 2 size x
-      } else {
-	hsp->cusp[11] = swe_degnorm(hsp->mc + xr);	// house 10 and 12 size xr
-	hsp->cusp[12] = swe_degnorm(hsp->cusp[11] + x);	// house 11 size x
-	hsp->cusp[2] = swe_degnorm(hsp->ac + xr3);	// house 1 and 3 size xr^3
-	hsp->cusp[3] = swe_degnorm(hsp->cusp[2] + xr4);	// house 2 size xr^4
-      }
-      /* The two branches below repeat the width-to-cusp mapping of the two
-       * branches just above. Keep the pairs in step.
-       * The sector widths depend on the quadrant size q alone, and q on the
-       * Ascendant and MC, so the speeds follow by the chain rule. The widths
-       * are a root of a quartic in q and unpleasant to differentiate as the
-       * radicals above are written, so pullen_sr_slopes() differentiates the
-       * two defining equations implicitly instead. That is exact, and it is
-       * defined at q = 90, where a difference taken in q would have to turn
-       * one-sided. Nothing here differences the cusp positions with respect to
-       * armc, which is what the interpolation this patch replaces did,
-       * straight through the direction in which they can jump. */
-      if (hsp->do_hspeed) {
-	double dq = hsp->ac_speed - hsp->mc_speed;	// rate of growth of acmc
-	double dxdq, dxrdq, dxr3dq, dxr4dq;
-	if (q < 1e-4) {
-	  /* The quadrant is collapsing, as it does at the geographic pole where
-	   * the Ascendant and the MC coincide. r runs away there, so the term is
-	   * dropped and the cusps move with the Ascendant and the MC alone. */
-	  dxdq = dxrdq = dxr3dq = dxr4dq = 0;
-	} else {
-	  pullen_sr_slopes(q, rr, x, xr, xr3, &dxdq, &dxrdq, &dxr3dq, &dxr4dq);
-	}
-	/* q = acmc below 90 degrees, q = 180 - acmc above it */
-	if (acmc > 90) dq = -dq;
-	if (acmc > 90) {
-	  hsp->cusp_speed[11] = hsp->mc_speed + dxr3dq * dq;
-	  hsp->cusp_speed[12] = hsp->cusp_speed[11] + dxr4dq * dq;
-	  hsp->cusp_speed[2] = hsp->ac_speed + dxrdq * dq;
-	  hsp->cusp_speed[3] = hsp->cusp_speed[2] + dxdq * dq;
-	} else {
-	  hsp->cusp_speed[11] = hsp->mc_speed + dxrdq * dq;
-	  hsp->cusp_speed[12] = hsp->cusp_speed[11] + dxdq * dq;
-	  hsp->cusp_speed[2] = hsp->ac_speed + dxr3dq * dq;
-	  hsp->cusp_speed[3] = hsp->cusp_speed[2] + dxr4dq * dq;
-	}
-      }
-    }
+  case 'Q':
+    rc = calch_Q(hsp, v);
     break;
-  case 'R':	/* Regiomontanus houses */
-    fh1 = atand (tanfi * 0.5);
-    fh2 = atand (tanfi * cosd(30));
-    hsp->cusp[11] = Asc1(30 + th, fh1, sine, cose); 
-    hsp->cusp[12] = Asc1(60 + th, fh2, sine, cose); 
-    hsp->cusp[2] = Asc1(120 + th, fh2, sine, cose);
-    hsp->cusp[3] = Asc1(150 + th, fh1, sine, cose); 
-    if (hsp->do_hspeed) {
-      hsp->cusp_speed[11] = AscDash(30 + th, fh1, sine, cose); 
-      hsp->cusp_speed[12] = AscDash(60 + th, fh2, sine, cose); 
-      hsp->cusp_speed[2] = AscDash(120 + th, fh2, sine, cose);
-      hsp->cusp_speed[3] = AscDash(150 + th, fh1, sine, cose); 
-    }
-    /* within polar circle, when mc sinks below horizon and 
-     * ascendant changes to western hemisphere, all cusps
-     * must be added 180 degrees.
-     * houses will be in clockwise direction */
-    if (fabs(fi) >= 90 - ekl) {  /* within polar circle */
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      if (acmc < 0) {
-        hsp->ac = swe_degnorm(hsp->ac + 180);
-        hsp->mc = swe_degnorm(hsp->mc + 180);
-	for (i = 1; i <= 12; i++) {
-	  if (i >= 4 && i < 10) continue;
-	  hsp->cusp[i] = swe_degnorm(hsp->cusp[i] + 180);
-        }
-      }
-    }
+  case 'R':
+    rc = calch_R(hsp, v);
     break;
-  case 'S':	/* Sripati houses */
-    /* uses Porphyry sectors, but then takes middle of sectors as cusps */
-    {
-      double s1, s4, q1;
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);	// size of 4th quadrant
-      if (acmc < 0) {
-	/* within polar circle we swap AC/DC if AC is on wrong side */
-	hsp->ac = swe_degnorm(hsp->ac + 180);
-	acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      }
-      q1 = 180 - acmc;	// size of 1st quadrant
-      s1 = q1 / 3.0;
-      s4 = acmc / 3.0;
-      hsp->cusp[1] = swe_degnorm(hsp->ac - s4 * 0.5);
-      hsp->cusp[2] = swe_degnorm(hsp->ac + s1 * 0.5);
-      hsp->cusp[3] = swe_degnorm(hsp->ac + s1 * 1.5);
-      hsp->cusp[10] = swe_degnorm(hsp->mc - s1 * 0.5);
-      hsp->cusp[11] = swe_degnorm(hsp->mc + s4 * 0.5);
-      hsp->cusp[12] = swe_degnorm(hsp->mc + s4 * 1.5);
-      /* As with Porphyry above, the cusps are the Ascendant or the MC plus a
-       * multiple of a sector width, and the sector widths depend only on the
-       * quadrant size acmc, which grows at dq = ac_speed - mc_speed.
-       * So s4 grows at dq/3 and s1 at -dq/3, and the speeds follow directly.
-       * Sripati shifts the Porphyry cusps back by half a sector, so cusp 1
-       * is not the Ascendant for this house system, it is
-       * half a sector before it, so it does not have ac_speed. */
-      if (hsp->do_hspeed) {
-	double dq = hsp->ac_speed - hsp->mc_speed;
-	hsp->cusp_speed[1] = hsp->ac_speed - dq / 6;
-	hsp->cusp_speed[2] = hsp->ac_speed - dq / 6;
-	hsp->cusp_speed[3] = hsp->ac_speed - dq / 2;
-	hsp->cusp_speed[10] = hsp->mc_speed + dq / 6;
-	hsp->cusp_speed[11] = hsp->mc_speed + dq / 6;
-	hsp->cusp_speed[12] = hsp->mc_speed + dq / 2;
-      }
-    }
+  case 'S':
+    rc = calch_S(hsp, v);
     break;
-  case 'T':	/* 'topocentric' houses */
-    fh1 = atand (tanfi / 3.0);
-    fh2 = atand (tanfi * 2.0 / 3.0);
-    hsp->cusp[11] =  Asc1(30 + th, fh1, sine, cose); 
-    hsp->cusp[12] =  Asc1(60 + th, fh2, sine, cose);
-    hsp->cusp[2] =  Asc1(120 + th, fh2, sine, cose); 
-    hsp->cusp[3] =  Asc1(150 + th, fh1, sine, cose);
-    if (hsp->do_hspeed) {
-      hsp->cusp_speed[11] =  AscDash(30 + th, fh1, sine, cose); 
-      hsp->cusp_speed[12] =  AscDash(60 + th, fh2, sine, cose);
-      hsp->cusp_speed[2] =  AscDash(120 + th, fh2, sine, cose); 
-      hsp->cusp_speed[3] =  AscDash(150 + th, fh1, sine, cose);
-    }
-    /* within polar circle, when mc sinks below horizon and 
-     * ascendant changes to western hemisphere, all cusps
-     * must be added 180 degrees.
-	 * houses will be in clockwise direction */
-    if (fabs(fi) >= 90 - ekl) {  /* within polar circle */
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      if (acmc < 0) {
-        hsp->ac = swe_degnorm(hsp->ac + 180);
-	hsp->mc = swe_degnorm(hsp->mc + 180);
-	for (i = 1; i <= 12; i++)
-	  hsp->cusp[i] = swe_degnorm(hsp->cusp[i] + 180);
-      }
-    }
+  case 'T':
+    rc = calch_T(hsp, v);
     break;
-  case 'V':	/* equal houses after Vehlow */
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      /* within polar circle we swap AC/DC if AC is on wrong side */
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-    }
-    hsp->cusp[1] = swe_degnorm(hsp->ac - 15);
-    for (i = 2; i <=12; i++)
-      hsp->cusp[i] = swe_degnorm(hsp->cusp[1] + (i-1) * 30);
-    if (hsp->do_hspeed) {
-      for (i = 1; i <=12; i++) {
-	hsp->cusp_speed[i] = hsp->ac_speed;
-      }
-    }
+  case 'V':
+    rc = calch_V(hsp, v);
     break;
-  case 'W':	/* equal, whole-sign houses */
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      /* within polar circle we swap AC/DC if AC is on wrong side */
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-      hsp->cusp[1] = hsp->ac;
-    }
-    /* Whole sign houses: the cusps sit on sign boundaries and do not move
-     * between ingresses, so every speed is zero. The derivative does not
-     * exist at an ingress and is zero everywhere else; reporting ac_speed
-     * here, as the code did before, described a motion the cusps do not
-     * have. */
-    hsp->cusp[1] = hsp->ac - fmod(hsp->ac, 30);
-    for (i = 2; i <=12; i++)
-      hsp->cusp[i] = swe_degnorm(hsp->cusp[1] + (i-1) * 30);
-    /* The cusps are the start of the Ascendant's sign and fixed multiples of
-     * 30 degrees from it. They stand still while the Ascendant crosses a sign
-     * and jump when it enters the next one, so the derivative is zero
-     * everywhere it exists. */
-    if (hsp->do_hspeed)
-      for (i = 1; i <= 12; i++)
-	hsp->cusp_speed[i] = 0;
+  case 'W':
+    rc = calch_W(hsp, v);
     break;
-  case 'X': {
-    /*
-     * Meridian or axial rotation system:
-     * ecliptic points whose rectascensions
-     * are armc + n * 30
-     */
-    int j;
-    double a = th;
-    for (i = 1; i <= 12; i++) {
-      j = i + 10;
-      if (j > 12) j -= 12;
-      a = swe_degnorm(a + 30);
-	  if (fabs(a - 90) > VERY_SMALL
-        && fabs(a - 270) > VERY_SMALL) {
-        tant = tand(a);
-        hsp->cusp[j] = atand(tant / cose);
-        if (a > 90 && a <= 270) 
-          hsp->cusp[j] = swe_degnorm(hsp->cusp[j] + 180);
-      } else {
-        if (fabs(a - 90) <= VERY_SMALL)
-          hsp->cusp[j] = 90;
-        else 
-		  hsp->cusp[j] = 270;
-      } /*  if */
-	  hsp->cusp[j] = swe_degnorm(hsp->cusp[j]);
-    }
-    /* Each cusp is the ecliptic point whose right ascension is armc plus a
-     * fixed multiple of 30 degrees, so that right ascension advances at
-     * exactly the rate of armc. Differentiating tan(lon) = tan(a) / cos(eps)
-     * gives d(lon)/da = (cos^2 lon + cos^2 eps sin^2 lon) / cos(eps), which is
-     * never zero or singular.
-     * Nothing here depends on geographic latitude, and neither do the cusps,
-     * as the definition requires (astro.com/swisseph/sweph_ht_e.htm). Cusp 10 is the MC and takes mc_speed to the
-     * last bit, but cusp 1 is the equatorial ascendant, not the Ascendant, so
-     * it does not take ac_speed; the loop overwrites the value set before the
-     * switch. */
-    if (hsp->do_hspeed) {
-      for (i = 1; i <= 12; i++) {
-	double cl = cosd(hsp->cusp[i]), sl = sind(hsp->cusp[i]);
-	hsp->cusp_speed[i] = ARMCS * (cl * cl + cose * cose * sl * sl) / cose;
-      }
-    }
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-    }
-    break; }
-  case 'M': {
-    /* 
-     * Morinus
-     * points of the equator (armc + n * 30) are transformed
-     * into the ecliptic coordinate system
-     */
-    int j;
-    double a = th;
-    double x[3];
-    for (i = 1; i <= 12; i++) {
-      j = i + 10;
-      if (j > 12) j -= 12;
-      a = swe_degnorm(a + 30);
-      x[0] = a;
-      x[1] = 0;
-      swe_cotrans(x, x, ekl);
-      hsp->cusp[j] = x[0];
-    }
-    /* As with the meridian system above, each cusp comes from a point of the
-     * equator whose right ascension advances with armc, so only the conversion
-     * to the ecliptic has to be differentiated. Here swe_cotrans() carries the
-     * equatorial point into the ecliptic the other way round, giving
-     * tan(lon) = cos(eps) tan(a) and hence
-     * d(lon)/da = (cos^2 eps cos^2 lon + sin^2 lon) / cos(eps).
-     * Morinus projects from the pole of the ecliptic rather than the pole of
-     * the equator (astro.com/swisseph/sweph_ht_e.htm), so neither the cusps
-     * nor these speeds depend on geographic
-     * latitude. Cusp 1 is not the Ascendant and cusp 10 is not quite the MC,
-     * so all twelve are taken from the formula and neither ac_speed nor
-     * mc_speed survives from before the switch. */
-    if (hsp->do_hspeed) {
-      for (i = 1; i <= 12; i++) {
-	double cl = cosd(hsp->cusp[i]), sl = sind(hsp->cusp[i]);
-	hsp->cusp_speed[i] = ARMCS * (cose * cose * cl * cl + sl * sl) / cose;
-      }
-    }
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-    }
-    break; }
-  case 'F': {
-    /* 
-    * Carter poli-equatorial
-    * Rectascension a of ascendant is the starting point.
-    * house cusps nh on the ecliptic are the points where
-    * great circles through points of the equator (a + (nh -1) * 30) 
-    * and the poles intersect it.
-    */
-    double a, ra;
-    double x[3];
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      /* within polar circle we swap AC/DC if AC is on wrong side */
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-      hsp->cusp[1] = hsp->ac;
-    }
-    x[0] = hsp->ac;
-    x[1] = 0;
-    swe_cotrans(x, x, -ekl);
-    a = x[0];   /* rectascension of ascendant */
-    for (i = 2; i <= 12; i++) {
-      if (i <= 3 || i >= 10) {
-        ra = swe_degnorm(a + (i - 1) * 30);
-	if (fabs(ra - 90) > VERY_SMALL
-	  && fabs(ra - 270) > VERY_SMALL) {
-	  tant = tand(ra);
-	  hsp->cusp[i] = atand(tant / cose);
-	  if (ra > 90 && ra <= 270) 
-	    hsp->cusp[i] = swe_degnorm(hsp->cusp[i] + 180);
-	} else {
-	  if (fabs(ra - 90) <= VERY_SMALL)
-	    hsp->cusp[i] = 90;
-	  else 
-	    hsp->cusp[i] = 270;
-	} /*  if */
-	hsp->cusp[i] = swe_degnorm(hsp->cusp[i]);
-      }
-    }
-    /* Every cusp is the ecliptic longitude whose right ascension is the
-     * Ascendant's plus a fixed multiple of 30 degrees, so all of them move
-     * because the Ascendant does. With
-     *   dRA/dlon = cos(eps) / (cos^2 lon + cos^2 eps * sin^2 lon)
-     * the chain rule through RA gives
-     *   speed[i] = ac_speed * w(cusp[i]) / w(ac),  w(L) = cos^2 L + cos^2 eps * sin^2 L,
-     * the cos(eps) factors cancelling. w is never zero, so this is safe
-     * everywhere, including where the cusp formula above takes its
-     * ra = 90 or 270 branch.
-     * The loop starts at 2 because cusp 1 is the Ascendant in this system and
-     * already carries ac_speed. Cusp 10 is not the MC
-     * (astro.com/swisseph/sweph_ht_e.htm), and is covered by the loop like
-     * the rest. */
-    if (hsp->do_hspeed) {
-      double wac = cosd(hsp->ac) * cosd(hsp->ac)
-                 + cose * cose * sind(hsp->ac) * sind(hsp->ac);
-      for (i = 2; i <= 12; i++) {
-	if (i <= 3 || i >= 10) {
-	  double wc = cosd(hsp->cusp[i]) * cosd(hsp->cusp[i])
-	            + cose * cose * sind(hsp->cusp[i]) * sind(hsp->cusp[i]);
-	  hsp->cusp_speed[i] = hsp->ac_speed * wc / wac;
-	}
-      }
-    }
-    break; }
-  case 'B': {	/* Alcabitius */
-      // created by Alois 17-sep-2000, followed example in Matrix
-      // electrical library. The code reproduces the example!
-      // This corresponds to Munkasey 'The Alcibitius Semiarc House System'
-      // as described in his Astrological House Formulae'
-      double dek, r, sna, sda, sn3, sd3;
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      if (acmc < 0) {
-	hsp->ac = swe_degnorm(hsp->ac + 180);
-	hsp->cusp[1] = hsp->ac;
-	acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      }
-      dek = asind(sind(hsp->ac) * sine);	/* declination of Ascendant */
-      // triangle horizon - decl circle - equator, right angle between equ and 
-      // decl circle, angle 90 - fi between horizon and equator A, decl = a
-      // tan a = sin b tan A, sin b = tan decl * cot (90-fi) = tan decl * tan fi
-      // We want semidiurnal circle  90 + b; cos (90 + b) = - sin b = r = -tan decl * tan fi
-      // sda = arccos r
-      // case fi == 90 or -90 is dealt with at entry into function
-      r = -tanfi * tand(dek);
-      // must treat the case of abs(r) > 1; happens very rarely
-      // because dek becomes smaller when fi is large, as ac is close to
-      // zero Aries/Libra in that case.
-      if (r > 1) r = 1;
-      if (r < -1) r = -1;
-      sda = acosd(r);	// semidiurnal arc, measured on equator 
-      sna = 180 - sda;	// complement, seminocturnal arc
-      sd3 = sda / 3;
-      sn3 = sna / 3;
-      rectasc = swe_degnorm(th + sd3);	/* cusp 11 */
-      // project rectasc onto eclipitic with pole height 0, i.e. along the
-      // declination circle 
-      hsp->cusp[11] = Asc1(rectasc, 0, sine, cose);
-      rectasc = swe_degnorm(th + 2 * sd3);	/* cusp 12 */
-      hsp->cusp[12] = Asc1(rectasc, 0, sine, cose);
-      rectasc = swe_degnorm(th + 180 - 2 * sn3);	/* cusp 2 */
-      hsp->cusp[2] = Asc1(rectasc, 0, sine, cose);
-      rectasc = swe_degnorm(th + 180 -  sn3);	/* cusp 3 */
-      hsp->cusp[3] = Asc1(rectasc, 0, sine, cose);
-      /* Derivative of the four Asc1() calls just above. If the sda, sd3 or
-       * sn3 expressions above change, this block has to change with them.
-       * Alcabitius trisects the diurnal arc of the Ascendant per quadrant and
-       * draws meridian circles through the division points
-       * (astro.com/swisseph/sweph_ht_e.htm), so sda below is
-       * the Ascendant's semidiurnal arc and moves with the Ascendant alone.
-       * The opposite cusps are exactly 180 degrees away, so the mirroring
-       * below applies and their speeds are equal.
-       * Each cusp is Asc1() of an equatorial point that moves with th and, in
-       * addition, with the semidiurnal arc sda, which depends on the
-       * declination of the Ascendant and so on the Ascendant itself.
-       * Differentiating sda = acos(-tan(fi) * tan(dek)) with
-       * dek = asin(sin(ac) * sin(eps)) gives
-       *   d(sda)/dt = tan(fi)*cos(ac)*sin(eps) / (sqrt(1-r^2)*cos(dek)^3) * ac_speed,
-       * the degree conversions cancelling. AscDash() supplies the derivative
-       * of Asc1() with respect to its first argument, already scaled by ARMCS,
-       * so all it needs is the factor by which that argument moves faster than
-       * th itself.
-       * If r was clamped, the arc is at an extreme and no longer responds to
-       * the Ascendant, so the sda term is dropped. */
-      if (hsp->do_hspeed) {
-	double dsda = 0, k;
-	if (fabs(r) < 1) {
-	  double cdek = cosd(dek);
-	  dsda = tanfi * cosd(hsp->ac) * sine
-	       / (sqrt(1 - r * r) * cdek * cdek * cdek) * hsp->ac_speed;
-	}
-	k = dsda / (3 * ARMCS);
-	hsp->cusp_speed[11] = AscDash(swe_degnorm(th + sd3), 0, sine, cose) * (1 + k);
-	hsp->cusp_speed[12] = AscDash(swe_degnorm(th + 2 * sd3), 0, sine, cose) * (1 + 2 * k);
-	hsp->cusp_speed[2] = AscDash(swe_degnorm(th + 180 - 2 * sn3), 0, sine, cose) * (1 + 2 * k);
-	hsp->cusp_speed[3] = AscDash(swe_degnorm(th + 180 - sn3), 0, sine, cose) * (1 + k);
-      }
-    }
+  case 'X':
+    rc = calch_X(hsp, v);
     break;
-  case 'G': 	/* 36 Gauquelin sectors */
-    for (i = 1; i <= 36; i++) {
-      hsp->cusp[i] = 0;
-      hsp->cusp_speed[i] = 0;
-    }
-    if (fabs(fi) >= 90 - ekl) {  /* within polar circle */
-      retc = ERR;
-      strcpy(hsp->serr, "within polar circle, switched to Porphyry"); 
-      hsy = (int) 'O';
-      goto porphyry;
-    }
-    /*************** forth/second quarter ***************/
-    /* note: Gauquelin sectors are counted in clockwise direction */
-    a = asind(tand(fi) * tane);
-    for (ih = 2; ih <= 9; ih++) {
-      ih2 = 10 - ih;
-      fh1 = atand(sind(a * ih2 / 9) / tane);
-      rectasc = swe_degnorm((90 / 9) * ih2 + th);
-      tant = tand(asind(sine * sind(Asc1(rectasc, fh1, sine, cose))));
-      if (fabs(tant) < VERY_SMALL) {
-	hsp->cusp[ih] = rectasc;
-	if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(ih2 / 9.0 * tanfi), sine, cose);
-      } else {
-	/* pole height */
-	f = atand(sind(asind(tanfi * tant) * ih2 / 9)  /tant);
-        hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-	cuspsv = 0;
-        tant_small = 0;
-        for (i = 1; i <= niter_max; i++) {
-	  tant = tand(asind(sine * sind(hsp->cusp[ih])));
-	  if (fabs(tant) < VERY_SMALL) {
-	    hsp->cusp[ih] = rectasc;
-	    if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(ih2 / 9.0 * tanfi), sine, cose);
-	    tant_small = 1;
-	    break;
-	  }
-	  /* pole height */
-	  f = atand(sind(asind(tanfi * tant) * ih2 / 9) / tant);
-  	  hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-	  if (i > 1 && fabs(swe_difdeg2n(hsp->cusp[ih], cuspsv)) < VERY_SMALL_PLAC_ITER)
-	    break;
-	  cuspsv = hsp->cusp[ih];
-        }
-#ifdef DEBUG_PLAC_ITER
-  fprintf(stderr, "h=%d, niter=%d\n", ih, i);
-#endif
-	if (i >= niter_max) {
-	  retc = ERR;
-	  hsy = (int) 'O';
-	  strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
-	  goto porphyry;
-	}
-	if (hsp->do_hspeed && ! tant_small) hsp->cusp_speed[ih] = plac_speed(rectasc, hsp->cusp[ih], f, tanfi, ih2 / 9.0, sine, cose);
-      }
-      hsp->cusp[ih+18] = swe_degnorm(hsp->cusp[ih] + 180);
-      if (hsp->do_hspeed) hsp->cusp_speed[ih + 18] = hsp->cusp_speed[ih];
-    }
-    /*************** first/third quarter ***************/
-    for (ih = 29; ih <= 36; ih++) {
-      ih2 = ih - 28;
-      fh1 = atand(sind(a * ih2 / 9) / tane);
-      rectasc = swe_degnorm(180 - ih2 * 90 / 9 + th);
-      tant = tand(asind(sine * sind(Asc1(rectasc, fh1, sine, cose))));
-      if (fabs(tant) < VERY_SMALL) {
-        hsp->cusp[ih] = rectasc;
-	if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(ih2 / 9.0 * tanfi), sine, cose);
-      } else {
-        f = atand(sind(asind(tanfi * tant) * ih2 / 9) / tant);
-        /*  pole height */
-        hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-	cuspsv = 0;
-        tant_small = 0;
-        for (i = 1; i <= niter_max; i++) {
-	  tant = tand(asind(sine * sind(hsp->cusp[ih])));
-	  if (fabs(tant) < VERY_SMALL) {
-	    hsp->cusp[ih] = rectasc;
-	    if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(ih2 / 9.0 * tanfi), sine, cose);
-	    tant_small = 1;
-	    break;
-	  }
-	  f = atand(sind(asind(tanfi * tant) * ih2 / 9) / tant);
-	  /*  pole height */
-  	  hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-	  if (i > 1 && fabs(swe_difdeg2n(hsp->cusp[ih], cuspsv)) < VERY_SMALL_PLAC_ITER)
-	    break;
-	  cuspsv = hsp->cusp[ih];
-	}
-#ifdef DEBUG_PLAC_ITER
-  fprintf(stderr, "h=%d, niter=%d\n", ih, i);
-#endif
-	if (i >= niter_max) {
-	  retc = ERR;
-	  hsy = (int) 'O';
-	  strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
-	  goto porphyry;
-	}
-	if (hsp->do_hspeed && ! tant_small) hsp->cusp_speed[ih] = plac_speed(rectasc, hsp->cusp[ih], f, tanfi, ih2 / 9.0, sine, cose);
-      }
-      hsp->cusp[ih-18] = swe_degnorm(hsp->cusp[ih] + 180);
-      if (hsp->do_hspeed) hsp->cusp_speed[ih - 18] = hsp->cusp_speed[ih];
-    }
-    hsp->cusp[1] = hsp->ac;
-    hsp->cusp[10] = hsp->mc;
-    hsp->cusp[19] = swe_degnorm(hsp->ac + 180);
-    hsp->cusp[28] = swe_degnorm(hsp->mc + 180);
-    if (hsp->do_hspeed) {
-      hsp->cusp_speed[1] = hsp->ac_speed;
-      hsp->cusp_speed[10] = hsp->mc_speed;
-      hsp->cusp_speed[19] = hsp->ac_speed;
-      hsp->cusp_speed[28] = hsp->mc_speed;
-    }
+  case 'M':
+    rc = calch_M(hsp, v);
     break;
-  case 'U': /* Krusinski-Pisa */
-    /*
-     * The following code was written by Bogdan Krusinski in 2006.
-     * bogdan@astrologia.pl
-     *
-     * Definition:
-     * "Krusinski - house system based on the great circle passing through 
-     * ascendant and zenith. This circle is divided into 12 equal parts 
-     * (1st cusp is ascendent, 10th cusp is zenith), then the resulting 
-     * points are projected onto the ecliptic through meridian circles.
-     * The house cusps in space are half-circles perpendicular to the equator
-     * and running from the north to the south celestial pole through the
-     * resulting cusp points on the house circle. The points where they 
-     * cross the ecliptic mark the ecliptic house cusps."
-     *
-     * Description of the algorithm:
-     * Transform into great circle running through Asc and zenit (where arc 
-     * between Asc and zenith is always 90 deg), and then return with 
-     * house cusps into ecliptic. Eg. solve trigonometrical triangle 
-     * with three transformations and two rotations starting from ecliptic. 
-     * House cusps in space are meridian circles. 
-     *
-     * Notes:
-     * 1. In this definition we assume MC on ecliptic as point where
-     *    half-meridian (from north to south pole) cuts ecliptic,
-     *    so MC may be below horizon in arctic regions.
-     * 2. Houses could be calculated in all latitudes except the poles 
-     *    themselves (-90,90) and points on arctic circle in cases where 
-     *    ecliptic is equal to horizon and then ascendant is undefined. 
-     *    But ascendant when 'horizon=ecliptic' could be deduced as limes 
-     *    from both sides of that point and houses with that provision can 
-     *    be computed also there.
-     *
-     * Starting values for calculations:
-     *	   - Asc ecliptic longitude
-     *	   - right ascension of MC (RAMC)
-     *	   - geographic latitude.
-     */
-    /*
-     * within polar circle we swap AC/DC if AC is on wrong side
-     */
-    acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-    if (acmc < 0) {
-      hsp->ac = swe_degnorm(hsp->ac + 180);
-    }
-    /* A0. Start point - ecliptic coords of ascendant */
-    x[0] = hsp->ac; /* Asc longitude   */
-    x[1] = 0.0;     /* Asc declination */
-    x[2] = 1.0;     /* Radius to test validity of subsequent transformations. */
-    swe_cotrans(x, x, -ekl);      /* A1. Transform into equatorial coords */
-    x[0] = x[0] - (th-90);        /* A2. Rotate                           */
-    swe_cotrans(x, x, -(90-fi));  /* A3. Transform into horizontal coords */
-    krHorizonLon = x[0];          /* ...save asc lon on horizon to get back later with house cusp */
-    x[0] = x[0] - x[0];           /* A4. Rotate                           */
-    swe_cotrans(x, x, -90);       /* A5. Transform into this house system great circle (asc-zenith) */
-    /* As it is house circle now, simple add 30 deg increments... */
-    for(i = 0; i < 6; i++) {
-      /* B0. Set 'n-th' house cusp. 
-       *     Note that IC/MC are also calculated here to check 
-       *     if really this is the asc-zenith great circle. */
-      x[0] = 30.0*i;
-      x[1] = 0.0;
-      swe_cotrans(x, x, 90);                 /* B1. Transform back into horizontal coords */
-      x[0] = x[0] + krHorizonLon;            /* B2. Rotate back.                          */
-      swe_cotrans(x, x, 90-fi);              /* B3. Transform back into equatorial coords */
-      x[0] = swe_degnorm(x[0] + (th-90));    /* B4. Rotate back -> RA of house cusp as result. */
-      /* B5. Where's this house cusp on ecliptic? */
-      /* ... so last but not least - get ecliptic longitude of house cusp: */
-      hsp->cusp[i+1] = atand(tand(x[0])/cosd(ekl));
-      if (x[0] > 90 && x[0] <= 270)
-	hsp->cusp[i+1] = swe_degnorm(hsp->cusp[i+1] + 180);
-      hsp->cusp[i+1] = swe_degnorm(hsp->cusp[i+1]);
-      hsp->cusp[i+7] = swe_degnorm(hsp->cusp[i+1]+180);
-    }
-    /* The cusps come out of a chain of rotations rather than a closed
-     * formula, but the chain is still differentiable. Only two things move:
-     * armc itself, and the Ascendant, which enters through its right
-     * ascension and its declination.
-     *   u    = RA(ac) - (th - 90)
-     *   kr   = longitude of (u, dec(ac)) rotated by -(90 - fi)
-     *   RA_i = longitude of (30i, 0) rotated by 90, shifted by kr, rotated
-     *          by (90 - fi), plus (th - 90)
-     *   cusp = ecliptic longitude having right ascension RA_i
-     * The two rotations are carried by swe_cotrans_sp(), which moves a
-     * velocity along with its position, so nothing here is differenced; the
-     * ecliptic/equator conversions are differentiated in closed form
-     * through dRA/dlon = cos(eps) / (cos^2 lon + cos^2 eps sin^2 lon).
-     * The singular direction enters only through ac_speed, which is
-     * AscDash()'s and is already correct at the horizon tangency. */
-    if (hsp->do_hspeed) {
-      double de, dde, u, du, kr, dkr, wac;
-      double xa[6];
-      xa[0] = hsp->ac; xa[1] = 0.0; xa[2] = 1.0;
-      swe_cotrans(xa, xa, -ekl);
-      de = xa[1];
-      wac = cosd(hsp->ac) * cosd(hsp->ac) + cose * cose * sind(hsp->ac) * sind(hsp->ac);
-      dde = cosd(hsp->ac) * sine / cosd(de) * hsp->ac_speed;
-      u = swe_degnorm(xa[0] - (th - 90));
-      du = cose / wac * hsp->ac_speed - ARMCS;
-      {
-	/* swe_cotrans_sp() rotates a position and its velocity together, so the
-	 * rotation needs no differencing: hand it (u, de) moving at (du, dde) and
-	 * read the rotated longitude and its rate straight back out. */
-	double xb[6];
-	xb[0] = u; xb[1] = de; xb[2] = 1.0;
-	xb[3] = du; xb[4] = dde; xb[5] = 0.0;
-	swe_cotrans_sp(xb, xb, -(90 - fi));
-	kr = xb[0];
-	dkr = xb[3];
-      }
-      for (i = 0; i < 6; i++) {
-	double xc[6], dRAi, wc;
-	xc[0] = 30.0 * i; xc[1] = 0.0; xc[2] = 1.0;
-	xc[3] = 0.0; xc[4] = 0.0; xc[5] = 0.0;
-	swe_cotrans_sp(xc, xc, 90);
-	xc[0] += kr; xc[3] = dkr;
-	swe_cotrans_sp(xc, xc, 90 - fi);
-	dRAi = xc[3] + ARMCS;
-	wc = cosd(hsp->cusp[i+1]) * cosd(hsp->cusp[i+1])
-	   + cose * cose * sind(hsp->cusp[i+1]) * sind(hsp->cusp[i+1]);
-	hsp->cusp_speed[i+1] = dRAi * wc / cose;
-	hsp->cusp_speed[i+7] = hsp->cusp_speed[i+1];
-      }
-    }
+  case 'F':
+    rc = calch_F(hsp, v);
     break;
-  case 'Y':     /* APC houses */
-    for (i = 1; i <= 12; i++) {
-      hsp->cusp[i] = apc_sector(i, fi * DEGTORAD, ekl * DEGTORAD, th * DEGTORAD);
-    }
-    //hsp->ac = hsp->cusp[1];
-    //hsp->mc = hsp->cusp[10];
-    /* note the MC provided by apc_sector() near latitude 90 is not accurate */
-    hsp->cusp[10] = hsp->mc;
-    hsp->cusp[4] = swe_degnorm(hsp->mc + 180);
-    if (hsp->do_hspeed) {
-      for (i = 1; i <= 12; i++)
-	hsp->cusp_speed[i] = apc_sector_speed(i, fi * DEGTORAD, ekl * DEGTORAD, th * DEGTORAD);
-      /* cusps 4 and 10 are taken from the generic MC above, not from
-       * apc_sector(), so their speeds come from the MC as well; cusps 1 and 7
-       * are the Ascendant and Descendant and use AscDash(), which is defined
-       * at the horizon tangency where apc_sector() itself is not.
-       * In the released code that identity failed within 1e-10 degrees of
-       * the equator, where apc_sector() replaced the declination of the
-       * Ascendant by the constant 90 - VERY_SMALL. The product
-       * tan(dasc) * tan(ph) then swept from 0 to about 10 across that band
-       * and the cusps it returned were not the Ascendant and Descendant at
-       * all: just inside 1e-10 degrees of latitude cusp 1 was 48 degrees from
-       * the Ascendant and cusps 1 and 7 were 95 degrees away from opposite.
-       * This file repairs that defect in apc_sector() by using sin(kv) in
-       * place of the round trip through dasc, which moves positions inside
-       * that band only (e.g. lat 5e-11, armc 242: cusp 1 was 303.139, is now
-       * the Ascendant 329.906). apc_sector_speed() differentiates the
-       * corrected form. Cusps 1 and 7 now agree with the Ascendant and
-       * Descendant to about 1e-11 degrees at every latitude (test of
-       * 2026-11-13). The band is about a fiftieth of a millimetre wide on the
-       * ground. */
-      hsp->cusp_speed[10] = hsp->mc_speed;
-      hsp->cusp_speed[4] = hsp->mc_speed;
-      hsp->cusp_speed[1] = hsp->ac_speed;
-      hsp->cusp_speed[7] = hsp->ac_speed;
-    }
-    /* within polar circle, when mc sinks below horizon and 
-     * ascendant changes to western hemisphere, all cusps
-     * must be added 180 degrees. 
-     * houses will be in clockwise direction */
-    if (fabs(fi) >= 90 - ekl) {  /* within polar circle */
-      acmc = swe_difdeg2n(hsp->ac, hsp->mc);
-      if (acmc < 0) {
-        hsp->ac = swe_degnorm(hsp->ac + 180);
-        hsp->mc = swe_degnorm(hsp->mc + 180);
-	for (i = 1; i <= 12; i++)
-	  hsp->cusp[i] = swe_degnorm(hsp->cusp[i] + 180);
-      }
-    }
+  case 'B':
+    rc = calch_B(hsp, v);
     break;
-  default:	/* Placidus houses */
-    if (fabs(fi) >= 90 - ekl) {  /* within polar circle */
-      retc = ERR;
-      strcpy(hsp->serr, "within polar circle, switched to Porphyry"); 
-      goto porphyry;
-    } 
-    a = asind(tand(fi) * tane);
-    fh1 = atand(sind(a / 3) / tane);
-    fh2 = atand(sind(a * 2 / 3) / tane);
-    /* ************  house 11 ******************** */
-    rectasc = swe_degnorm(30 + th);
-    tant = tand(asind(sine * sind(Asc1(rectasc, fh1, sine, cose))));
-    ih = 11;
-    if (fabs(tant) < VERY_SMALL) {
-      hsp->cusp[ih] = rectasc;
-      if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(1.0 / 3 * tanfi), sine, cose);
-    } else {
-      /* pole height */
-      f = atand(sind(asind(tanfi * tant) / 3)  /tant);  
-      hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-      cuspsv = 0;
-      tant_small = 0;
-      for (i = 1; i <= niter_max; i++) {
-	tant = tand(asind(sine * sind(hsp->cusp[ih])));
-	if (fabs(tant) < VERY_SMALL) {
-	  hsp->cusp[ih] = rectasc;
-	  if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(1.0 / 3 * tanfi), sine, cose);
-	  tant_small = 1;
-	  break;
-	}
-	/* pole height */
-	f = atand(sind(asind(tanfi * tant) / 3) / tant);
-	hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-	if (i > 1 && fabs(swe_difdeg2n(hsp->cusp[ih], cuspsv)) < VERY_SMALL_PLAC_ITER)
-	  break;
-	cuspsv = hsp->cusp[ih];
-      }
-      if (i >= niter_max) {
-	retc = ERR;
-	strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
-	goto porphyry;
-      }
-      if (hsp->do_hspeed && ! tant_small) hsp->cusp_speed[ih] = plac_speed(rectasc, hsp->cusp[ih], f, tanfi, 1.0 / 3, sine, cose);
-#ifdef DEBUG_PLAC_ITER
-  fprintf(stderr, "h=%d, niter=%d\n", ih, i);
-#endif
-    }
-    /* ************  house 12 ******************** */
-    rectasc = swe_degnorm(60 + th);
-    tant = tand(asind(sine*sind(Asc1(rectasc,  fh2, sine, cose))));
-    ih = 12;
-    if (fabs(tant) < VERY_SMALL) {
-      hsp->cusp[ih] = rectasc;
-      if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(2.0 / 3 * tanfi), sine, cose);
-    } else {
-      f = atand(sind(asind(tanfi * tant) / 1.5) / tant);  
-      /*  pole height */
-      hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-      cuspsv = 0;
-      tant_small = 0;
-      for (i = 1; i <= niter_max; i++) {
-	tant = tand(asind(sine * sind(hsp->cusp[ih])));
-	if (fabs(tant) < VERY_SMALL) {
-	  hsp->cusp[ih] = rectasc;
-	  if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(2.0 / 3 * tanfi), sine, cose);
-	  tant_small = 1;
-	  break;
-	}
-	f = atand(sind(asind(tanfi * tant) / 1.5) / tant);  
-	/*  pole height */
-	hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-	if (i > 1 && fabs(swe_difdeg2n(hsp->cusp[ih], cuspsv)) < VERY_SMALL_PLAC_ITER)
-	  break;
-	cuspsv = hsp->cusp[ih];
-      }
-      if (i >= niter_max) {
-	retc = ERR;
-	strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
-	goto porphyry;
-      }
-      if (hsp->do_hspeed && ! tant_small) hsp->cusp_speed[ih] = plac_speed(rectasc, hsp->cusp[ih], f, tanfi, 2.0 / 3, sine, cose);
-#ifdef DEBUG_PLAC_ITER
-  fprintf(stderr, "h=%d, niter=%d\n", ih, i);
-#endif
-    }
-    /* ************  house  2 ******************** */
-    rectasc = swe_degnorm(120 + th);
-    tant = tand(asind(sine * sind(Asc1(rectasc, fh2, sine, cose))));
-    ih = 2;
-    if (fabs(tant) < VERY_SMALL) {
-      hsp->cusp[ih] = rectasc;
-      if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(2.0 / 3 * tanfi), sine, cose);
-    } else {
-      f = atand(sind(asind(tanfi * tant) / 1.5) / tant);
-      /*  pole height */
-      hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-      cuspsv = 0;
-      tant_small = 0;
-      for (i = 1; i <= niter_max; i++) {
-	tant = tand(asind(sine * sind(hsp->cusp[ih])));
-	if (fabs(tant) < VERY_SMALL) {
-	  hsp->cusp[ih] = rectasc;
-	  if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(2.0 / 3 * tanfi), sine, cose);
-	  tant_small = 1;
-	  break;
-	}
-	f = atand(sind(asind(tanfi * tant) / 1.5) / tant);
-	/*  pole height */
-	hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-	if (i > 1 && fabs(swe_difdeg2n(hsp->cusp[ih], cuspsv)) < VERY_SMALL_PLAC_ITER)
-	  break;
-	cuspsv = hsp->cusp[ih];
-      }
-      if (i >= niter_max) {
-	retc = ERR;
-	strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
-	goto porphyry;
-      }
-      if (hsp->do_hspeed && ! tant_small) hsp->cusp_speed[ih] = plac_speed(rectasc, hsp->cusp[ih], f, tanfi, 2.0 / 3, sine, cose);
-#ifdef DEBUG_PLAC_ITER
-  fprintf(stderr, "h=%d, niter=%d\n", ih, i);
-#endif
-    }
-    /* ************  house  3 ******************** */
-    rectasc = swe_degnorm(150 + th);
-    tant = tand(asind(sine * sind(Asc1(rectasc, fh1, sine, cose))));
-    ih = 3;
-    if (fabs(tant) < VERY_SMALL) {
-      hsp->cusp[ih] = rectasc;
-      if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(1.0 / 3 * tanfi), sine, cose);
-    } else {
-      f = atand(sind(asind(tanfi * tant) / 3) / tant);  
-      /*  pole height */
-      hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-      cuspsv = 0;
-      tant_small = 0;
-      for (i = 1; i <= niter_max; i++) {
-	tant = tand(asind(sine * sind(hsp->cusp[ih])));
-	if (fabs(tant) < VERY_SMALL) {
-	  hsp->cusp[ih] = rectasc;
-	  if (hsp->do_hspeed) hsp->cusp_speed[ih] = AscDash(rectasc, atand(1.0 / 3 * tanfi), sine, cose);
-	  tant_small = 1;
-	  break;
-	}
-	f = atand(sind(asind(tanfi * tant) / 3) / tant);
-	/*  pole height */
-	hsp->cusp[ih] = Asc1(rectasc, f, sine, cose);
-	if (i > 1 && fabs(swe_difdeg2n(hsp->cusp[ih], cuspsv)) < VERY_SMALL_PLAC_ITER)
-	  break;
-	cuspsv = hsp->cusp[ih];
-      }
-      if (i >= niter_max) {
-	retc = ERR;
-	strcpy(hsp->serr, "very close to polar circle, switched to Porphyry"); 
-	goto porphyry;
-      }
-      if (hsp->do_hspeed && ! tant_small) hsp->cusp_speed[ih] = plac_speed(rectasc, hsp->cusp[ih], f, tanfi, 1.0 / 3, sine, cose);
-#ifdef DEBUG_PLAC_ITER
-  fprintf(stderr, "h=%d, niter=%d\n", ih, i);
-#endif
-    }
+  case 'G':
+    rc = calch_G(hsp, v);
+    break;
+  case 'U':
+    rc = calch_U(hsp, v);
+    break;
+  case 'Y':
+    rc = calch_Y(hsp, v);
+    break;
+  default:
+    rc = calch_P(hsp, v);
     break;
   } /* end switch */
-  if (hsy != 'G' && hsy != 'Y' && toupper(hsy) != 'I' ) {
+  if (rc == CALCH_PORPHYRY)
+    (void) calch_O(hsp, v);
+  if (v->hsy != 'G' && v->hsy != 'Y' && toupper(v->hsy) != 'I' ) {
     hsp->cusp[4] = swe_degnorm(hsp->cusp[10] + 180);
     hsp->cusp[5] = swe_degnorm(hsp->cusp[11] + 180);
     hsp->cusp[6] = swe_degnorm(hsp->cusp[12] + 180);
@@ -2764,54 +2754,43 @@ porphyry:
     }
   }
   /* vertex */
-  if (fi >= 0)
-    f = 90 - fi;
+  if (v->fi >= 0)
+    v->f = 90 - v->fi;
   else
-    f = -90 - fi;
-  hsp->vertex = Asc1(th - 90, f, sine, cose);
-  if (hsp->do_speed) hsp->vertex_speed = AscDash(th - 90, f, sine, cose);
+    v->f = -90 - v->fi;
+  hsp->vertex = Asc1(v->th - 90, v->f, v->sine, v->cose);
+  if (hsp->do_speed) hsp->vertex_speed = AscDash(v->th - 90, v->f, v->sine, v->cose);
   /* with tropical latitudes, the vertex behaves strange, 
    * in a similar way as the ascendant within the polar
    * circle. we keep it always on the western hemisphere.*/
-  if (fabs(fi) <= ekl) {
-	vemc = swe_difdeg2n(hsp->vertex, hsp->mc);
-    if (vemc > 0)
+  if (fabs(v->fi) <= v->ekl) {
+	v->vemc = swe_difdeg2n(hsp->vertex, hsp->mc);
+    if (v->vemc > 0)
       hsp->vertex = swe_degnorm(hsp->vertex + 180);
   }
   /* 
    * some strange points:
    */
   /* equasc (equatorial ascendant) */
-  th2 = swe_degnorm(th + 90);
-  if (fabs(th2 - 90) > VERY_SMALL
-    && fabs(th2 - 270) > VERY_SMALL) {
-    tant = tand(th2);
-    hsp->equasc = atand(tant / cose);
-    if (th2 > 90 && th2 <= 270)
-      hsp->equasc = swe_degnorm(hsp->equasc + 180);
-  } else {
-    if (fabs(th2 - 90) <= VERY_SMALL)
-      hsp->equasc = 90;
-    else
-      hsp->equasc = 270;
-  } /*  if */
-  hsp->equasc = swe_degnorm(hsp->equasc);
-  if (hsp->do_speed) hsp->equasc_speed = AscDash(th + 90, 0, sine, cose); 
+  v->th2 = swe_degnorm(v->th + 90);
+  // until 3.01 a copy of the code of swi_armc_to_mc()
+  hsp->equasc = swe_degnorm(swi_armc_to_mc(v->th2, v->ekl));
+  if (hsp->do_speed) hsp->equasc_speed = AscDash(v->th + 90, 0, v->sine, v->cose); 
   /* "co-ascendant" W. Koch */
-  hsp->coasc1 = swe_degnorm(Asc1(th - 90, fi, sine, cose) + 180);
-  if (hsp->do_speed) hsp->coasc1_speed = AscDash(th - 90, fi, sine, cose);
+  hsp->coasc1 = swe_degnorm(Asc1(v->th - 90, v->fi, v->sine, v->cose) + 180);
+  if (hsp->do_speed) hsp->coasc1_speed = AscDash(v->th - 90, v->fi, v->sine, v->cose);
   /* "co-ascendant" M. Munkasey */
-  if (fi >= 0) {
-    hsp->coasc2 = Asc1(th + 90, 90 - fi, sine, cose);
-    if (hsp->do_speed) hsp->coasc2_speed = AscDash(th + 90, 90 - fi, sine, cose);
+  if (v->fi >= 0) {
+    hsp->coasc2 = Asc1(v->th + 90, 90 - v->fi, v->sine, v->cose);
+    if (hsp->do_speed) hsp->coasc2_speed = AscDash(v->th + 90, 90 - v->fi, v->sine, v->cose);
   } else { /* southern hemisphere */
-    hsp->coasc2 = Asc1(th + 90, -90 - fi, sine, cose);
-    if (hsp->do_speed) hsp->coasc2_speed = AscDash(th + 90, -90 - fi, sine, cose);
+    hsp->coasc2 = Asc1(v->th + 90, -90 - v->fi, v->sine, v->cose);
+    if (hsp->do_speed) hsp->coasc2_speed = AscDash(v->th + 90, -90 - v->fi, v->sine, v->cose);
   }
   /* "polar ascendant" M. Munkasey */
-  hsp->polasc = Asc1(th - 90, fi, sine, cose);
-  if (hsp->do_speed) hsp->polasc_speed = AscDash(th - 90, fi, sine, cose);
-  return retc;
+  hsp->polasc = Asc1(v->th - 90, v->fi, v->sine, v->cose);
+  if (hsp->do_speed) hsp->polasc_speed = AscDash(v->th - 90, v->fi, v->sine, v->cose);
+  return v->retc;
 } /* procedure houses */
 
 /*****
@@ -3132,25 +3111,6 @@ static double AscDash(double x, double f, double sine, double cose)
   return dudt * ARMCS;	// 360.985647366;
 }
 
-static double armc_to_mc(double armc, double eps)
-{
-  double cose = cosd(eps);
-  double mc, tant;
-  if (fabs(armc - 90) > VERY_SMALL
-	  && fabs(armc - 270) > VERY_SMALL) {
-    tant = tand(armc);
-    mc = swe_degnorm(atand(tant / cose));
-    if (armc > 90 && armc <= 270)
-    mc = swe_degnorm(mc + 180);
-  } else {
-    if (fabs(armc - 90) <= VERY_SMALL)
-      mc = 90;
-    else
-      mc = 270;
-  }
-  return mc;
-}
-
 /* if ascendant is on western half of horizon, add 180° */
 static double fix_asc_polar(double asc, double armc, double eps, double geolat)
 {
@@ -3199,666 +3159,809 @@ static double fix_asc_polar(double asc, double armc, double eps, double geolat)
  *   equal, Porphyry, Alcabitius, Koch, Krusinski (all others should work).
  * The Swiss Ephemeris currently does not handle these cases.
  */
-double CALL_CONV swe_ctx_house_pos(struct swe_data *swed, 
-	double armc, double geolat, double eps, int hsys, double *xpin, char *serr)
-{
+/* local variables and parameters of swe_house_pos(), shared with the
+ * functions of the house systems (until 3.01 one function of 660 lines) */
+struct hpos_vars {
+  struct swe_data *swed;
+  double armc, geolat, eps;
+  int hsys;
+  double *xpin;
+  char *serr;
   double xp[6], xeq[6], ra, de, mdd, mdn, sad, san;
   double hpos, sinad, ad, a, admc, adp, samc, asc, mc, acmc, tant;
-  //double demc;
   double fh, ra0, tanfi, sinfi, fac, dfac, tanx;
   double x[3], xasc[3], xs1, xs2, raep, raaz, oblaz, xtemp; /* BK 21.02.2006 */
   double hcusp[37], ascmc[10];
-  double sine = sind(eps);
-  double cose = cosd(eps);
+  double sine, cose;
   double c1, c2, d, hsize;
   int i, j, nloop;
-  double dsun = 0, darmc, harmc, y, sinpsi, sa;
-  AS_BOOL is_western_half = FALSE;
-  hsys = toupper(hsys);
-  if (1) {
-    /* input is a house cusp: no calculation is required */
-    ascmc[9] = 99;// dirty hack. Sunshine house system needs sun declination
-		  // which we do not know. If it sees ascmc[9] == 99, it uses
-		  // the one is saved from last call. can lead to bugs, but can 
-		  // also solve many problems.
-    if (swe_ctx_houses_armc_ex2(swed, armc, geolat, eps, hsys, hcusp, ascmc, NULL, NULL, serr) == ERR) {
-      if (serr != NULL)
-	sprintf(serr, "swe_house_pos(): failed for system %c", hsys);
-    } else {
-      hpos = 0;
-      for (i = 1; i <= 12; i++) {
-	if (fabs(swe_difdeg2n(xpin[0], hcusp[i])) < MILLIARCSEC && xpin[1] == 0) {
-	  hpos = (double) i;
-	}
-      }
-      for (i = 1; i <= 12; i += 3) {
-	if (fabs(swe_difdeg2n(xpin[0], hcusp[i])) < MILLIARCSEC && xpin[1] == 0) {
-	  xp[0] = (double) i;
-	}
-      }
-      if (hpos > 0)
-	return hpos;
-      // for Sunshine houses: declination of Sun
-      if (hsys == 'I')
-	dsun = ascmc[9];  
-      // for APC houses: declination of ascendant into dsun
-      if (hsys == 'Y') {
-	xeq[0] = ascmc[0];
-	xeq[1] = 0;
-	xeq[2] = 1;
-	swe_cotrans(xeq, xeq, -eps);
-	dsun = xeq[1]; 
-      }
-    }
-  }
-  AS_BOOL is_above_hor = FALSE;
-  AS_BOOL is_invalid = FALSE;
-  AS_BOOL is_circumpolar = FALSE;
-  if (serr != NULL)
-    *serr = '\0';
-  xeq[0] = xpin[0];
-  xeq[1] = xpin[1];
-  xeq[2] = 1;
-  swe_cotrans(xeq, xeq, -eps);
-  ra = xeq[0];
-  de = xeq[1];
-  mdd = swe_degnorm(ra - armc);
-  mdn = swe_degnorm(mdd + 180);
-  if (mdd >= 180)
-    mdd -= 360;
-  if (mdn >= 180)
-    mdn -= 360;
-  /* xp[0] will contain the house position, a value between 0 and 360 */
-  switch(hsys) {
-    case 'N': // equal (1=Aries)
-      xp[0] = xpin[0];
-      hpos = xp[0] / 30.0 + 1;
-      break;
-    case 'A': // equal
-    case 'E': // equal
-    case 'D': // equal (MC)
-    case 'V': // Vehlow
-    case 'W': // whole signs
-      asc = Asc1(swe_degnorm(armc + 90), geolat, sine, cose);
-      mc = armc_to_mc(armc, eps);
-      asc = fix_asc_polar(asc, armc, eps, geolat);
-      xp[0] = swe_degnorm(xpin[0] - asc);
-      if (hsys == 'V')
-	xp[0] = swe_degnorm(xp[0] + 15);
-      if (hsys == 'W')
-	xp[0] = swe_degnorm(xp[0] + fmod(asc, 30));
-      if (hsys == 'D')
-	xp[0] = swe_degnorm(xpin[0] - mc - 90);
-      /* to make sure that a call with a house cusp position returns
-       * a value within the house, 0.001" is added */
-      xp[0] = swe_degnorm(xp[0] + MILLIARCSEC);
-      hpos = xp[0] / 30.0 + 1;
-      break;
-    case 'O':  /* Porphyry */
-    case 'B':  /* Alcabitius */
-    case 'S':  /* Sripati */
-      asc = Asc1(swe_degnorm(armc + 90), geolat, sine, cose);
-      /* mc */
-      mc = armc_to_mc(armc, eps);
-      /* while MC is always south,
-       * Asc must always be in eastern hemisphere */
-      asc = fix_asc_polar(asc, armc, eps, geolat);
-      if (hsys ==  'O' || hsys == 'S') {
-	xp[0] = swe_degnorm(xpin[0] - asc);
+  double dsun, darmc, harmc, y, sinpsi, sa;
+  AS_BOOL is_western_half;
+  AS_BOOL is_above_hor, is_invalid, is_circumpolar;
+};
+
+/* house position for the house system(s) 'N', part of swe_house_pos() */
+static void hpos_N(struct hpos_vars *v)
+{
+// equal (1=Aries)
+  v->xp[0] = v->xpin[0];
+  v->hpos = v->xp[0] / 30.0 + 1;
+  return;
+}
+
+/* house position for the house system(s) 'A', 'E', 'D', 'V', 'W', part of swe_house_pos() */
+static void hpos_A(struct hpos_vars *v)
+{
+// equal
+// equal
+// equal (MC)
+// Vehlow
+// whole signs
+  v->asc = Asc1(swe_degnorm(v->armc + 90), v->geolat, v->sine, v->cose);
+  v->mc = swe_degnorm(swi_armc_to_mc(v->armc, v->eps));  // until 3.01 own copy armc_to_mc() (other rounding)
+  v->asc = fix_asc_polar(v->asc, v->armc, v->eps, v->geolat);
+  v->xp[0] = swe_degnorm(v->xpin[0] - v->asc);
+  if (v->hsys == 'V')
+	v->xp[0] = swe_degnorm(v->xp[0] + 15);
+  if (v->hsys == 'W')
+	v->xp[0] = swe_degnorm(v->xp[0] + fmod(v->asc, 30));
+  if (v->hsys == 'D')
+	v->xp[0] = swe_degnorm(v->xpin[0] - v->mc - 90);
+  /* to make sure that a call with a house cusp position returns
+   * a value within the house, 0.001" is added */
+  v->xp[0] = swe_degnorm(v->xp[0] + MILLIARCSEC);
+  v->hpos = v->xp[0] / 30.0 + 1;
+  return;
+}
+
+/* house position for the house system(s) 'O', 'B', 'S', part of swe_house_pos() */
+static void hpos_O(struct hpos_vars *v)
+{
+/* Porphyry */
+/* Alcabitius */
+/* Sripati */
+  v->asc = Asc1(swe_degnorm(v->armc + 90), v->geolat, v->sine, v->cose);
+  /* mc */
+  v->mc = swe_degnorm(swi_armc_to_mc(v->armc, v->eps));  // until 3.01 own copy armc_to_mc() (other rounding)
+  /* while MC is always south,
+   * Asc must always be in eastern hemisphere */
+  v->asc = fix_asc_polar(v->asc, v->armc, v->eps, v->geolat);
+  if (v->hsys ==  'O' || v->hsys == 'S') {
+	v->xp[0] = swe_degnorm(v->xpin[0] - v->asc);
 	/* to make sure that a call with a house cusp position returns
 	 * a value within the house, 0.001" is added */
-	xp[0] = swe_degnorm(xp[0] + MILLIARCSEC);
-	if (xp[0] < 180)
-	  hpos = 1;
+	v->xp[0] = swe_degnorm(v->xp[0] + MILLIARCSEC);
+	if (v->xp[0] < 180)
+	  v->hpos = 1;
 	else {
-	  hpos = 7;
-	  xp[0] -= 180;
+	  v->hpos = 7;
+	  v->xp[0] -= 180;
 	}
-	acmc = swe_difdeg2n(asc, mc);
-	if (xp[0] < 180 - acmc)
-	  hpos += xp[0] * 3 / (180 - acmc);
+	v->acmc = swe_difdeg2n(v->asc, v->mc);
+	if (v->xp[0] < 180 - v->acmc)
+	  v->hpos += v->xp[0] * 3 / (180 - v->acmc);
 	else
-	  hpos += 3 + (xp[0] - 180 + acmc) * 3 / acmc;
-        if (hsys == 'S') {
-	  hpos += 0.5;
-	  if (hpos > 12) hpos = 1;
+	  v->hpos += 3 + (v->xp[0] - 180 + v->acmc) * 3 / v->acmc;
+    if (v->hsys == 'S') {
+	  v->hpos += 0.5;
+	  if (v->hpos > 12) v->hpos = 1;
 	}
-      } else { /* Alcabitius */
+  } else { /* Alcabitius */
 	double dek, r, sna, sda;
-	dek = asind(sind(asc) * sine);	/* declination of Ascendant */
+	dek = asind(sind(v->asc) * v->sine);	/* declination of Ascendant */
 	/* must treat the case fi == 90 or -90 */
-	tanfi = tand(geolat);
-	r = -tanfi * tand(dek);
+	v->tanfi = tand(v->geolat);
+	r = -v->tanfi * tand(dek);
 	/* must treat the case of abs(r) > 1; probably does not happen
 	 * because dek becomes smaller when fi is large, as ac is close to
 	 * zero Aries/Libra in that case.
 	 */
 	sda = acos(r) * RADTODEG;	/* semidiurnal arc, measured on equator */
 	sna = 180 - sda;		/* complement, seminocturnal arc */
-	if (mdd > 0) {
-	  if (mdd < sda) 
-	    hpos = mdd * 90 / sda;
+	if (v->mdd > 0) {
+	  if (v->mdd < sda) 
+	    v->hpos = v->mdd * 90 / sda;
 	  else
-	    hpos = 90 + (mdd - sda) * 90 / sna;
+	    v->hpos = 90 + (v->mdd - sda) * 90 / sna;
 	} else {
-	  if (mdd > -sna) 
-	    hpos = 360 + mdd * 90 / sna;
+	  if (v->mdd > -sna) 
+	    v->hpos = 360 + v->mdd * 90 / sna;
 	  else
-	    hpos = 270 + (mdd + sna) * 90 / sda;
+	    v->hpos = 270 + (v->mdd + sna) * 90 / sda;
 	}
-	hpos = swe_degnorm(hpos - 90) / 30.0 + 1.0;
-	if (hpos >= 13.0) hpos -= 12;
-      }
-      break;
-    case 'X': /* Meridian or axial rotation system */
-      hpos = swe_degnorm(mdd - 90) / 30.0 + 1.0;
-      break;
-    case 'F': /* Carter poli-equatorial */
-      x[0] = Asc1(swe_degnorm(armc + 90), geolat, sine, cose);
-      x[0] = fix_asc_polar(x[0], armc, eps, geolat);
-      x[1] = 0;
-      swe_cotrans(x, x, -eps);
-      hpos = swe_degnorm(ra - x[0]) / 30.0 + 1;
-      break;
-    case 'M': { /* Morinus */
-      double a = xpin[0];
-      if (fabs(a - 90) > VERY_SMALL
-        && fabs(a - 270) > VERY_SMALL) {
-        tant = tand(a);
-	hpos = atand(tant / cose);
-        if (a > 90 && a <= 270) 
-          hpos = swe_degnorm(hpos + 180);
-      } else {
+	v->hpos = swe_degnorm(v->hpos - 90) / 30.0 + 1.0;
+	if (v->hpos >= 13.0) v->hpos -= 12;
+  }
+  return;
+}
+
+/* house position for the house system(s) 'X', part of swe_house_pos() */
+static void hpos_X(struct hpos_vars *v)
+{
+/* Meridian or axial rotation system */
+  v->hpos = swe_degnorm(v->mdd - 90) / 30.0 + 1.0;
+  return;
+}
+
+/* house position for the house system(s) 'F', part of swe_house_pos() */
+static void hpos_F(struct hpos_vars *v)
+{
+/* Carter poli-equatorial */
+  v->x[0] = Asc1(swe_degnorm(v->armc + 90), v->geolat, v->sine, v->cose);
+  v->x[0] = fix_asc_polar(v->x[0], v->armc, v->eps, v->geolat);
+  v->x[1] = 0;
+  swe_cotrans(v->x, v->x, -v->eps);
+  v->hpos = swe_degnorm(v->ra - v->x[0]) / 30.0 + 1;
+  return;
+}
+
+/* house position for the house system(s) 'M', part of swe_house_pos() */
+static void hpos_M(struct hpos_vars *v)
+{
+{ /* Morinus */
+  double a = v->xpin[0];
+  if (fabs(a - 90) > VERY_SMALL
+    && fabs(a - 270) > VERY_SMALL) {
+    v->tant = tand(a);
+	v->hpos = atand(v->tant / v->cose);
+    if (a > 90 && a <= 270) 
+      v->hpos = swe_degnorm(v->hpos + 180);
+  } else {
 	if (fabs(a - 90) <= VERY_SMALL)
-          hpos = 90;
-        else 
-          hpos = 270;
-      } /*  if */
-      hpos = swe_degnorm(hpos - armc - 90);
-      hpos = hpos / 30.0 + 1;
-    }
-      break;
-    /* version of Koch method: do calculations within circumpolar circle,
-     * if possible; make sure house positions 4 - 9 only appear on western
-     * hemisphere */
-    case 'K': // Koch
-      //demc = atand(sind(armc) * tand(eps));
-      is_invalid = FALSE;
-      is_circumpolar = FALSE;
-      /* object is within a circumpolar circle */
-      if (90 - geolat < de || -90 - geolat > de) {
-        adp = 90;
-	is_circumpolar = TRUE;
-      }
-      /* object is within a circumpolar circle, southern hemisphere */
-      else if (geolat - 90 > de || geolat + 90 < de) {
-        adp = -90;
-	is_circumpolar = TRUE;
-      }
-      /* object does rise and set */
-      else {
-	adp = asind(tand(geolat) * tand(de));
-      }
-      admc = tand(eps) * tand(geolat) * sind(armc);
-      /* midheaven is circumpolar */
-      if (fabs(admc) > 1) {
-	if (admc > 1)
-	  admc = 1;
+      v->hpos = 90;
+    else 
+      v->hpos = 270;
+  } /*  if */
+  v->hpos = swe_degnorm(v->hpos - v->armc - 90);
+  v->hpos = v->hpos / 30.0 + 1;
+}
+  return;
+/* version of Koch method: do calculations within circumpolar circle,
+ * if possible; make sure house positions 4 - 9 only appear on western
+ * hemisphere */
+}
+
+/* house position for the house system(s) 'K', part of swe_house_pos() */
+static void hpos_K(struct hpos_vars *v)
+{
+// Koch
+  //demc = atand(sind(armc) * tand(eps));
+  v->is_invalid = FALSE;
+  v->is_circumpolar = FALSE;
+  /* object is within a circumpolar circle */
+  if (90 - v->geolat < v->de || -90 - v->geolat > v->de) {
+    v->adp = 90;
+	v->is_circumpolar = TRUE;
+  }
+  /* object is within a circumpolar circle, southern hemisphere */
+  else if (v->geolat - 90 > v->de || v->geolat + 90 < v->de) {
+    v->adp = -90;
+	v->is_circumpolar = TRUE;
+  }
+  /* object does rise and set */
+  else {
+	v->adp = asind(tand(v->geolat) * tand(v->de));
+  }
+  v->admc = tand(v->eps) * tand(v->geolat) * sind(v->armc);
+  /* midheaven is circumpolar */
+  if (fabs(v->admc) > 1) {
+	if (v->admc > 1)
+	  v->admc = 1;
 	else
-	  admc = -1;
-	is_circumpolar = TRUE;
-      }
-      admc = asind(admc);
-      samc = 90 + admc;
-      if (samc == 0)
-        is_invalid = TRUE;
-      if (fabs(samc) > 0) {
-	if (mdd >= 0) { /* east */
-	  dfac = (mdd - adp + admc) / samc;
-	  xp[0] = swe_degnorm((dfac - 1) * 90);
-	  xp[0] = swe_degnorm(xp[0] + MILLIARCSEC);
+	  v->admc = -1;
+	v->is_circumpolar = TRUE;
+  }
+  v->admc = asind(v->admc);
+  v->samc = 90 + v->admc;
+  if (v->samc == 0)
+    v->is_invalid = TRUE;
+  if (fabs(v->samc) > 0) {
+	if (v->mdd >= 0) { /* east */
+	  v->dfac = (v->mdd - v->adp + v->admc) / v->samc;
+	  v->xp[0] = swe_degnorm((v->dfac - 1) * 90);
+	  v->xp[0] = swe_degnorm(v->xp[0] + MILLIARCSEC);
 	  /* eastern object has longer SA than midheaven */
-	  if (dfac > 2 || dfac < 0)
-	    is_invalid = TRUE; /* if this is omitted, funny things happen */
+	  if (v->dfac > 2 || v->dfac < 0)
+	    v->is_invalid = TRUE; /* if this is omitted, funny things happen */
 	} else {
-	  dfac = (mdd + 180 + adp + admc) / samc;
-	  xp[0] = swe_degnorm((dfac + 1) * 90);
-	  xp[0] = swe_degnorm(xp[0] + MILLIARCSEC);
+	  v->dfac = (v->mdd + 180 + v->adp + v->admc) / v->samc;
+	  v->xp[0] = swe_degnorm((v->dfac + 1) * 90);
+	  v->xp[0] = swe_degnorm(v->xp[0] + MILLIARCSEC);
 	  /* western object has longer SA than midheaven */
-	  if (dfac > 2 || dfac < 0)
-	    is_invalid = TRUE; /* if this is omitted, funny things happen */
+	  if (v->dfac > 2 || v->dfac < 0)
+	    v->is_invalid = TRUE; /* if this is omitted, funny things happen */
 	}
-      }
-      if (is_invalid) {
-        xp[0] = 0;
-	hpos = 0;
-	if (serr != NULL)
-          strcpy(serr, "Koch house position failed in circumpolar area");
-	break;
-      }
-      if (is_circumpolar) {
-	if (serr != NULL)
-          strcpy(serr, "Koch house position, doubtful result in circumpolar area");
-      }
-      /* to make sure that a call with a house cusp position returns
-       * a value within the house, 0.001" is added */
-      hpos = xp[0] / 30.0 + 1;
-      break;
-    case 'C': // Campanus
-      xeq[0] = swe_degnorm(mdd - 90);
-      // we measure on equator from east point towards IC.
-      // transformation to prime vertical, with these coordinate references
-      // EP = 0, nadir = 90, WP = 180, Zenith = 270
-      swe_cotrans(xeq, xp, -geolat);
-      /* to make sure that a call with a house cusp position returns
-       * a value within the house, 0.001" is added */
-      xp[0] = swe_degnorm(xp[0] + MILLIARCSEC);
-      hpos = xp[0] / 30.0 + 1;
-      break;
-    case 'J': // Savard-A
-      sinfi = sind(geolat);
-      if (fabs(geolat) < VERY_SMALL) {	
-	xs2 = 1 / 3.0;
-	xs1 = 2 / 3.0;
-      } else {
-	xs2 = sind(geolat / 3) / sinfi;	
-	xs1 = sind(2 * geolat / 3) / sinfi;
-      }
-      xs2 = asind(xs2);
-      xs1 = asind(xs1);
-      // xs1 and xs2 always in >= 0 < 90
-      // house borders on prime vertical are, measured from EP downwards
-      // h1 = 0, h4 = 90, h7 = 180, h10 = 270
-      // h2 = xs2, h3 = xs1, h12 = 360 - xs2, h11 = 360 - xs1
-      // h5 = h11 - 180, h6 = h12 - 180, h8 = h2 + 180, h9 = h3 + 180
-      hcusp[1] = 0;
-      hcusp[2] = xs2;
-      hcusp[3] = xs1;
-      hcusp[4] = 90;
-      hcusp[5] = 180 - xs1;
-      hcusp[6] = 180 - xs2;
-      hcusp[7] = 180;
-      hcusp[8] = 180 + xs2;
-      hcusp[9] = 180 + xs1;
-      hcusp[10] = 270;
-      hcusp[11] = 360 - xs1;
-      hcusp[12] = 360 - xs2;
-      xeq[0] = swe_degnorm(mdd - 90);
-      swe_cotrans(xeq, xp, -geolat);
-      a = xp[0];
-      if (swe_difdeg2n(hcusp[6], hcusp[1]) > 0) {
-	d = swe_degnorm(a - hcusp[1]);
-	for (i = 1; i <= 12; i++) {
-	  j = i + 1;
-	  if (j > 12) 
-	    c2 = 360;
+  }
+  if (v->is_invalid) {
+    v->xp[0] = 0;
+	v->hpos = 0;
+	if (v->serr != NULL)
+      strcpy(v->serr, "Koch house position failed in circumpolar area");
+	return;
+  }
+  if (v->is_circumpolar) {
+	if (v->serr != NULL)
+      strcpy(v->serr, "Koch house position, doubtful result in circumpolar area");
+  }
+  /* to make sure that a call with a house cusp position returns
+   * a value within the house, 0.001" is added */
+  v->hpos = v->xp[0] / 30.0 + 1;
+  return;
+}
+
+/* house position for the house system(s) 'C', part of swe_house_pos() */
+static void hpos_C(struct hpos_vars *v)
+{
+// Campanus
+  v->xeq[0] = swe_degnorm(v->mdd - 90);
+  // we measure on equator from east point towards IC.
+  // transformation to prime vertical, with these coordinate references
+  // EP = 0, nadir = 90, WP = 180, Zenith = 270
+  swe_cotrans(v->xeq, v->xp, -v->geolat);
+  /* to make sure that a call with a house cusp position returns
+   * a value within the house, 0.001" is added */
+  v->xp[0] = swe_degnorm(v->xp[0] + MILLIARCSEC);
+  v->hpos = v->xp[0] / 30.0 + 1;
+  return;
+}
+
+/* house position for the house system(s) 'J', part of swe_house_pos() */
+static void hpos_J(struct hpos_vars *v)
+{
+// Savard-A
+  v->sinfi = sind(v->geolat);
+  if (fabs(v->geolat) < VERY_SMALL) {	
+	v->xs2 = 1 / 3.0;
+	v->xs1 = 2 / 3.0;
+  } else {
+	v->xs2 = sind(v->geolat / 3) / v->sinfi;	
+	v->xs1 = sind(2 * v->geolat / 3) / v->sinfi;
+  }
+  v->xs2 = asind(v->xs2);
+  v->xs1 = asind(v->xs1);
+  // xs1 and xs2 always in >= 0 < 90
+  // house borders on prime vertical are, measured from EP downwards
+  // h1 = 0, h4 = 90, h7 = 180, h10 = 270
+  // h2 = xs2, h3 = xs1, h12 = 360 - xs2, h11 = 360 - xs1
+  // h5 = h11 - 180, h6 = h12 - 180, h8 = h2 + 180, h9 = h3 + 180
+  v->hcusp[1] = 0;
+  v->hcusp[2] = v->xs2;
+  v->hcusp[3] = v->xs1;
+  v->hcusp[4] = 90;
+  v->hcusp[5] = 180 - v->xs1;
+  v->hcusp[6] = 180 - v->xs2;
+  v->hcusp[7] = 180;
+  v->hcusp[8] = 180 + v->xs2;
+  v->hcusp[9] = 180 + v->xs1;
+  v->hcusp[10] = 270;
+  v->hcusp[11] = 360 - v->xs1;
+  v->hcusp[12] = 360 - v->xs2;
+  v->xeq[0] = swe_degnorm(v->mdd - 90);
+  swe_cotrans(v->xeq, v->xp, -v->geolat);
+  v->a = v->xp[0];
+  if (swe_difdeg2n(v->hcusp[6], v->hcusp[1]) > 0) {
+	v->d = swe_degnorm(v->a - v->hcusp[1]);
+	for (v->i = 1; v->i <= 12; v->i++) {
+	  v->j = v->i + 1;
+	  if (v->j > 12) 
+	    v->c2 = 360;
 	  else 
-	    c2 = swe_degnorm(hcusp[j] - hcusp[1]);
-	  if (d < c2) break;
+	    v->c2 = swe_degnorm(v->hcusp[v->j] - v->hcusp[1]);
+	  if (v->d < v->c2) break;
 	}
-	c1 = swe_degnorm(hcusp[i] - hcusp[1]);
-      } else {  // houses retrograde
-	d = swe_degnorm(hcusp[1] - a);
-	for (i = 1; i <= 12; i++) {
-	  j = i + 1;
-	  if (j > 12) 
-	    c2 = 360;
+	v->c1 = swe_degnorm(v->hcusp[v->i] - v->hcusp[1]);
+  } else {  // houses retrograde
+	v->d = swe_degnorm(v->hcusp[1] - v->a);
+	for (v->i = 1; v->i <= 12; v->i++) {
+	  v->j = v->i + 1;
+	  if (v->j > 12) 
+	    v->c2 = 360;
 	  else 
-	    c2 = swe_degnorm(hcusp[1] - hcusp[j]);
-	  if (d < c2) break;
+	    v->c2 = swe_degnorm(v->hcusp[1] - v->hcusp[v->j]);
+	  if (v->d < v->c2) break;
 	}
-	c1 = swe_degnorm(hcusp[1] - hcusp[i]);
-      }
-      hsize = c2 - c1;
-      if (hsize == 0) {
-	hpos = i;
-      } else {
-	hpos = i + (d - c1) / hsize;
-      }
-      break;
-    case 'U': /* Krusinski-Pisa-Goelzer */
-      if (fabs(geolat) < VERY_SMALL) {	/* code below does not like geolat 0 */
-        geolat = (geolat >= 0) ? VERY_SMALL : -VERY_SMALL;
-      }
-      /* Purpose: find point where planet's house circle (meridian)
-       *   cuts house plane, giving exact planet's house position.
-       * Input data: ramc, geolat, asc.
-       */
-      asc = Asc1(swe_degnorm(armc + 90), geolat, sine, cose);
-      /* while MC is always south, 
-       * Asc must always be in eastern hemisphere */
-      asc = fix_asc_polar(asc, armc, eps, geolat);
-      /*
-       * Descr: find the house plane 'asc-zenith' - where it intersects 
-       * with equator and at what angle, and then simple find arc 
-       * from asc on that plane to planet's meridian intersection 
-       * with this plane.
-       */
-      /* I. find plane of 'asc-zenith' great circle relative to equator: 
-       *   solve spherical triangle 'EP-asc-intersection of house circle with equator' */
-      /* Ia. Find intersection of house plane with equator: */
-      x[0] = asc; x[1] = 0.0; x[2] = 1.0;          /* 1. Start with ascendent on ecliptic     */
-      swe_cotrans(x, x, -eps);                     /* 2. Transform asc into equatorial coords */
-      raep = swe_degnorm(armc + 90);               /* 3. RA of east point                     */
-      x[0] = swe_degnorm(raep - x[0]);             /* 4. Rotation - found arc raas-raep      */
-      swe_cotrans(x, x, -(90-geolat));             /* 5. Transform into horizontal coords - arc EP-asc on horizon */
-      tanx = tand(x[0]);
-      if (geolat == 0) {
-        xtemp = (tanx >= 0) ? 90 : -90;
-      } else {
-	xtemp = atand(tanx/cosd((90-geolat))); /* 6. Rotation from horizon on circle perpendicular to equator */
-      }
-      if (x[0] > 90 && x[0] <= 270)
-	xtemp = swe_degnorm(xtemp + 180);
-      x[0] = swe_degnorm(xtemp);        
-      raaz = swe_degnorm(raep - x[0]); /* result: RA of intersection 'asc-zenith' great circle with equator */
-      /* Ib. Find obliquity to equator of 'asc-zenith' house plane: */
-      x[0] = raaz; x[1] = 0.0; 
-      x[0] = swe_degnorm(raep - x[0]);  /* 1. Rotate start point relative to EP   */
-      swe_cotrans(x, x, -(90-geolat));  /* 2. Transform into horizontal coords    */
-      x[1] = x[1] + 90;                 /* 3. Add 90 deg do decl - so get the point on house plane most distant from equ. */
-      swe_cotrans(x, x, 90-geolat);     /* 4. Rotate back to equator              */
-      oblaz = x[1];                     /* 5. Obliquity of house plane to equator */
-      /* II. Next find asc and planet position on house plane, 
-       *     so to find relative distance of planet from 
-       *     coords beginning. */
-      /* IIa. Asc on house plane relative to intersection 
-       *      of equator with 'asc-zenith' plane. */
-      xasc[0] = asc; xasc[1] = 0.0; xasc[2] = 1.0;
-      swe_cotrans(xasc, xasc, -eps);
-      xasc[0] = swe_degnorm(xasc[0] - raaz);
-      xtemp = atand(tand(xasc[0])/cosd(oblaz));
-      if (xasc[0] > 90 && xasc[0] <= 270)
-          xtemp = swe_degnorm(xtemp + 180);
-      xasc[0] = swe_degnorm(xtemp);
-      /* IIb. Planet on house plane relative to intersection 
-       *      of equator with 'asc-zenith' plane */
-      xp[0] = swe_degnorm(xeq[0] - raaz);        /* Rotate on equator  */
-      xtemp = atand(tand(xp[0])/cosd(oblaz));    /* Find arc on house plane from equator */
-      if (xp[0] > 90 && xp[0] <= 270)
-	xtemp = swe_degnorm(xtemp + 180);
-      xp[0] = swe_degnorm(xtemp);
-      xp[0] = swe_degnorm(xp[0]-xasc[0]); /* find arc between asc and planet, and get planet house position  */
-      /* IIc. Distance from planet to house plane on declination circle: */
-      x[0] = xeq[0];
-      x[1] = xeq[1];
-      swe_cotrans(x, x, oblaz);
-      xp[1] = xeq[1] - x[1]; /* How many degrees is the point on declination circle from house circle */
-      /* to make sure that a call with a house cusp position returns
-       * a value within the house, 0.001" is added */
-      xp[0] = swe_degnorm(xp[0] + MILLIARCSEC);
-      hpos = xp[0] / 30.0 + 1;
-      break;
-    case 'H': // horizon / azimuth
-      xeq[0] = swe_degnorm(mdd - 90);
-      swe_cotrans(xeq, xp, 90 - geolat);
-      /* to make sure that a call with a house cusp position returns
-       * a value within the house, 0.001" is added */
-      xp[0] = swe_degnorm(xp[0] + MILLIARCSEC);
-      hpos = xp[0] / 30.0 + 1;
-      break;
-    case 'R': // Regiomontanus
-      if (fabs(mdd) < VERY_SMALL)
-	xp[0] = 270;
-      else if (180 - fabs(mdd) < VERY_SMALL)
-        xp[0] = 90; 
-      else {
-        if (90 - fabs(geolat) < VERY_SMALL) {
-          if (geolat > 0)
-	    geolat = 90 - VERY_SMALL;
-          else
-	    geolat = -90 + VERY_SMALL;
-        }
-        if (90 - fabs(de) < VERY_SMALL) {
-          if (de > 0)
-            de = 90 - VERY_SMALL;
-          else
-	    de = -90 + VERY_SMALL;
-        }
-        a = tand(geolat) * tand(de) + cosd(mdd);
-        xp[0] = swe_degnorm(atand(-a / sind(mdd)));
-        if (mdd < 0)
-          xp[0] += 180;
-        xp[0] = swe_degnorm(xp[0]);
+	v->c1 = swe_degnorm(v->hcusp[1] - v->hcusp[v->i]);
+  }
+  v->hsize = v->c2 - v->c1;
+  if (v->hsize == 0) {
+	v->hpos = v->i;
+  } else {
+	v->hpos = v->i + (v->d - v->c1) / v->hsize;
+  }
+  return;
+}
+
+/* house position for the house system(s) 'U', part of swe_house_pos() */
+static void hpos_U(struct hpos_vars *v)
+{
+/* Krusinski-Pisa-Goelzer */
+  if (fabs(v->geolat) < VERY_SMALL) {	/* code below does not like geolat 0 */
+    v->geolat = (v->geolat >= 0) ? VERY_SMALL : -VERY_SMALL;
+  }
+  /* Purpose: find point where planet's house circle (meridian)
+   *   cuts house plane, giving exact planet's house position.
+   * Input data: ramc, geolat, asc.
+   */
+  v->asc = Asc1(swe_degnorm(v->armc + 90), v->geolat, v->sine, v->cose);
+  /* while MC is always south, 
+   * Asc must always be in eastern hemisphere */
+  v->asc = fix_asc_polar(v->asc, v->armc, v->eps, v->geolat);
+  /*
+   * Descr: find the house plane 'asc-zenith' - where it intersects 
+   * with equator and at what angle, and then simple find arc 
+   * from asc on that plane to planet's meridian intersection 
+   * with this plane.
+   */
+  /* I. find plane of 'asc-zenith' great circle relative to equator: 
+   *   solve spherical triangle 'EP-asc-intersection of house circle with equator' */
+  /* Ia. Find intersection of house plane with equator: */
+  v->x[0] = v->asc; v->x[1] = 0.0; v->x[2] = 1.0;          /* 1. Start with ascendent on ecliptic     */
+  swe_cotrans(v->x, v->x, -v->eps);                     /* 2. Transform asc into equatorial coords */
+  v->raep = swe_degnorm(v->armc + 90);               /* 3. RA of east point                     */
+  v->x[0] = swe_degnorm(v->raep - v->x[0]);             /* 4. Rotation - found arc raas-raep      */
+  swe_cotrans(v->x, v->x, -(90-v->geolat));             /* 5. Transform into horizontal coords - arc EP-asc on horizon */
+  v->tanx = tand(v->x[0]);
+  if (v->geolat == 0) {
+    v->xtemp = (v->tanx >= 0) ? 90 : -90;
+  } else {
+	v->xtemp = atand(v->tanx/cosd((90-v->geolat))); /* 6. Rotation from horizon on circle perpendicular to equator */
+  }
+  if (v->x[0] > 90 && v->x[0] <= 270)
+	v->xtemp = swe_degnorm(v->xtemp + 180);
+  v->x[0] = swe_degnorm(v->xtemp);        
+  v->raaz = swe_degnorm(v->raep - v->x[0]); /* result: RA of intersection 'asc-zenith' great circle with equator */
+  /* Ib. Find obliquity to equator of 'asc-zenith' house plane: */
+  v->x[0] = v->raaz; v->x[1] = 0.0; 
+  v->x[0] = swe_degnorm(v->raep - v->x[0]);  /* 1. Rotate start point relative to EP   */
+  swe_cotrans(v->x, v->x, -(90-v->geolat));  /* 2. Transform into horizontal coords    */
+  v->x[1] = v->x[1] + 90;                 /* 3. Add 90 deg do decl - so get the point on house plane most distant from equ. */
+  swe_cotrans(v->x, v->x, 90-v->geolat);     /* 4. Rotate back to equator              */
+  v->oblaz = v->x[1];                     /* 5. Obliquity of house plane to equator */
+  /* II. Next find asc and planet position on house plane, 
+   *     so to find relative distance of planet from 
+   *     coords beginning. */
+  /* IIa. Asc on house plane relative to intersection 
+   *      of equator with 'asc-zenith' plane. */
+  v->xasc[0] = v->asc; v->xasc[1] = 0.0; v->xasc[2] = 1.0;
+  swe_cotrans(v->xasc, v->xasc, -v->eps);
+  v->xasc[0] = swe_degnorm(v->xasc[0] - v->raaz);
+  v->xtemp = atand(tand(v->xasc[0])/cosd(v->oblaz));
+  if (v->xasc[0] > 90 && v->xasc[0] <= 270)
+      v->xtemp = swe_degnorm(v->xtemp + 180);
+  v->xasc[0] = swe_degnorm(v->xtemp);
+  /* IIb. Planet on house plane relative to intersection 
+   *      of equator with 'asc-zenith' plane */
+  v->xp[0] = swe_degnorm(v->xeq[0] - v->raaz);        /* Rotate on equator  */
+  v->xtemp = atand(tand(v->xp[0])/cosd(v->oblaz));    /* Find arc on house plane from equator */
+  if (v->xp[0] > 90 && v->xp[0] <= 270)
+	v->xtemp = swe_degnorm(v->xtemp + 180);
+  v->xp[0] = swe_degnorm(v->xtemp);
+  v->xp[0] = swe_degnorm(v->xp[0]-v->xasc[0]); /* find arc between asc and planet, and get planet house position  */
+  /* IIc. Distance from planet to house plane on declination circle: */
+  v->x[0] = v->xeq[0];
+  v->x[1] = v->xeq[1];
+  swe_cotrans(v->x, v->x, v->oblaz);
+  v->xp[1] = v->xeq[1] - v->x[1]; /* How many degrees is the point on declination circle from house circle */
+  /* to make sure that a call with a house cusp position returns
+   * a value within the house, 0.001" is added */
+  v->xp[0] = swe_degnorm(v->xp[0] + MILLIARCSEC);
+  v->hpos = v->xp[0] / 30.0 + 1;
+  return;
+}
+
+/* house position for the house system(s) 'H', part of swe_house_pos() */
+static void hpos_H(struct hpos_vars *v)
+{
+// horizon / azimuth
+  v->xeq[0] = swe_degnorm(v->mdd - 90);
+  swe_cotrans(v->xeq, v->xp, 90 - v->geolat);
+  /* to make sure that a call with a house cusp position returns
+   * a value within the house, 0.001" is added */
+  v->xp[0] = swe_degnorm(v->xp[0] + MILLIARCSEC);
+  v->hpos = v->xp[0] / 30.0 + 1;
+  return;
+}
+
+/* house position for the house system(s) 'R', part of swe_house_pos() */
+static void hpos_R(struct hpos_vars *v)
+{
+// Regiomontanus
+  if (fabs(v->mdd) < VERY_SMALL)
+	v->xp[0] = 270;
+  else if (180 - fabs(v->mdd) < VERY_SMALL)
+    v->xp[0] = 90; 
+  else {
+    if (90 - fabs(v->geolat) < VERY_SMALL) {
+      if (v->geolat > 0)
+	    v->geolat = 90 - VERY_SMALL;
+      else
+	    v->geolat = -90 + VERY_SMALL;
+    }
+    if (90 - fabs(v->de) < VERY_SMALL) {
+      if (v->de > 0)
+        v->de = 90 - VERY_SMALL;
+      else
+	    v->de = -90 + VERY_SMALL;
+    }
+    v->a = tand(v->geolat) * tand(v->de) + cosd(v->mdd);
+    v->xp[0] = swe_degnorm(atand(-v->a / sind(v->mdd)));
+    if (v->mdd < 0)
+      v->xp[0] += 180;
+    v->xp[0] = swe_degnorm(v->xp[0]);
 	/* to make sure that a call with a house cusp position returns
 	 * a value within the house, 0.001" is added */
-        xp[0] = swe_degnorm(xp[0] + MILLIARCSEC);
-      }  
-      hpos = xp[0] / 30.0 + 1;
-      break;
-    /* with Sunshine and APC houses, the method is the same,
-     * except that Sunshine users dsun = (declination of Sun),
-     * whereas APC uses dsun = (declination of ascendant). 
-     * The Sunshine method has more problems within the polar
-     * circles, if the Sun is circumpolar. The ascendant is never
-     * circumpolar except if it coincides with the MC or the IC.
-     */
-    case 'I': case 'i': // sunshine houses (Makransky)
-    case 'Y': // APC houses (Knegt)
-      if (geolat > 90 - MILLIARCSEC)
-        geolat = 90 - MILLIARCSEC;
-      if (geolat < -90 + MILLIARCSEC)
-        geolat = -90 + MILLIARCSEC;
+    v->xp[0] = swe_degnorm(v->xp[0] + MILLIARCSEC);
+  }  
+  v->hpos = v->xp[0] / 30.0 + 1;
+  return;
+/* with Sunshine and APC houses, the method is the same,
+ * except that Sunshine users dsun = (declination of Sun),
+ * whereas APC uses dsun = (declination of ascendant). 
+ * The Sunshine method has more problems within the polar
+ * circles, if the Sun is circumpolar. The ascendant is never
+ * circumpolar except if it coincides with the MC or the IC.
+ */
+}
+
+/* house position for the house system(s) 'I', 'i', 'Y', part of swe_house_pos() */
+static void hpos_I(struct hpos_vars *v)
+{
+// sunshine houses (Makransky)
+// APC houses (Knegt)
+  if (v->geolat > 90 - MILLIARCSEC)
+    v->geolat = 90 - MILLIARCSEC;
+  if (v->geolat < -90 + MILLIARCSEC)
+    v->geolat = -90 + MILLIARCSEC;
 //fprintf(stdout, "in=%f, mdd=%f\n", xpin[0], mdd);
-      if (90 - fabs(de) < VERY_SMALL) {
-	if (de > 0)
-	  de = 90 - VERY_SMALL;
+  if (90 - fabs(v->de) < VERY_SMALL) {
+	if (v->de > 0)
+	  v->de = 90 - VERY_SMALL;
 	else
-	  de = -90 + VERY_SMALL;
-      }
-      a = tand(geolat) * tand(de) + cosd(mdd);
-      xp[0] = swe_degnorm(atand(-a / sind(mdd)));
-      if (mdd < 0)
-	xp[0] += 180;
-      xp[0] = swe_degnorm(xp[0]); // house position with hsys = 'R'
-      /* is object above horizon? */
-      sinad = tand(de) * tand(geolat);
-      a = sinad + cosd(mdd);
-      if (a >= 0)    
-	is_above_hor = TRUE;
-      /* height of armc above horizon */
-      harmc = 90 - geolat;    
-      if (geolat < 0)
-	harmc = 90 + geolat;
-      /* meridian distance of crossing of house position line with equator */
-      darmc = swe_degnorm(xp[0] - 270);
-      if (darmc > 180) {
-	is_western_half = TRUE;
-	darmc = (360 - darmc);
-      }
-      /* semi-diurnal arc of sun */
-      sinad = tand(dsun) * tand(geolat);
-      if (sinad >= 1) 
-	ad = 90;
+	  v->de = -90 + VERY_SMALL;
+  }
+  v->a = tand(v->geolat) * tand(v->de) + cosd(v->mdd);
+  v->xp[0] = swe_degnorm(atand(-v->a / sind(v->mdd)));
+  if (v->mdd < 0)
+	v->xp[0] += 180;
+  v->xp[0] = swe_degnorm(v->xp[0]); // house position with hsys = 'R'
+  /* is object above horizon? */
+  v->sinad = tand(v->de) * tand(v->geolat);
+  v->a = v->sinad + cosd(v->mdd);
+  if (v->a >= 0)    
+	v->is_above_hor = TRUE;
+  /* height of armc above horizon */
+  v->harmc = 90 - v->geolat;    
+  if (v->geolat < 0)
+	v->harmc = 90 + v->geolat;
+  /* meridian distance of crossing of house position line with equator */
+  v->darmc = swe_degnorm(v->xp[0] - 270);
+  if (v->darmc > 180) {
+	v->is_western_half = TRUE;
+	v->darmc = (360 - v->darmc);
+  }
+  /* semi-diurnal arc of sun */
+  v->sinad = tand(v->dsun) * tand(v->geolat);
+  if (v->sinad >= 1) 
+	v->ad = 90;
 	//ad = 90 - VERY_SMALL;
-      else if (sinad <= -1)
-	ad = -90;
+  else if (v->sinad <= -1)
+	v->ad = -90;
 	//ad = -(90 - VERY_SMALL);
-      else 
-	ad = asind(sinad);
-      sad = 90 + ad;
-      san = 90 - ad;
-      //fprintf(stdout, "in=%f, above=%d, sad=%f, san=%f, sinad=%f\n", xpin[0], (int) is_above_hor, sad, san, sinad);
-      /* circumpolar sun has diurnal arc = 0 and object is above the horizon:
-       * house position = 10 (270°) */
-      if (sad == 0 && is_above_hor) {
-	xp[0] = 270;
-      /* circumpolar sun has nocturnal arc = 0 and object is below the horizon:
-       * house position = 4 (90°) */
-      } else if (san == 0 && !is_above_hor) {
-	xp[0] = 90;
-      /* otherwise we can calculate the house position */
-      } else {
-	sa = sad;
-	if (!is_above_hor) {
-	  dsun = -dsun;
-	  sa = san;
-	  darmc = 180 - darmc;
-	  is_western_half = !is_western_half;
+  else 
+	v->ad = asind(v->sinad);
+  v->sad = 90 + v->ad;
+  v->san = 90 - v->ad;
+  //fprintf(stdout, "in=%f, above=%d, sad=%f, san=%f, sinad=%f\n", xpin[0], (int) is_above_hor, sad, san, sinad);
+  /* circumpolar sun has diurnal arc = 0 and object is above the horizon:
+   * house position = 10 (270°) */
+  if (v->sad == 0 && v->is_above_hor) {
+	v->xp[0] = 270;
+  /* circumpolar sun has nocturnal arc = 0 and object is below the horizon:
+   * house position = 4 (90°) */
+  } else if (v->san == 0 && !v->is_above_hor) {
+	v->xp[0] = 90;
+  /* otherwise we can calculate the house position */
+  } else {
+	v->sa = v->sad;
+	if (!v->is_above_hor) {
+	  v->dsun = -v->dsun;
+	  v->sa = v->san;
+	  v->darmc = 180 - v->darmc;
+	  v->is_western_half = !v->is_western_half;
 	}
 	/* length of position line between south point and equator */
-	a = acosd(cosd(harmc) * cosd(darmc));
-	if (a < VERY_SMALL) 
-	  a = VERY_SMALL;
+	v->a = acosd(cosd(v->harmc) * cosd(v->darmc));
+	if (v->a < VERY_SMALL) 
+	  v->a = VERY_SMALL;
 	/* sine of angle between position line and equator */
-	sinpsi = sind(harmc) / sind(a);
-	if (sinpsi > 1) sinpsi = 1;
-	if (sinpsi < -1) sinpsi = -1;
+	v->sinpsi = sind(v->harmc) / sind(v->a);
+	if (v->sinpsi > 1) v->sinpsi = 1;
+	if (v->sinpsi < -1) v->sinpsi = -1;
 	/* meridian distance of crossing of house position line with solar diurnal arc */
-	y = sind(dsun) / sinpsi;
-	if (y > 1)
-	  y = 90 - VERY_SMALL;
-	else if (y < -1)
-	  y = - (90 - VERY_SMALL);
+	v->y = sind(v->dsun) / v->sinpsi;
+	if (v->y > 1)
+	  v->y = 90 - VERY_SMALL;
+	else if (v->y < -1)
+	  v->y = - (90 - VERY_SMALL);
 	else
-	  y = asind(y);
-	d = acosd(cosd(y) / cosd(dsun));
-	if (dsun < 0) d = -d;
-	if (geolat < 0) d = -d;
-	darmc += d;
-	if (is_western_half) 
-	  xp[0] = 270 - (darmc / sa) * 90;
+	  v->y = asind(v->y);
+	v->d = acosd(cosd(v->y) / cosd(v->dsun));
+	if (v->dsun < 0) v->d = -v->d;
+	if (v->geolat < 0) v->d = -v->d;
+	v->darmc += v->d;
+	if (v->is_western_half) 
+	  v->xp[0] = 270 - (v->darmc / v->sa) * 90;
 	else
-	  xp[0] = 270 + (darmc / sa) * 90;
-	if (!is_above_hor)
-	  xp[0] = swe_degnorm(xp[0] + 180);
-      }
-      /* to make sure that a call with a house cusp position returns
-       * a value within the house, 0.001" is added */
-      xp[0] = swe_degnorm(xp[0] + MILLIARCSEC);
-      hpos = xp[0] / 30.0 + 1;
-      break;
-    case 'T': // Polich-Page ("topocentric")
-      fh = geolat;
-      if (fh > 89.999)
-	fh = 89.999;
-      if (fh < -89.999)
-	fh = -89.999;
-      mdd = swe_degnorm(mdd);
-      if (de > 90 - VERY_SMALL)
-	de = 90 - VERY_SMALL;
-      if (de < -90 + VERY_SMALL)
-	de = -90 + VERY_SMALL;
-      sinad = tand(de) * tand(fh);
-      if (sinad > 1.0) sinad = 1.0;
-      if (sinad < -1.0) sinad = -1.0;
-      a = sinad + cosd(mdd);
-      if (a >= 0)
-        is_above_hor = TRUE;
-      /* mirror everything below the horizon to the opposite point
-       * above the horizon */
-      if (!is_above_hor) {
-	ra = swe_degnorm(ra + 180);
-	de = -de;
-	mdd = swe_degnorm(mdd + 180);
-      }
-      /* mirror everything on western hemisphere to eastern hemisphere */  
-      if (mdd > 180) {
-	ra = swe_degnorm(armc - mdd);
-      }
-      /* binary search for "topocentric" position line of body */
-      tanfi = tand(fh);
-      ra0 = swe_degnorm(armc + 90);
-      xp[1] = 1;
-      xeq[1] = de;
-      fac = 2;
-      nloop = 0;
-      while (fabs(xp[1]) > 0.000001 && nloop < 1000) {
-	if (xp[1] > 0) {
-	  fh = atand(tand(fh) - tanfi / fac);
-	  ra0 -= 90 / fac;
+	  v->xp[0] = 270 + (v->darmc / v->sa) * 90;
+	if (!v->is_above_hor)
+	  v->xp[0] = swe_degnorm(v->xp[0] + 180);
+  }
+  /* to make sure that a call with a house cusp position returns
+   * a value within the house, 0.001" is added */
+  v->xp[0] = swe_degnorm(v->xp[0] + MILLIARCSEC);
+  v->hpos = v->xp[0] / 30.0 + 1;
+  return;
+}
+
+/* house position for the house system(s) 'T', part of swe_house_pos() */
+static void hpos_T(struct hpos_vars *v)
+{
+// Polich-Page ("topocentric")
+  v->fh = v->geolat;
+  if (v->fh > 89.999)
+	v->fh = 89.999;
+  if (v->fh < -89.999)
+	v->fh = -89.999;
+  v->mdd = swe_degnorm(v->mdd);
+  if (v->de > 90 - VERY_SMALL)
+	v->de = 90 - VERY_SMALL;
+  if (v->de < -90 + VERY_SMALL)
+	v->de = -90 + VERY_SMALL;
+  v->sinad = tand(v->de) * tand(v->fh);
+  if (v->sinad > 1.0) v->sinad = 1.0;
+  if (v->sinad < -1.0) v->sinad = -1.0;
+  v->a = v->sinad + cosd(v->mdd);
+  if (v->a >= 0)
+    v->is_above_hor = TRUE;
+  /* mirror everything below the horizon to the opposite point
+   * above the horizon */
+  if (!v->is_above_hor) {
+	v->ra = swe_degnorm(v->ra + 180);
+	v->de = -v->de;
+	v->mdd = swe_degnorm(v->mdd + 180);
+  }
+  /* mirror everything on western hemisphere to eastern hemisphere */  
+  if (v->mdd > 180) {
+	v->ra = swe_degnorm(v->armc - v->mdd);
+  }
+  /* binary search for "topocentric" position line of body */
+  v->tanfi = tand(v->fh);
+  v->ra0 = swe_degnorm(v->armc + 90);
+  v->xp[1] = 1;
+  v->xeq[1] = v->de;
+  v->fac = 2;
+  v->nloop = 0;
+  while (fabs(v->xp[1]) > 0.000001 && v->nloop < 1000) {
+	if (v->xp[1] > 0) {
+	  v->fh = atand(tand(v->fh) - v->tanfi / v->fac);
+	  v->ra0 -= 90 / v->fac;
 	} else {
-	  fh = atand(tand(fh) + tanfi / fac);
-	  ra0 += 90 / fac;
+	  v->fh = atand(tand(v->fh) + v->tanfi / v->fac);
+	  v->ra0 += 90 / v->fac;
 	}
-	xeq[0] = swe_degnorm(ra - ra0);
-        swe_cotrans(xeq, xp, 90 - fh);
-	fac *= 2;
-	nloop++;
-      }
-      hpos = swe_degnorm(ra0 - armc);
-      /* mirror back to west */
-      if (mdd > 180)
-	    hpos = swe_degnorm(-hpos);
-      /* mirror back to below horizon */
-      if (!is_above_hor)
-	hpos = swe_degnorm(hpos + 180);
-      hpos = swe_degnorm(hpos - 90) / 30 + 1;
-      break;
-    case 'P': // Placidus
-    case 'G': // Gauquelin
-       /* circumpolar region */
-      if (90 - fabs(de) <= fabs(geolat)) {
-        if (de * geolat < 0)  
-          xp[0] = swe_degnorm(90 + mdn / 2);
-        else
-          xp[0] = swe_degnorm(270 + mdd / 2);
-	if (serr != NULL)
-          strcpy(serr, "Otto Ludwig procedure within circumpolar regions.");
-      } else {
-        sinad = tand(de) * tand(geolat);
-        ad = asind(sinad);
-        a = sinad + cosd(mdd);
-        if (a >= 0)
-          is_above_hor = TRUE;
-        sad = 90 + ad;
-        san = 90 - ad;
-        if (is_above_hor)
-          xp[0] =  (mdd / sad + 3) * 90;
-        else
-          xp[0] = (mdn / san + 1) * 90;
+	v->xeq[0] = swe_degnorm(v->ra - v->ra0);
+    swe_cotrans(v->xeq, v->xp, 90 - v->fh);
+	v->fac *= 2;
+	v->nloop++;
+  }
+  v->hpos = swe_degnorm(v->ra0 - v->armc);
+  /* mirror back to west */
+  if (v->mdd > 180)
+	    v->hpos = swe_degnorm(-v->hpos);
+  /* mirror back to below horizon */
+  if (!v->is_above_hor)
+	v->hpos = swe_degnorm(v->hpos + 180);
+  v->hpos = swe_degnorm(v->hpos - 90) / 30 + 1;
+  return;
+}
+
+/* house position for the house system(s) 'P', 'G', part of swe_house_pos() */
+static void hpos_P(struct hpos_vars *v)
+{
+// Placidus
+// Gauquelin
+   /* circumpolar region */
+  if (90 - fabs(v->de) <= fabs(v->geolat)) {
+    if (v->de * v->geolat < 0)  
+      v->xp[0] = swe_degnorm(90 + v->mdn / 2);
+    else
+      v->xp[0] = swe_degnorm(270 + v->mdd / 2);
+	if (v->serr != NULL)
+      strcpy(v->serr, "Otto Ludwig procedure within circumpolar regions.");
+  } else {
+    v->sinad = tand(v->de) * tand(v->geolat);
+    v->ad = asind(v->sinad);
+    v->a = v->sinad + cosd(v->mdd);
+    if (v->a >= 0)
+      v->is_above_hor = TRUE;
+    v->sad = 90 + v->ad;
+    v->san = 90 - v->ad;
+    if (v->is_above_hor)
+      v->xp[0] =  (v->mdd / v->sad + 3) * 90;
+    else
+      v->xp[0] = (v->mdn / v->san + 1) * 90;
 	/* to make sure that a call with a house cusp position returns
 	 * a value within the house, 0.001" is added */
-        xp[0] = swe_degnorm(xp[0] + MILLIARCSEC);
-      }
-      if (hsys == 'G') {
-        xp[0] = 360 - xp[0]; /* Gauquelin sectors are in clockwise direction */
-        hpos = xp[0] / 10.0 + 1;
-      } else {
-        hpos = xp[0] / 30.0 + 1;
-      }
-    break;
-  default:
-    hpos = 0;
-    if (swe_ctx_houses_armc_ex2(swed, armc, geolat, eps, hsys, hcusp, ascmc, NULL, NULL, serr) == ERR) {
-      if (serr != NULL)
-	sprintf(serr, "swe_house_pos(): failed for system %c", hsys);
-      break;
-    }
-    if (swe_difdeg2n(hcusp[6], hcusp[1]) > 0) {
-      d = swe_degnorm(xpin[0] - hcusp[1]);
-      for (i = 1; i <= 12; i++) {
-	j = i + 1;
-	if (j > 12) 
-	  c2 = 360;
-	else 
-	  c2 = swe_degnorm(hcusp[j] - hcusp[1]);
-	if (d < c2) break;
-      }
-      c1 = swe_degnorm(hcusp[i] - hcusp[1]);
-    } else {  // houses retrograde
-      d = swe_degnorm(hcusp[1] - xpin[0]);
-      for (i = 1; i <= 12; i++) {
-	j = i + 1;
-	if (j > 12) 
-	  c2 = 360;
-	else 
-	  c2 = swe_degnorm(hcusp[1] - hcusp[j]);
-	if (d < c2) break;
-      }
-      c1 = swe_degnorm(hcusp[1] - hcusp[i]);
-    }
-    hsize = c2 - c1;
-    if (hsize == 0) {
-      hpos = i;
-    } else {
-      hpos = i + (d - c1) / hsize;
-    }
-    if (serr != NULL)
-      sprintf(serr, "swe_house_pos(): using simplified algorithm for system %c\n", hsys);
-    break;
+    v->xp[0] = swe_degnorm(v->xp[0] + MILLIARCSEC);
   }
-  return hpos;
+  if (v->hsys == 'G') {
+    v->xp[0] = 360 - v->xp[0]; /* Gauquelin sectors are in clockwise direction */
+    v->hpos = v->xp[0] / 10.0 + 1;
+  } else {
+    v->hpos = v->xp[0] / 30.0 + 1;
+  }
+return;
+}
+
+/* house position for the house system(s) other systems (default), part of swe_house_pos() */
+static void hpos_default(struct hpos_vars *v)
+{
+v->hpos = 0;
+if (swe_ctx_houses_armc_ex2(v->swed, v->armc, v->geolat, v->eps, v->hsys, v->hcusp, v->ascmc, NULL, NULL, v->serr) == ERR) {
+  if (v->serr != NULL)
+	sprintf(v->serr, "swe_house_pos(): failed for system %c", v->hsys);
+  return;
+}
+if (swe_difdeg2n(v->hcusp[6], v->hcusp[1]) > 0) {
+  v->d = swe_degnorm(v->xpin[0] - v->hcusp[1]);
+  for (v->i = 1; v->i <= 12; v->i++) {
+	v->j = v->i + 1;
+	if (v->j > 12) 
+	  v->c2 = 360;
+	else 
+	  v->c2 = swe_degnorm(v->hcusp[v->j] - v->hcusp[1]);
+	if (v->d < v->c2) break;
+  }
+  v->c1 = swe_degnorm(v->hcusp[v->i] - v->hcusp[1]);
+} else {  // houses retrograde
+  v->d = swe_degnorm(v->hcusp[1] - v->xpin[0]);
+  for (v->i = 1; v->i <= 12; v->i++) {
+	v->j = v->i + 1;
+	if (v->j > 12) 
+	  v->c2 = 360;
+	else 
+	  v->c2 = swe_degnorm(v->hcusp[1] - v->hcusp[v->j]);
+	if (v->d < v->c2) break;
+  }
+  v->c1 = swe_degnorm(v->hcusp[1] - v->hcusp[v->i]);
+}
+v->hsize = v->c2 - v->c1;
+if (v->hsize == 0) {
+  v->hpos = v->i;
+} else {
+  v->hpos = v->i + (v->d - v->c1) / v->hsize;
+}
+if (v->serr != NULL)
+  sprintf(v->serr, "swe_house_pos(): using simplified algorithm for system %c\n", v->hsys);
+return;
+}
+
+double CALL_CONV swe_ctx_house_pos(struct swe_data *swed, 
+	double armc, double geolat, double eps, int hsys, double *xpin, char *serr)
+{
+  struct hpos_vars hv, *v = &hv;
+  v->swed = swed; v->armc = armc; v->geolat = geolat; v->eps = eps;
+  v->hsys = hsys; v->xpin = xpin; v->serr = serr;
+  v->sine = sind(eps);
+  v->cose = cosd(eps);
+  v->dsun = 0;
+  v->is_western_half = FALSE;
+  v->hsys = toupper(v->hsys);
+  if (1) {
+    /* input is a house cusp: no calculation is required */
+    v->ascmc[9] = 99;// dirty hack. Sunshine house system needs sun declination
+		  // which we do not know. If it sees ascmc[9] == 99, it uses
+		  // the one is saved from last call. can lead to bugs, but can 
+		  // also solve many problems.
+    if (swe_ctx_houses_armc_ex2(v->swed, v->armc, v->geolat, v->eps, v->hsys, v->hcusp, v->ascmc, NULL, NULL, v->serr) == ERR) {
+      if (v->serr != NULL)
+	sprintf(v->serr, "swe_house_pos(): failed for system %c", v->hsys);
+    } else {
+      v->hpos = 0;
+      for (v->i = 1; v->i <= 12; v->i++) {
+	if (fabs(swe_difdeg2n(v->xpin[0], v->hcusp[v->i])) < MILLIARCSEC && v->xpin[1] == 0) {
+	  v->hpos = (double) v->i;
+	}
+      }
+      for (v->i = 1; v->i <= 12; v->i += 3) {
+	if (fabs(swe_difdeg2n(v->xpin[0], v->hcusp[v->i])) < MILLIARCSEC && v->xpin[1] == 0) {
+	  v->xp[0] = (double) v->i;
+	}
+      }
+      if (v->hpos > 0)
+	return v->hpos;
+      // for Sunshine houses: declination of Sun
+      if (v->hsys == 'I')
+	v->dsun = v->ascmc[9];  
+      // for APC houses: declination of ascendant into dsun
+      if (v->hsys == 'Y') {
+	v->xeq[0] = v->ascmc[0];
+	v->xeq[1] = 0;
+	v->xeq[2] = 1;
+	swe_cotrans(v->xeq, v->xeq, -v->eps);
+	v->dsun = v->xeq[1]; 
+      }
+    }
+  }
+  v->is_above_hor = FALSE;
+  v->is_invalid = FALSE;
+  v->is_circumpolar = FALSE;
+  if (v->serr != NULL)
+    *v->serr = '\0';
+  v->xeq[0] = v->xpin[0];
+  v->xeq[1] = v->xpin[1];
+  v->xeq[2] = 1;
+  swe_cotrans(v->xeq, v->xeq, -v->eps);
+  v->ra = v->xeq[0];
+  v->de = v->xeq[1];
+  v->mdd = swe_degnorm(v->ra - v->armc);
+  v->mdn = swe_degnorm(v->mdd + 180);
+  if (v->mdd >= 180)
+    v->mdd -= 360;
+  if (v->mdn >= 180)
+    v->mdn -= 360;
+  /* xp[0] will contain the house position, a value between 0 and 360 */
+  switch(v->hsys) {
+    case 'N':
+      hpos_N(v);
+      break;
+    case 'A': case 'E': case 'D': case 'V': case 'W':
+      hpos_A(v);
+      break;
+    case 'O': case 'B': case 'S':
+      hpos_O(v);
+      break;
+    case 'X':
+      hpos_X(v);
+      break;
+    case 'F':
+      hpos_F(v);
+      break;
+    case 'M':
+      hpos_M(v);
+      break;
+    case 'K':
+      hpos_K(v);
+      break;
+    case 'C':
+      hpos_C(v);
+      break;
+    case 'J':
+      hpos_J(v);
+      break;
+    case 'U':
+      hpos_U(v);
+      break;
+    case 'H':
+      hpos_H(v);
+      break;
+    case 'R':
+      hpos_R(v);
+      break;
+    case 'I': case 'i': case 'Y':
+      hpos_I(v);
+      break;
+    case 'T':
+      hpos_T(v);
+      break;
+    case 'P': case 'G':
+      hpos_P(v);
+      break;
+    default:
+      hpos_default(v);
+      break;
+  }
+  return v->hpos;
 }
 
 double CALL_CONV swe_house_pos(

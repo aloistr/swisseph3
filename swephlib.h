@@ -4,7 +4,7 @@
   Authors: Dieter Koch and Alois Treindl, Astrodienst Zurich
 
 ************************************************************/
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -124,6 +124,7 @@ extern void swi_precess_speed(struct swe_data *swed, double *xx, double t, int32
 extern int32 swi_guess_ephe_flag(struct swe_data *swed);
 
 /* from sweph.c, light deflection, aberration, etc. */
+extern int32 swi_plaus_iflag(struct swe_data *swed, int32 iflag, int32 ipl, double tjd, char *serr);
 extern void swi_deflect_light(struct swe_data *swed, double *xx, double dt, int32 iflag);
 extern void swi_aberr_light(double *xx, double *xe, int32 iflag);
 extern int swi_plan_for_osc_elem(struct swe_data *swed, int32 iflag, double tjd, double *xx);
@@ -173,6 +174,7 @@ extern uint32 swi_crc32(unsigned char *buf, int len);
 
 extern int swi_cutstr(char *s, char *cutlist, char *cpos[], int nmax);
 extern char *swi_right_trim(char *s);
+extern char *swi_fmt_double(double x, int ndec, char *s);
 
 extern double swi_kepler(double E, double M, double ecce);
 

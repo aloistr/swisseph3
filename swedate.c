@@ -5,7 +5,7 @@
   swe_julday()
 
 ************************************************************/
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -81,8 +81,9 @@
   Return: OK or ERR (for illegal date)
 *********************************************************/
 
-# include "swephexp.h"
-# include "sweph.h"
+#include "swephexp.h"
+#include "sweph.h"
+#include "swephlib.h"
 
 int CALL_CONV swe_date_conversion(int y,
 		     int m,
@@ -326,6 +327,7 @@ int32 CALL_CONV swe_ctx_utc_to_jd(struct swe_data *swed, int32 iyear, int32 imon
   double tjd_ut1, tjd_et, tjd_et_1972, dhour, d;
   int iyear2, imonth2, iday2;
   int i, j, ndat, nleap, tabsiz_nleap;
+  char ss[40];
   /* 
    * error handling: invalid iyear etc. 
    */
@@ -341,7 +343,7 @@ int32 CALL_CONV swe_ctx_utc_to_jd(struct swe_data *swed, int32 iyear, int32 imon
    || dsec < 0 || dsec >= 61
    || (dsec >= 60 && (imin < 59 || ihour < 23 || tjd_ut1 < J1972))) {
     if (serr != NULL)
-      sprintf(serr, "invalid time: %d:%d:%.2f", ihour, imin, dsec);
+      sprintf(serr, "invalid time: %d:%d:%s", ihour, imin, swi_fmt_double(dsec, 2, ss));
     return ERR;
   }
   dhour = (double) ihour + ((double) imin) / 60.0 + dsec / 3600.0;
@@ -521,4 +523,83 @@ void CALL_CONV swe_jdut1_to_utc(double tjd_ut, int32 gregflag, int32 *iyear, int
   swe_ctx_jdut1_to_utc(&swed, tjd_ut, gregflag, iyear, imonth, iday, ihour, imin, dsec);
 }
 
+
+
+/* equation of time, local mean and local apparent time (until 3.01 in
+ * sweph.c) */
+
+/* Equation of Time
+ *
+ * The function returns the difference between 
+ * local apparent and local mean time in days.
+ * E = LAT - LMT
+ * Input variable tjd is UT.
+ */
+int32 CALL_CONV swe_ctx_time_equ(struct swe_data *swed, double tjd_ut, double *E, char *serr)
+{
+  int32 retval;
+  double t, dt, x[6];
+  double sidt = swe_ctx_sidtime(swed, tjd_ut);
+  int32 iflag = SEFLG_EQUATORIAL;
+  iflag = swi_plaus_iflag(swed, iflag, -1, tjd_ut, serr);
+  if (swi_init_swed_if_start(swed) == 1 && serr != NULL) {
+    strcpy(serr, "Please call swe_set_ephe_path() or swe_set_jplfile() before calling swe_time_equ(), swe_lmt_to_lat() or swe_lat_to_lmt()");
+  }
+  if (swed->jpl_file_is_open)
+    iflag |= SEFLG_JPLEPH;
+  t = tjd_ut + 0.5;
+  dt = t - floor(t);
+  sidt -= dt * 24;
+  sidt *= 15;
+  if ((retval = swe_ctx_calc_ut(swed, tjd_ut, SE_SUN, iflag, x, serr)) == ERR) {
+    *E = 0;
+    return ERR;
+  }
+  dt = swe_degnorm(sidt - x[0] - 180);
+  if (dt > 180)
+    dt -= 360;
+  dt *= 4;
+  *E = dt / 1440.0;
+  return OK;
+}
+
+int32 CALL_CONV swe_time_equ(double tjd_ut, double *E, char *serr)
+{
+  return swe_ctx_time_equ(&swed, tjd_ut, E, serr);
+}
+
+
+int32 CALL_CONV swe_ctx_lmt_to_lat(struct swe_data *swed, double tjd_lmt, double geolon, double *tjd_lat, char *serr)
+{
+  int32 retval;
+  double E, tjd_lmt0;
+  tjd_lmt0 = tjd_lmt - geolon / 360.0;
+  retval = swe_ctx_time_equ(swed, tjd_lmt0, &E, serr);
+  *tjd_lat = tjd_lmt + E;
+  return retval;
+}
+
+int32 CALL_CONV swe_lmt_to_lat(double tjd_lmt, double geolon, double *tjd_lat, char *serr)
+{
+  return swe_ctx_lmt_to_lat(&swed, tjd_lmt, geolon, tjd_lat, serr);
+}
+
+
+int32 CALL_CONV swe_ctx_lat_to_lmt(struct swe_data *swed, double tjd_lat, double geolon, double *tjd_lmt, char *serr)
+{
+  int32 retval;
+  double E, tjd_lmt0;
+  tjd_lmt0 = tjd_lat - geolon / 360.0;
+  retval = swe_ctx_time_equ(swed, tjd_lmt0, &E, serr);
+  /* iteration */
+  retval = swe_ctx_time_equ(swed, tjd_lmt0 - E, &E, serr);
+  retval = swe_ctx_time_equ(swed, tjd_lmt0 - E, &E, serr);
+  *tjd_lmt = tjd_lat - E;
+  return retval;
+}
+
+int32 CALL_CONV swe_lat_to_lmt(double tjd_lat, double geolon, double *tjd_lmt, char *serr)
+{
+  return swe_ctx_lat_to_lmt(&swed, tjd_lat, geolon, tjd_lmt, serr);
+}
 

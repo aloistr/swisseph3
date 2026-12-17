@@ -23,7 +23,7 @@
 XW=${XW:-$HOME/xwin}
 SRCDIR=..
 OUT=build
-SRC="sweph swephlib swejpl swemmoon swemplan swehouse swecl swedate swehel sepl_12 sepl_18"
+SRC="sweph swephlib swejpl swemmoon swemplan swehouse swecl swedate swehel swecross swefixstar swesid swefile sweapp sepl_12 sepl_18 sefstars_dat seorbel_dat"
 INC="/imsvc $XW/crt/include /imsvc $XW/sdk/include/ucrt /imsvc $XW/sdk/include/um /imsvc $XW/sdk/include/shared"
 DEFDLL="/DWIN32 /DNDEBUG /D_WINDOWS /DMAKE_DLL"
 DEFPRG="/DWIN32 /DNDEBUG /D_CONSOLE /DUSE_DLL /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE"

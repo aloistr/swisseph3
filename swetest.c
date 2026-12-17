@@ -5,7 +5,7 @@
 
 **************************************************************/
 
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -714,6 +714,7 @@ static char sastno[AS_MAXCH] = "433";
 static char spmoon[AS_MAXCH] = "9501";	// Jupiter Moon Io
 static char shyp[AS_MAXCH] = "1";
 static char *dms(double x, int32 iflag);
+static const char *aya_name(int32 sid_mode);
 static int make_ephemeris_path(char *argv0, char *ephepath);
 static int letter_to_ipl(int letter);
 static int print_line(int mode, AS_BOOL is_first, int sid_mode);
@@ -804,16 +805,16 @@ static AS_BOOL show_file_limit = FALSE;
 #define SP_MERIDIAN_TRANSIT	5
 #define SP_HELIACAL	6
 
-# define SP_MODE_HOW       2       /* an option for Lunar */
-# define SP_MODE_LOCAL     8       /* an option for Solar */
-# define SP_MODE_HOCAL     4096
+#define SP_MODE_HOW       2       /* an option for Lunar */
+#define SP_MODE_LOCAL     8       /* an option for Solar */
+#define SP_MODE_HOCAL     4096
 
-# define ECL_LUN_PENUMBRAL       1       /* eclipse types for hocal list */
-# define ECL_LUN_PARTIAL        2
-# define ECL_LUN_TOTAL          3
-# define ECL_SOL_PARTIAL        4
-# define ECL_SOL_ANNULAR        5
-# define ECL_SOL_TOTAL          6
+#define ECL_LUN_PENUMBRAL       1       /* eclipse types for hocal list */
+#define ECL_LUN_PARTIAL        2
+#define ECL_LUN_TOTAL          3
+#define ECL_SOL_PARTIAL        4
+#define ECL_SOL_ANNULAR        5
+#define ECL_SOL_TOTAL          6
 
 /* "JD 1940207.5 = 01.01.0600j" for -lim: Julian day and date as -fT
  * prints it, with Julian or Gregorian calendar for each date (before or
@@ -1571,7 +1572,7 @@ int main(int argc, char *argv[])
 	    printf("   error in swe_get_ayanamsa_ex(): %s\n", serr);
 	    exit(1);
 	  }
-	  printf("   ayanamsa = %s (%s)", dms(daya, round_flag), swe_get_ayanamsa_name(sid_mode));
+	  printf("   ayanamsa = %s (%s)", dms(daya, round_flag), aya_name(sid_mode));
 	}
 	// "geo. long 8.000000, lat 47.000000, alt 0.000000"
 	if (have_geopos) {
@@ -2204,7 +2205,7 @@ static int print_line(int mode, AS_BOOL is_first, int sid_mode)
 	  }
 	} else if (is_ayana) {
 	  // printf("Ayanamsha       ");
-	  printf("Ayanamsha %s ", swe_get_ayanamsa_name(sid_mode));
+	  printf("Ayanamsha %s ", aya_name(sid_mode));
 	} else if (diff_mode == DIFF_DIFF || diff_mode == DIFF_GEOHEL) {
 	  printf("%.3s-%.3s", spnam, spnam2);
 	} else if (diff_mode == DIFF_MIDP) {
@@ -2690,6 +2691,16 @@ static int print_line(int mode, AS_BOOL is_first, int sid_mode)
   if (! list_hor)
     printf("\n");
   return OK;
+}
+
+// name of the ayanamsa; "unknown" for a mode without a name (the library
+// returns NULL, which printf("%s") does not print on every system)
+static const char *aya_name(int32 sid_mode)
+{
+  const char *s = swe_get_ayanamsa_name(sid_mode);
+  if (s == NULL)
+    return "unknown";
+  return s;
 }
 
 static char *dms(double xv, int32 iflg)
@@ -3446,6 +3457,7 @@ attr, direction_flag, serr)) == ERR) {
         strcat(sout, " non-central");
       sprintf(sout + strlen(sout), " solar\t");
       swe_sol_eclipse_where(t_ut, whicheph, geopos_max, attr, serr);
+      geopos_max[2] = 0;	/* height of the place of maximum: sea level (until 3.01 not set) */
       if (time_flag & (BIT_TIME_LMT | BIT_TIME_LAT)) {
 	for (i = 0; i < 10; i++) {
 	  if (tret[i] != 0) {
@@ -3680,6 +3692,7 @@ static int32 call_lunar_occultation(double t_ut, int32 ipl, char *star, int32 wh
         strcat(sout, "non-central ");
       t_ut = tret[0];
       swe_lun_occult_where(t_ut, ipl, star, whicheph, geopos_max, attr, serr);
+      geopos_max[2] = 0;	/* height of the place of maximum: sea level (until 3.01 not set) */
       /* for (i = 0; i < 8; i++) {
         printf("attr[%d]=%.17f\n", i, attr[i]);
       } */
@@ -4142,7 +4155,7 @@ static char *our_strcpy(char *to, char *from)
 int swe_get_named_ast_list(int amax, int *iarr, char*serr) 
 {
   char si[AS_MAXCH], *sp;
-#ifdef USE_DLL
+#  ifdef USE_DLL
   /* the DLL does not export swi_fopen() and swed: search the path
    * as swe_set_ephe_path() and swi_fopen() do; environment variable
    * SE_EPHE_PATH has priority */
@@ -4167,9 +4180,9 @@ int swe_get_named_ast_list(int amax, int *iarr, char*serr)
   }
   if (fp == NULL && serr != NULL)
     sprintf(serr, "file %s not found in path %.200s", SE_ASTNAMFILE, ephepath_dll);
-#else
+#  else
   FILE *fp = swi_fopen(&swed, -1, SE_ASTNAMFILE, swed.ephepath, serr);
-#endif
+#  endif
   int nast = 0;
   if (fp == NULL) return ERR;
   while (fgets(si, AS_MAXCH, fp) != NULL) {

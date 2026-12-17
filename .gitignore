@@ -20,3 +20,8 @@ setest/t/mytest.*
 CLAUDE.md
 # Windows build output (windows/build.sh)
 windows/build/
+asteroids/*.tsv
+# unit test build output
+/utest/utest
+/utest/out.txt
+mkbuiltin

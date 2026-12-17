@@ -9,7 +9,7 @@
   Authors: Dieter Koch and Alois Treindl, Astrodienst Zurich
 
 ************************************************************/
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -69,15 +69,16 @@
 #include "swephexp.h"
 #include "sweph.h"
 #include "swejpl.h"
+#include "swephlib.h"
 
 #ifdef _WIN32
   typedef __int64 off_t64;
-  #define FSEEK _fseeki64
-  #define FTELL _ftelli64
+#  define FSEEK _fseeki64
+#  define FTELL _ftelli64
 #else
   typedef off_t off_t64;
-  #define FSEEK fseeko
-  #define FTELL ftello
+#  define FSEEK fseeko
+#  define FTELL ftello
 //  #ifdef __ANDROID_API__ 
 //    #undef FSEEK
 //    #undef FTELL
@@ -86,7 +87,6 @@
 //  #endif
 #endif
 
-#define DEBUG_DO_SHOW	FALSE
 
 /*
  * local globals
@@ -227,8 +227,12 @@ static int32 fsizer(struct swe_data *swed, char *serr)
   if (swed->js->do_reorder)
     reorder((char *) &swed->js->eh_ss[0], sizeof(double), 3);
   /* plausibility test of these constants. Start and end date must be
-   * between -20000 and +20000, segment size >= 1 and <= 200 */
-  if (swed->js->eh_ss[0] < -5583942 || swed->js->eh_ss[1] > 9025909 || swed->js->eh_ss[2] < 1 || swed->js->eh_ss[2] > 200) {
+   * between -20000 and +20000, segment size >= 1 and <= 200;
+   * since 3.02 NaN-safe and start < end (until 3.01.01 a start date of 1e300
+   * or NaN passed and overflowed later messages; T. van der Ham, sec-17) */
+  if (!(swed->js->eh_ss[0] >= -5583942 && swed->js->eh_ss[1] <= 9025909
+    && swed->js->eh_ss[0] < swed->js->eh_ss[1]
+    && swed->js->eh_ss[2] >= 1 && swed->js->eh_ss[2] <= 200)) {
     if (serr != NULL) {
       strcpy(serr, "alleged ephemeris file has invalid format.");
       if (strlen(serr) + strlen(swed->js->jplfname) + 3 < AS_MAXCH) {
@@ -294,10 +298,27 @@ static int32 fsizer(struct swe_data *swed, char *serr)
    */
   if (ksize == 1546) 
     ksize = 1652;
-  if (ksize < 1000 || ksize > 5000) {
+  // ksize / 2 coefficients go into buf[1500] (until 3.01.01 ksize up to 5000
+  // was accepted; T. van der Ham, 7-dec-2026, sec-12)
+  if (ksize < 1000 || ksize > 3000) {
     if (serr != NULL)
       sprintf(serr, "JPL ephemeris file does not provide valid ksize (%d)", ksize);/**/
     return NOT_AVAILABLE;
+  }
+  // pointer, number of coefficients (pc[18] in interp()) and sub-intervals
+  // of each body must fit the record (since 3.02; sec-12)
+  for (i = 0; i < 13; i++) {
+    int32 ipt = swed->js->eh_ipt[i * 3], ncf = swed->js->eh_ipt[i * 3 + 1];
+    int32 na = swed->js->eh_ipt[i * 3 + 2], ncm = (i == 11) ? 2 : 3;
+    // absent bodies: ncf 0 (DE406 has nutation pointer 729 with ncf 0)
+    if (ipt == 0 || ncf == 0)
+      continue;
+    if (ipt < 1 || ncf < 1 || ncf > 18 || na < 1 || na > 1000
+      || ipt - 1 + ncm * ncf * na > ksize / 2) {
+      if (serr != NULL)
+	strcpy(serr, "JPL ephemeris file is corrupt; invalid coefficient pointers");
+      return NOT_AVAILABLE;
+    }
   }
   return ksize;
 } 
@@ -631,7 +652,7 @@ static int state(struct swe_data *swed, double et, int32 *list, int do_bary,
   int32 nr;
   double et_mn, et_fr;
   int32 *ipt = swed->js->eh_ipt;
-  char ch_ttl[252];
+  char ch_ttl[252], s1[40], s2[40];
   size_t nrd; /* unused, removes compile warnings */
   if (swed->js->jplfptr == NULL) {
     ksize = fsizer(swed, serr); /* the number of single precision words in a record */
@@ -742,7 +763,7 @@ static int state(struct swe_data *swed, double et, int32 *list, int do_bary,
       reorder((char *) &ts[2], sizeof(double), 2);
     if (ts[0] != swed->js->eh_ss[0] || ts[3] != swed->js->eh_ss[1]) {
       if (serr != NULL)
-	sprintf(serr, "JPL ephemeris file is corrupt; start/end date check failed. %.1f != %.1f || %.1f != %.1f", ts[0],swed->js->eh_ss[0],ts[3],swed->js->eh_ss[1]);
+	sprintf(serr, "JPL ephemeris file is corrupt; start/end date check failed. %s != %.1f || %s != %.1f", swi_fmt_double(ts[0], 1, s1), swed->js->eh_ss[0], swi_fmt_double(ts[3], 1, s2), swed->js->eh_ss[1]);
       return NOT_AVAILABLE;
     }
   }
@@ -755,7 +776,7 @@ static int state(struct swe_data *swed, double et, int32 *list, int do_bary,
   /*       error return for epoch out of range */
   if (et < swed->js->eh_ss[0] || et > swed->js->eh_ss[1]) {
     if (serr != NULL) 
-      sprintf(serr,"jd %f outside JPL eph. range %.2f .. %.2f;", et, swed->js->eh_ss[0], swed->js->eh_ss[1]);
+      sprintf(serr,"jd %s outside JPL eph. range %.2f .. %.2f;", swi_fmt_double(et, 6, s1), swed->js->eh_ss[0], swed->js->eh_ss[1]);
     return BEYOND_EPH_LIMITS;
   }
   /*       calculate record # and relative time in interval */
@@ -832,31 +853,6 @@ static int read_const_jpl(struct swe_data *swed, double *ss,  char *serr)
     return (retc);
   for (i = 0; i < 3; i++)
     ss[i] = swed->js->eh_ss[i];
-#if DEBUG_DO_SHOW
-  {
-    static const char *bname[] = {
-	"Mercury", "Venus", "EMB", "Mars", "Jupiter", "Saturn", 
-	"Uranus", "Neptune", "Pluto", "Moon", "SunBary", "Nut", "Libr"};
-    int j, k;
-    int32 nb, nc;
-    printf(" JPL TEST-EPHEMERIS program.  Version October 1995.\n");
-    for (i = 0; i < 13; i++) {
-      j = i * 3;
-      k = 3;
-      if (i == 11) k = 2;
-      nb = swed->js->eh_ipt[j+1] * swed->js->eh_ipt[j+2] * k; 
-      nc = (int32) (nb * 36525L / swed->js->eh_ss[2] * 8L);
-      printf("%s\t%d\tipt[%d]\t%3ld %2ld %2ld,\t",
-	bname[i], i, j, swed->js->eh_ipt[j], swed->js->eh_ipt[j+1], swed->js->eh_ipt[j+2]);
-      printf("%3ld double, bytes per century = %6ld\n", nb, nc);
-      fflush(stdout);
-    }
-    printf("%16.2f %16.2f %16.2f\n", swed->js->eh_ss[0], swed->js->eh_ss[1], swed->js->eh_ss[2]);
-    for (i = 0; i < swed->js->eh_ncon; ++i) 
-      printf("%.6s\t%24.16E\n", swed->js->ch_cnam + i * 6, swed->js->eh_cval[i]);
-    fflush(stdout);
-  }
-#endif
   return OK;
 } 
 

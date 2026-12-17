@@ -4,7 +4,7 @@
   Authors: Dieter Koch and Alois Treindl, Astrodienst Zurich
 
 ************************************************************/
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -64,7 +64,7 @@ struct swe_data;	/* the library state (below in sweph.h), first parameter of swi
  * move over from swephexp.h
  */
 
-#define SE_VERSION      "3.01.01" 
+#define SE_VERSION      "3.02.00" 
 
 #define J2000           2451545.0  	/* 2000 January 1.5 */
 #define B1950           2433282.42345905  	/* 1950 January 0.923 */
@@ -130,6 +130,7 @@ struct swe_data;	/* the library state (below in sweph.h), first parameter of swi
  */
 
 #define PI              M_PI	/* 3.14159265358979323846, math.h */
+#define SEFLG_EPHMASK   (SEFLG_JPLEPH|SEFLG_SWIEPH)  /* ephemeris bits of iflag */
 #define TWOPI           (2.0 * PI)
 
 #define ENDMARK         -99
@@ -672,6 +673,7 @@ extern int32 swi_get_ayanamsa_ex_ut(double tjd_ut, int32 iflag, double *daya, ch
 extern int32 swi_get_ayanamsa_with_speed(struct swe_data *swed, double tjd_et, int32 iflag, double *daya, char *serr);
 
 extern double swi_armc_to_mc(double armc, double eps);
+extern double swi_calc_astronomical_refr(double inalt, double atpress, double attemp);  // Sinclair, swecl.c
 
 extern int32 swi_get_denum(struct swe_data *swed, int32 ipli, int32 iflag);
 
@@ -766,6 +768,43 @@ struct fixed_star {
   int recno;   // number of the record in the star file: the first of equal keys is found
 };
 
+// the built-in stars: the data records of sefstars.txt, parsed, in file
+// order (sefstars_dat.c, made by mkbuiltin; since 3.02)
+extern const struct fixed_star swi_builtin_stars[];
+extern const int swi_builtin_nstars;
+// parses one data record of the star file (for mkbuiltin)
+extern int32 swi_fixstar_parse_record(struct swe_data *swed, char *srecord, struct fixed_star *stardata, char *serr);
+
+// fictitious bodies of seorbel.txt, parsed (since 3.02): the records of the
+// file in file order; the elements with their t terms as tokens, evaluated
+// as check_t_terms() did until 3.01, so the results stay the same
+#define SWI_FICT_NTOK 16  // tokens per field; the file of the distribution needs at most 5
+struct fict_token {
+  char kind;    // '+' '-' sign of a term, 'N' factor val, 'T' factor T^val, 'X' factor without effect, 'E' end
+  double val;
+};
+struct fict_expr {
+  int has_terms;  // the field contains + or -
+  int ntok;       // number of tokens; without 'E' at the end the field is invalid
+  struct fict_token tok[SWI_FICT_NTOK];
+};
+struct fict_body {
+  int iline;      // line number in seorbel.txt (for messages)
+  int nfields;    // number of fields; below 9 the line is invalid
+  int epoch_ok;   // FALSE: invalid epoch
+  double tjd0;    // epoch
+  int equinox;    // 0 tequ, 1 equinox of date (jdate), -1 invalid
+  double tequ;
+  struct fict_expr el[6];  // mean anomaly, semi-axis, eccentricity, arg. of perihelion, node, inclination
+  char name[AS_MAXCH];
+  int geo;        // "geo" in the 10th field
+};
+extern const struct fict_body swi_builtin_fict[];   // seorbel_dat.c, made by mkbuiltin
+extern const int swi_builtin_nfict;
+extern const int swi_builtin_fict_lastline;
+extern int swi_fict_parse_file(FILE *fp, struct fict_body **pbody, int *pn, int *plastline);
+extern void swi_fict_free(struct swe_data *swed);
+
 /* dpsi and deps loaded for 100 years after 1962 */
 #define SWE_DATA_DPSI_DEPS  36525   
 
@@ -800,18 +839,18 @@ struct pmat_cache_entry {
   double pmat[9];
 };
 
-/* the star of the last call of each fixed-star function (sweph.c):
- * name and data of swe_fixstar2(), swe_fixstar2_mag(); name and record of
- * swe_fixstar(), swe_fixstar_mag() */
+/* the star of the last call of each fixed-star function (swefixstar.c):
+ * search name and parsed data (since 3.02 also of swe_fixstar() and
+ * swe_fixstar_mag(), which kept the record of the star file until 3.01) */
 struct fixstar_cache {
   char fs2_name[AS_MAXCH];
   struct fixed_star fs2_data;
   char fs2mag_name[AS_MAXCH];
   struct fixed_star fs2mag_data;
   char fs_name[AS_MAXCH];
-  char fs_record[AS_MAXCH + 20];
+  struct fixed_star fs_data;  // since 3.02 the parsed data, not the record
   char fsmag_name[AS_MAXCH];
-  char fsmag_record[AS_MAXCH + 20];
+  struct fixed_star fsmag_data;
 };
 
 /* caches of swehel.c; each is keyed only on the arguments named here */
@@ -894,6 +933,10 @@ struct swe_data {
   struct jpl_save *js;        // the open JPL file and its data (swejpl.c)
   struct fixstar_cache fsc;   // the star of the last call of each fixed-star function (sweph.c)
   double dt[SWI_DT_TABSPACE]; // Delta T table from 1620 with the values of swe_deltat.txt, init_dt() (swephlib.c)
+  AS_BOOL fixstar_builtin;   // the fixed stars come from the built-in array swi_builtin_stars[] (no star file found; since 3.02)
+  int fict_state;            // fictitious bodies: 0 not yet searched, 1 seorbel.txt read into fict (malloc), 2 built-in swi_builtin_fict[] (since 3.02)
+  struct fict_body *fict;    //   the bodies, nfict of them, last data line fict_lastline
+  int nfict, fict_lastline;
 };
 
 /* The public functions that use the state have a context version
@@ -901,3 +944,35 @@ struct swe_data {
  * swephexp.h (since 3.01.00); swe_X(...) calls swe_ctx_X(&swed, ...). */
 
 extern TLS struct swe_data swed;
+
+/* defined in sweph.c, used also in swefixstar.c (static until 3.01) */
+#ifdef _MSC_VER
+#  define CMP_CALL_CONV __cdecl
+#else
+#  define CMP_CALL_CONV
+#endif
+#define DO_SAVE			TRUE
+#define NO_SAVE			FALSE
+extern int32 swi_swecalc(struct swe_data *swed, double tjd, int ipl, int32 iplmoon, int32 iflag, double *x, char *serr);
+extern int swi_main_planet_bary(struct swe_data *swed, double tjd, int ipli, int32 epheflag, int32 iflag,
+		AS_BOOL do_save, double *xp, double *xe, double *xs, double *xm, char *serr);
+extern void swi_free_planets(struct swe_data *swed);
+extern void swi_swed_fclose(struct swe_data *swed, int ifno);
+extern void swi_aberr_light_ex(double *xx, double *xe, double *xe_dt, double dt, int32 iflag);
+extern void swi_ecl_speed_obliquity_rate(struct swe_data *swed, double *x, struct epsilon *oe, int32 iflag);
+extern int swi_sweplan(struct swe_data *swed, double tjd, int ipli, int ifno, int32 iflag, AS_BOOL do_save,
+		   double *xpret, double *xperet, double *xpsret, double *xpmret,
+		   char *serr);
+extern int swi_app_pos_etc_plan(struct swe_data *swed, int ipli, int iplmoon, int32 iflag, char *serr);
+extern int swi_app_pos_etc_plan_osc(struct swe_data *swed, int ipl, int ipli, int32 iflag, char *serr);
+extern int swi_app_pos_etc_sun(struct swe_data *swed, int32 iflag, char *serr);
+extern int swi_app_pos_etc_moon(struct swe_data *swed, int32 iflag, char *serr);
+extern int swi_app_pos_etc_sbar(struct swe_data *swed, int32 iflag, char *serr);
+extern int swi_app_pos_etc_mean(struct swe_data *swed, int ipl, int32 iflag, char *serr);
+extern void swi_equ_speed_obliquity_rate(struct swe_data *swed, double *x, struct epsilon *oe, int32 iflag);
+extern int swi_sweph(struct swe_data *swed, double tjd, int ipli, int ifno, int32 iflag, double *xsunb, AS_BOOL do_save, double *xpret, char *serr);
+extern void swi_embofs(double *xemb, double *xmoon);
+extern void swi_builtin_fclose_all(struct swe_data *swed);
+extern void swi_body_name_for_msg(int ibdy, char *s);
+extern char *swi_jd_and_date(struct swe_data *swed, double tjd, char *s);
+extern void swi_calc_epsilon(struct swe_data *swed, double tjd, int32 iflag, struct epsilon *e);

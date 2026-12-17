@@ -11,7 +11,7 @@
  *  Authors: Dieter Koch and Alois Treindl, Astrodienst AG
  **************************************************************/
 
-/* Copyright (C) 1997 - 2015 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
   
   License conditions
   ------------------

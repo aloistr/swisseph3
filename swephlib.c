@@ -18,7 +18,7 @@
    modulo and normalization functions
 
 **************************************************************/
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -78,7 +78,7 @@
 #include "sweph.h"
 #include "swephlib.h"
 #ifdef _WIN32
-# define strdup _strdup
+#  define strdup _strdup
 #endif
 
 static int init_dt(struct swe_data *swed);
@@ -92,7 +92,6 @@ static double deltat_stephenson_morrison_2004_1600(double tjd, double tid_acc);
 static double deltat_stephenson_morrison_1997_1600(double tjd, double tid_acc);
 static double deltat_aa(struct swe_data *swed, double tjd, double tid_acc);
 
-#define SEFLG_EPHMASK   (SEFLG_JPLEPH|SEFLG_SWIEPH)
 
 /* Reduce x modulo 360 degrees
  */
@@ -893,7 +892,7 @@ static double blend_weight(double J, double J1, double J2)
   return x; //0.5 * (1 - cos(M_PI * x));  /* C¹ */
 }
 
-double jplhora_dofs(double J)
+static double jplhora_dofs(double J)
 {
   double t0, t1;
   double tofs = (J - DCOR_EPS_JPL_TJD0) / 365.25;
@@ -1705,7 +1704,9 @@ static int calc_nutation_iau1980(struct swe_data *swed, double J, double *nutlo)
   int ns[5];
   const short *p;
   int nut_model = swed->astro_models[SE_MODEL_NUT];
-  if (nut_model == 0) nut_model = SEMOD_NUT_DEFAULT;
+  // 0 and unknown numbers: default model (since 3.02; until 3.01 an unknown
+  // number left the nutation unset in calc_nutation())
+  if (nut_model <= 0 || nut_model > SEMOD_NNUT) nut_model = SEMOD_NUT_DEFAULT;
   /* Julian centuries from 2000 January 1.5,
    * barycentric dynamical time
    */
@@ -1898,7 +1899,9 @@ static int calc_nutation_iau2000ab(struct swe_data *swed, double J, double *nutl
   double dpsi = 0, deps = 0;
   double T = (J - J2000 ) / 36525.0;
   int nut_model = swed->astro_models[SE_MODEL_NUT];
-  if (nut_model == 0) nut_model = SEMOD_NUT_DEFAULT;
+  // 0 and unknown numbers: default model (since 3.02; until 3.01 an unknown
+  // number left the nutation unset in calc_nutation())
+  if (nut_model <= 0 || nut_model > SEMOD_NNUT) nut_model = SEMOD_NUT_DEFAULT;
   /* luni-solar nutation */
   /* Fundamental arguments, Simon & al. (1994) */
   /* Mean anomaly of the Moon. */
@@ -2140,8 +2143,19 @@ static int calc_nutation(struct swe_data *swed, double J, int32 iflag, double *n
   int nut_model = swed->astro_models[SE_MODEL_NUT];
   int jplhora_model = swed->astro_models[SE_MODEL_JPLHORA_MODE];
   AS_BOOL is_jplhor = FALSE;
-  if (nut_model == 0) nut_model = SEMOD_NUT_DEFAULT;
+  // 0 and unknown numbers: default model (since 3.02; until 3.01 an unknown
+  // number left the nutation unset in calc_nutation())
+  if (nut_model <= 0 || nut_model > SEMOD_NNUT) nut_model = SEMOD_NUT_DEFAULT;
   if (jplhora_model == 0) jplhora_model = SEMOD_JPLHORA_DEFAULT;
+  // SEFLG_JPLHOR without the EOP tables swed->dpsi/deps: callers such as
+  // swe_get_ayanamsa_ex() and swe_gauquelin_sector() do not pass the flag
+  // through swi_plaus_iflag(), so its rule is applied here (until 3.01.01
+  // bessel() read through NULL; report T. van der Ham, sec-15, 7-dec-2026)
+  if ((iflag & SEFLG_JPLHOR) && (swed->eop_dpsi_loaded <= 0 || swed->dpsi == NULL || swed->deps == NULL)) {
+    iflag &= ~SEFLG_JPLHOR;
+    if (iflag & SEFLG_JPLEPH)
+      iflag |= SEFLG_JPLHOR_APPROX;
+  }
   if (iflag & SEFLG_JPLHOR)
     is_jplhor = TRUE;
   if ((iflag & SEFLG_JPLHOR_APPROX) && 
@@ -2369,7 +2383,8 @@ void swi_icrs2fk5(double *x, int32 iflag, AS_BOOL backward)
 	      x[5] * rb[2][i];
     }
   }
-  for (i = 0; i <= 5; i++) x[i] = xx[i];
+  /* the speed only if it was computed (else it was copied uninitialised) */
+  for (i = 0; i <= ((iflag & SEFLG_SPEED) ? 5 : 2); i++) x[i] = xx[i];
 }
 
 /* DeltaT = Ephemeris Time - Universal Time, in days.
@@ -3298,8 +3313,10 @@ if (!swed->init_dt_done) {
       continue;
     year = atoi(s);
     tab_index = year - TABSTART;
-    /* table space is limited. no error msg, if exceeded */
-    if (tab_index >= TABSIZ_SPACE)
+    /* table space is limited. no error msg, if exceeded;
+     * years before TABSTART ignored (until 3.01.01 written before dt[];
+     * T. van der Ham, 7-dec-2026, sec-05) */
+    if (tab_index < 0 || tab_index >= TABSIZ_SPACE)
       continue; 
     sp += 4;
     while (strchr(" \t", *sp) != NULL && *sp != '\0')
@@ -3978,10 +3995,27 @@ int swi_cutstr(char *s, char *cutlist, char *cpos[], int nmax)
 
 char *swi_right_trim(char *s)
 {
-  char *sp = s + strlen(s) - 1;
+  char *sp;
+  // NULL from a star record without a comma (sec-05, T. van der Ham 7-dec-2026)
+  if (s == NULL)
+    return s;
+  sp = s + strlen(s) - 1;
   // while (isspace((int)(unsigned char) *sp) && sp >= s)
   while (sp >= s && isspace((int)(unsigned char) *sp))
     *sp-- = '\0';
+  return s;
+}
+
+// a Julian day or other double for messages, at most 40 bytes in s:
+// "%.*f" with ndec decimals as before for |x| < 1e15, otherwise "%e"
+// (also NaN and inf); until 3.01.01 a huge value overflowed message
+// buffers (report T. van der Ham, 7-dec-2026, sec-02, 03, 06, 17)
+char *swi_fmt_double(double x, int ndec, char *s)
+{
+  if (fabs(x) < 1e15)
+    sprintf(s, "%.*f", ndec, x);
+  else
+    sprintf(s, "%e", x);
   return s;
 }
 
@@ -4384,16 +4418,17 @@ double swi_kepler(double E, double M, double ecce)
 {
   double dE = 1, E0;
   double x;
+  int n = 0;	// limit of the iterations (since 3.02)
   /* simple formula for small eccentricities */
   if (ecce < 0.4) {
-    while(dE > 1e-12) {
+    while(dE > 1e-12 && n++ < 1000) {
       E0 = E;
       E = M + ecce * sin(E0);
       dE = fabs(E - E0);
     }
   /* complicated formula for high eccentricities */
   } else {
-    while(dE > 1e-12) {
+    while(dE > 1e-12 && n++ < 1000) {
       E0 = E;
       /*
        * Alois 21-jul-2000: workaround an optimizer problem in gcc 
@@ -4441,7 +4476,7 @@ void swi_FK5_FK4(double *xp, double tjd)
 }
 
 /* function for inhouse testing only */
-void set_astro_models(struct swe_data *swed, char *samod)
+static void set_astro_models(struct swe_data *swed, char *samod)
 {
   int *pmodel = &(swed->astro_models[0]);
   char *sp, *sp2;
@@ -4499,17 +4534,17 @@ S3 SEMOD_SIDT_IERS_CONV_2010
 S4 SEMOD_SIDT_LONGTERM
  *                           D P P N B J J S 
  */
-# define AMODELS_SE_1_00    "1,3,1,1,1,0,0,1"
-# define AMODELS_SE_1_64    "2,3,1,1,1,0,0,1"
-# define AMODELS_SE_1_70    "2,8,8,4,2,0,0,2"
-# define AMODELS_SE_1_72    "3,8,8,4,2,0,0,2"
-# define AMODELS_SE_1_77    "4,8,8,4,2,0,0,2"
-# define AMODELS_SE_1_78    "4,9,9,4,2,0,0,2"
-# define AMODELS_SE_1_80    "4,9,9,4,3,0,0,1"  /* note sid. time (S)! */
-# define AMODELS_SE_2_00    "4,9,9,4,3,0,0,4"
-# define AMODELS_SE_2_06    "5,9,9,4,3,0,0,4"
-# define AMODELS_SE_2_1004  "6,9,9,4,3,0,0,4"
-# define AMODELS_SE_3_00    "6,12,12,4,3,0,0,4"
+#define AMODELS_SE_1_00    "1,3,1,1,1,0,0,1"
+#define AMODELS_SE_1_64    "2,3,1,1,1,0,0,1"
+#define AMODELS_SE_1_70    "2,8,8,4,2,0,0,2"
+#define AMODELS_SE_1_72    "3,8,8,4,2,0,0,2"
+#define AMODELS_SE_1_77    "4,8,8,4,2,0,0,2"
+#define AMODELS_SE_1_78    "4,9,9,4,2,0,0,2"
+#define AMODELS_SE_1_80    "4,9,9,4,3,0,0,1"  /* note sid. time (S)! */
+#define AMODELS_SE_2_00    "4,9,9,4,3,0,0,4"
+#define AMODELS_SE_2_06    "5,9,9,4,3,0,0,4"
+#define AMODELS_SE_2_1004  "6,9,9,4,3,0,0,4"
+#define AMODELS_SE_3_00    "6,12,12,4,3,0,0,4"
 /* the models of versions before 2.00 come with a tidal acceleration; a later
  * call for another version sets it back to automatic (until 27-nov-2026 it
  * remained, e.g. Delta T in -3000 246 s off after "SE1.80" and "") */
@@ -4687,7 +4722,7 @@ static void get_nutation_model(struct swe_data *swed, int nutmod, int32 iflag, c
     jplhormod = SEMOD_JPLHOR_DEFAULT;
   if (jplhoramod == 0)
     jplhoramod = SEMOD_JPLHORA_DEFAULT;
-  if (nutmod == 0)
+  if (nutmod <= 0 || nutmod > SEMOD_NNUT)
     nutmod = SEMOD_NUT_DEFAULT;
   switch(nutmod) {
     case SEMOD_NUT_WOOLARD:
@@ -4771,7 +4806,7 @@ void CALL_CONV swe_ctx_get_astro_models(struct swe_data *swed, char *samod, char
 {
   int i, imod;
   int *pmodel = &(swed->astro_models[0]);
-  char s[AS_MAXCH], samod0[AS_MAXCH];
+  char s[AS_MAXCH], samod0[AS_MAXCH], stacc[40];
   AS_BOOL list_all_models = FALSE;
   if (samod != NULL) {
     if (strchr(samod, '+') != NULL)
@@ -4814,8 +4849,8 @@ void CALL_CONV swe_ctx_get_astro_models(struct swe_data *swed, char *samod, char
   if (sdet != NULL) {
     *sdet = '\0';
     /* JPL ephemeris number and tidal acceleration used with it */
-    sprintf(sdet + strlen(sdet), "JPL eph. %d; tidal acc. Moon used by SE: %.4f\n", 
-      swi_get_denum(swed, SEI_SUN, iflag), swe_ctx_get_tid_acc(swed));
+    sprintf(sdet + strlen(sdet), "JPL eph. %d; tidal acc. Moon used by SE: %s\n", 
+      swi_get_denum(swed, SEI_SUN, iflag), swi_fmt_double(swe_ctx_get_tid_acc(swed), 4, stacc));
     if (iflag & SEFLG_JPLEPH) {
       if (iflag & SEFLG_JPLHOR) 
 	strcat(sdet, "JPL Horizons method:\n");
@@ -4846,7 +4881,7 @@ void CALL_CONV swe_ctx_get_astro_models(struct swe_data *swed, char *samod, char
     /* swetest parameters */
     sprintf(sdet + strlen(sdet), "swetest parameters:      D P P N B J J S\n");
     sprintf(sdet + strlen(sdet), "                    -amod%s", samod0);
-    sprintf(sdet + strlen(sdet), " -tidacc%f", swe_ctx_get_tid_acc(swed));
+    sprintf(sdet + strlen(sdet), " -tidacc%s", swi_fmt_double(swe_ctx_get_tid_acc(swed), 6, stacc));
     strcat(sdet, "\n");
     /* list all available astronomical models */
     if (!list_all_models) {

@@ -4,7 +4,7 @@
  *
 
 **************************************************************/
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -68,11 +68,11 @@ extern "C" {
 #include "swephexp.h"
 #endif
 
-# ifdef __cplusplus
-#define DllImport extern "C" __declspec( dllimport )
-# else
-#define DllImport  __declspec( dllimport )
-# endif
+#ifdef __cplusplus
+#  define DllImport extern "C" __declspec( dllimport )
+#else
+#  define DllImport  __declspec( dllimport )
+#endif
 
 /* calling convention of the DLL (see CALL_CONV in swephexp.h) */
 #define CALL_CONV_IMP __stdcall

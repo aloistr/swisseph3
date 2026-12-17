@@ -4,7 +4,7 @@
    modified for SWISSEPH by Dieter Koch
 
 **************************************************************/
-/* Copyright (C) 1997 - 2021 Astrodienst AG, Switzerland.  All rights reserved.
+/* Copyright (C) 1997 - 2026 Astrodienst AG, Switzerland.  All rights reserved.
 
   License conditions
   ------------------
@@ -72,7 +72,7 @@
 #define KGAUSS_GEO 0.0000298122353216 /* Earth only */
 /* #define KGAUSS_GEO 0.00002999502129737  Earth + Moon */
 
-static int check_t_terms(double t, char *sinp, double *doutp);
+
 
 static int read_elements_file(struct swe_data *swed, int32 ipl, double tjd, 
   double *tjd0, double *tequ, 
@@ -272,20 +272,248 @@ int swi_osc_el_plan(struct swe_data *swed, double tjd, double *xp, int ipl, int 
 }
 
 /* note: input parameter tjd is required for T terms in elements */
+/* seorbel.txt (since 3.02): the file is parsed once into struct fict_body
+ * records (until swe_close() or swe_set_ephe_path()); without a file the
+ * built-in records swi_builtin_fict[] (made by mkbuiltin from the same
+ * parser) are used. A field with t terms becomes a list of tokens, and
+ * fict_eval_expr() does the same operations in the same order as
+ * check_t_terms() of 3.01, which parsed the field on every call. */
+
+// tokens of a field with t terms, e.g. "252.8987988 + 707550.7341 * T";
+// a field that cannot be read gets no end token (invalid)
+static void fict_parse_expr(char *sinp, struct fict_expr *e)
+{
+  int i, n = 0;
+  char *sp = sinp, *sp0;
+  e->has_terms = (strpbrk(sinp, "+-") != NULL);
+  while (n < SWI_FICT_NTOK) {
+    while (*sp != '\0' && strchr(" \t", *sp) != NULL)
+      sp++;
+    if (strchr("+-", *sp) || *sp == '\0') {
+      e->tok[n].kind = (*sp == '\0') ? 'E' : *sp;
+      e->tok[n].val = 0;
+      n++;
+      if (*sp == '\0')
+        break;
+      sp++;
+    } else {
+      sp0 = sp;
+      while (*sp != '\0' && strchr("* \t", *sp) != NULL)
+        sp++;
+      e->tok[n].kind = 'X';
+      e->tok[n].val = 0;
+      if (*sp != '\0' && strchr("tT", *sp) != NULL) {
+        // a T, T1 .. T4
+        sp++;
+        if (*sp != '\0' && strchr("+-", *sp)) {
+          e->tok[n].kind = 'T';
+        } else if ((i = atoi(sp)) <= 4 && i >= 0) {
+          e->tok[n].kind = 'T';
+          e->tok[n].val = i;
+        }
+      } else if (atof(sp) != 0 || *sp == '0') {
+        // a number
+        e->tok[n].kind = 'N';
+        e->tok[n].val = atof(sp);
+      }
+      n++;
+      while (*sp != '\0' && strchr("0123456789.", *sp))
+        sp++;
+      // a character that is not part of a term (until 3.01.01 an endless
+      // loop, e.g. "163.74x"; T. van der Ham, 7-dec-2026, sec-14)
+      if (sp == sp0)
+        break;
+    }
+  }
+  e->ntok = n;
+}
+
+// value of a field at t days after the epoch: 1 with additional terms,
+// 0 without, ERR for an invalid field
+static int fict_eval_expr(double t, const struct fict_expr *e, double *doutp)
+{
+  int k, isgn = 1, z = 0;
+  double tt[5], fac;
+  tt[0] = t / 36525;
+  tt[1] = tt[0];
+  tt[2] = tt[1] * tt[1];
+  tt[3] = tt[2] * tt[1];
+  tt[4] = tt[3] * tt[1];
+  *doutp = 0;
+  fac = 1;
+  for (k = 0; k < e->ntok; k++) {
+    switch (e->tok[k].kind) {
+      case '+':
+      case '-':
+      case 'E':
+        if (z > 0)
+          *doutp += fac;
+        isgn = 1;
+        if (e->tok[k].kind == '-')
+          isgn = -1;
+        fac = 1 * isgn;
+        if (e->tok[k].kind == 'E')
+          return e->has_terms;
+        break;
+      case 'N':
+        fac *= e->tok[k].val;
+        z++;
+        break;
+      case 'T':
+        fac *= tt[(int) e->tok[k].val];
+        z++;
+        break;
+      default:
+        z++;
+        break;
+    }
+  }
+  return ERR;
+}
+
+// epoch or equinox field: J2000, B1950, J1900 (and jdate for the equinox) or
+// a Julian day; 0 ok, 1 jdate, -1 invalid
+static int fict_parse_date(char *sp, AS_BOOL is_equinox, double *tjd)
+{
+  int i;
+  if (is_equinox) {
+    while (*sp == ' ' || *sp == '\t')
+      sp++;
+  }
+  for (i = 0; i < 5 && sp[i] != '\0'; i++)
+    sp[i] = tolower(sp[i]);
+  *tjd = 0;
+  if (strncmp(sp, "j2000", 5) == OK)
+    *tjd = J2000;
+  else if (strncmp(sp, "b1950", 5) == OK)
+    *tjd = B1950;
+  else if (strncmp(sp, "j1900", 5) == OK)
+    *tjd = J1900;
+  else if (is_equinox && strncmp(sp, "jdate", 5) == OK)
+    return 1;
+  else if (*sp == 'j' || *sp == 'b')
+    return -1;
+  else
+    *tjd = atof(sp);
+  return 0;
+}
+
+// reads seorbel.txt (or another file of that format) into *pbody (malloc,
+// *pn records, one per data line, also the invalid ones); *plastline: the
+// last data line (for messages); ERR if out of memory
+int swi_fict_parse_file(FILE *fp, struct fict_body **pbody, int *pn, int *plastline)
+{
+  char s[AS_MAXCH], *sp, *cpos[20];
+  int i, iline = 0, n = 0, nmax = 0;
+  struct fict_body *b = NULL, *bp;
+  *pbody = NULL;
+  *pn = 0;
+  *plastline = 0;
+  while (fgets(s, AS_MAXCH, fp) != NULL) {
+    iline++;
+    sp = s;
+    while (*sp == ' ' || *sp == '\t')
+      sp++;
+    swi_strcpy(s, sp);
+    if (*s == '#' || *s == '\r' || *s == '\n' || *s == '\0')
+      continue;
+    if ((sp = strchr(s, '#')) != NULL)
+      *sp = '\0';
+    if (n >= nmax) {
+      nmax += 50;
+      if ((bp = (struct fict_body *) realloc(b, nmax * sizeof(struct fict_body))) == NULL) {
+        free(b);
+        return ERR;
+      }
+      b = bp;
+    }
+    bp = &b[n++];
+    memset(bp, 0, sizeof(struct fict_body));
+    bp->iline = iline;
+    *plastline = iline;
+    bp->nfields = swi_cutstr(s, ",", cpos, 20);
+    if (bp->nfields < 9)
+      continue;
+    bp->epoch_ok = (fict_parse_date(cpos[0], FALSE, &bp->tjd0) == 0);
+    bp->equinox = fict_parse_date(cpos[1], TRUE, &bp->tequ);
+    for (i = 0; i < 6; i++)
+      fict_parse_expr(cpos[2 + i], &bp->el[i]);
+    // name
+    sp = cpos[8];
+    while (*sp == ' ' || *sp == '\t')
+      sp++;
+    swi_right_trim(sp);
+    strncpy(bp->name, sp, AS_MAXCH - 1);
+    // geocentric
+    if (bp->nfields > 9) {
+      for (sp = cpos[9]; *sp != '\0'; sp++)
+        *sp = tolower(*sp);
+      bp->geo = (strstr(cpos[9], "geo") != NULL);
+    }
+  }
+  *pbody = b;
+  *pn = n;
+  return OK;
+}
+
+// frees the bodies read from seorbel.txt (swe_close(), swe_set_ephe_path())
+void swi_fict_free(struct swe_data *swed)
+{
+  if (swed->fict_state == 1 && swed->fict != NULL)
+    free(swed->fict);
+  swed->fict = NULL;
+  swed->nfict = 0;
+  swed->fict_lastline = 0;
+  swed->fict_state = 0;
+}
+
+// the bodies: seorbel.txt in the ephemeris path, read once, or the built-in
+// ones; FALSE if neither (SE3_NOBUILTIN without a file; the message of
+// swi_fopen() is then in serr, as until 3.01 on every call)
+static AS_BOOL fict_load(struct swe_data *swed, char *serr)
+{
+  FILE *fp;
+  struct fict_body *b;
+  int n, lastline;
+  if (swed->fict_state != 0)
+    return TRUE;
+  if ((fp = swi_fopen(swed, -1, SE_FICTFILE, swed->ephepath, serr)) != NULL) {
+    if (swi_fict_parse_file(fp, &b, &n, &lastline) == ERR) {
+      fclose(fp);
+      if (serr != NULL)
+        strcpy(serr, "out of memory reading seorbel.txt");
+      return FALSE;
+    }
+    fclose(fp);
+    swed->fict = b;
+    swed->nfict = n;
+    swed->fict_lastline = lastline;
+    swed->fict_state = 1;
+    return TRUE;
+  }
+#ifndef SE3_NOBUILTIN
+  swed->fict = (struct fict_body *) swi_builtin_fict;
+  swed->nfict = swi_builtin_nfict;
+  swed->fict_lastline = swi_builtin_fict_lastline;
+  swed->fict_state = 2;
+  if (serr != NULL)
+    *serr = '\0';
+  return TRUE;
+#endif
+  return FALSE;
+}
+
 static int read_elements_file(struct swe_data *swed, int32 ipl, double tjd, 
   double *tjd0, double *tequ, 
   double *mano, double *sema, double *ecce, 
   double *parg, double *node, double *incl,
   char *pname, int32 *fict_ifl, char *serr)
 {
-  int i, iline, iplan, retc, ncpos;
-  FILE *fp = NULL;
-  char s[AS_MAXCH], *sp;
-  char *cpos[20], serri[AS_MAXCH];
-  AS_BOOL elem_found = FALSE;
+  int k, iplan, retc;
+  char serri[AS_MAXCH];
   double tt = 0;
-  /* -1, because file information is not saved, file is always closed */
-  if ((fp = swi_fopen(swed, -1, SE_FICTFILE, swed->ephepath, serr)) == NULL) {
+  struct fict_body *bp = NULL;
+  if (!fict_load(swed, serr)) {
     /* file does not exist, use built-in bodies */
     if (ipl >= SE_NFICT_ELEM) {
       if (serr != NULL)
@@ -313,235 +541,122 @@ static int read_elements_file(struct swe_data *swed, int32 ipl, double tjd,
     return OK;
   }
   /* 
-   * find elements in file 
+   * find the elements: the ipl-th valid record; an invalid line before it
+   * is an error (as when the file was read line by line until 3.01)
    */
-  iline = 0;
   iplan = -1;
-  while (fgets(s, AS_MAXCH, fp) != NULL) {
-    iline++;
-    sp = s;
-    while(*sp == ' ' || *sp == '\t')
-      sp++;
-    swi_strcpy(s, sp);
-    if (*s == '#')
-      continue;
-    if (*s == '\r')
-      continue;
-    if (*s == '\n')
-      continue;
-    if (*s == '\0')
-      continue;
-    if ((sp = strchr(s, '#')) != NULL)
-      *sp = '\0';
-    ncpos = swi_cutstr(s, ",", cpos, 20);
-    sprintf(serri, "error in file %s, line %7.0f:", SE_FICTFILE, (double) iline);
-    if (ncpos < 9) {
-      if (serr != NULL) {
+  for (k = 0; k < swed->nfict; k++) {
+    sprintf(serri, "error in file %s, line %7.0f:", SE_FICTFILE, (double) swed->fict[k].iline);
+    if (swed->fict[k].nfields < 9) {
+      if (serr != NULL)
         sprintf(serr, "%s nine elements required", serri);
-      }
-      goto return_err;
+      return ERR;
     }
     iplan++;
-    if (iplan != ipl)
-      continue;
-    elem_found = TRUE;
-    /* epoch of elements */
-    if (tjd0 != NULL) {
-      sp = cpos[0];
-	  for (i = 0; i < 5; i++)
-       sp[i] = tolower(sp[i]);
-      if (strncmp(sp, "j2000", 5) == OK)
-        *tjd0 = J2000;
-      else if (strncmp(sp, "b1950", 5) == OK)
-        *tjd0 = B1950;
-      else if (strncmp(sp, "j1900", 5) == OK)
-        *tjd0 = J1900;
-      else if (*sp == 'j' || *sp == 'b') {
-        if (serr != NULL) {
-          sprintf(serr, "%s invalid epoch", serri);
-	}
-        goto return_err;
-      } else
-        *tjd0 = atof(sp);
-      tt = tjd - *tjd0;
+    if (iplan == ipl) {
+      bp = &swed->fict[k];
+      break;
     }
-    /* equinox */
-    if (tequ != NULL) {
-      sp = cpos[1];
-      while(*sp == ' ' || *sp == '\t')
-        sp++;
-	  for (i = 0; i < 5; i++)
-       sp[i] = tolower(sp[i]);
-      if (strncmp(sp, "j2000", 5) == OK)
-        *tequ = J2000;
-      else if (strncmp(sp, "b1950", 5) == OK)
-        *tequ = B1950;
-      else if (strncmp(sp, "j1900", 5) == OK)
-        *tequ = J1900;
-      else if (strncmp(sp, "jdate", 5) == OK)
-        *tequ = tjd;
-      else if (*sp == 'j' || *sp == 'b') {
-        if (serr != NULL) {
-          sprintf(serr, "%s invalid equinox", serri);
-	}
-        goto return_err;
-      } else
-        *tequ = atof(sp);
-    }
-    /* mean anomaly t0 */
-    if (mano != NULL) {
-      retc = check_t_terms(tt, cpos[2], mano);
-	  *mano = swe_degnorm(*mano);
-      if (retc == ERR) {
-        if (serr != NULL) {
-          sprintf(serr, "%s mean anomaly value invalid", serri);
-	}
-        goto return_err;
-      }
-      /* if mean anomaly has t terms (which happens with fictitious 
-       * planet Vulcan), we set
-       * epoch = tjd, so that no motion will be added anymore 
-       * equinox = tjd */
-      if (retc == 1) {
-	*tjd0 = tjd;
-      }
-      *mano *= DEGTORAD;
-    }
-    /* semi-axis */
-    if (sema != NULL) {
-      retc = check_t_terms(tt, cpos[3], sema);
-      if (*sema <= 0 || retc == ERR) {
-        if (serr != NULL) {
-          sprintf(serr, "%s semi-axis value invalid", serri);
-	}
-        goto return_err;
-      }
-    }
-    /* eccentricity */
-    if (ecce != NULL) {
-      retc = check_t_terms(tt, cpos[4], ecce);
-      if (*ecce >= 1 || *ecce < 0 || retc == ERR) {
-        if (serr != NULL) {
-          sprintf(serr, "%s eccentricity invalid (no parabolic or hyperbolic orbits allowed)", serri);
-	}
-        goto return_err;
-      }
-    }
-    /* perihelion argument */
-    if (parg != NULL) {
-      retc = check_t_terms(tt, cpos[5], parg);
-	  *parg = swe_degnorm(*parg);
-      if (retc == ERR) {
-        if (serr != NULL) {
-          sprintf(serr, "%s perihelion argument value invalid", serri);
-	}
-        goto return_err;
-      }
-      *parg *= DEGTORAD;
-    }
-    /* node */
-    if (node != NULL) {
-      retc = check_t_terms(tt, cpos[6], node);
-	  *node = swe_degnorm(*node);
-      if (retc == ERR) {
-        if (serr != NULL) {
-          sprintf(serr, "%s node value invalid", serri);
-	}
-        goto return_err;
-      }
-      *node *= DEGTORAD;
-    }
-    /* inclination */
-    if (incl != NULL) {
-      retc = check_t_terms(tt, cpos[7], incl);
-	  *incl = swe_degnorm(*incl);
-      if (retc == ERR) {
-        if (serr != NULL) {
-          sprintf(serr, "%s inclination value invalid", serri);
-	}
-        goto return_err;
-      }
-      *incl *= DEGTORAD;
-    }
-    /* planet name */
-    if (pname != NULL) {
-      sp = cpos[8];
-      while(*sp == ' ' || *sp == '\t')
-        sp++;
-      swi_right_trim(sp);
-      strcpy(pname, sp);
-    }
-    /* geocentric */
-    if (fict_ifl != NULL && ncpos > 9) {
-      for (sp = cpos[9]; *sp != '\0'; sp++)
-        *sp = tolower(*sp);
-      if (strstr(cpos[9], "geo") != NULL)
-        *fict_ifl |= FICT_GEO;
-    }
-    break;
   }
-  if (!elem_found) {
+  if (bp == NULL) {
     if (serr != NULL) {
+      sprintf(serri, "error in file %s, line %7.0f:", SE_FICTFILE, (double) swed->fict_lastline);
       sprintf(serr, "%s elements for planet %7.0f not found", serri, (double) ipl);
     }
-    goto return_err;
+    return ERR;
   }
-  fclose(fp);
+  /* epoch of elements */
+  if (tjd0 != NULL) {
+    if (!bp->epoch_ok) {
+      if (serr != NULL)
+        sprintf(serr, "%s invalid epoch", serri);
+      return ERR;
+    }
+    *tjd0 = bp->tjd0;
+    tt = tjd - *tjd0;
+  }
+  /* equinox */
+  if (tequ != NULL) {
+    if (bp->equinox < 0) {
+      if (serr != NULL)
+        sprintf(serr, "%s invalid equinox", serri);
+      return ERR;
+    }
+    *tequ = (bp->equinox == 1) ? tjd : bp->tequ;
+  }
+  /* mean anomaly t0 */
+  if (mano != NULL) {
+    retc = fict_eval_expr(tt, &bp->el[0], mano);
+    *mano = swe_degnorm(*mano);
+    if (retc == ERR) {
+      if (serr != NULL)
+        sprintf(serr, "%s mean anomaly value invalid", serri);
+      return ERR;
+    }
+    /* if mean anomaly has t terms (which happens with fictitious 
+     * planet Vulcan), we set
+     * epoch = tjd, so that no motion will be added anymore 
+     * equinox = tjd */
+    if (retc == 1)
+      *tjd0 = tjd;
+    *mano *= DEGTORAD;
+  }
+  /* semi-axis */
+  if (sema != NULL) {
+    retc = fict_eval_expr(tt, &bp->el[1], sema);
+    if (*sema <= 0 || retc == ERR) {
+      if (serr != NULL)
+        sprintf(serr, "%s semi-axis value invalid", serri);
+      return ERR;
+    }
+  }
+  /* eccentricity */
+  if (ecce != NULL) {
+    retc = fict_eval_expr(tt, &bp->el[2], ecce);
+    if (*ecce >= 1 || *ecce < 0 || retc == ERR) {
+      if (serr != NULL)
+        sprintf(serr, "%s eccentricity invalid (no parabolic or hyperbolic orbits allowed)", serri);
+      return ERR;
+    }
+  }
+  /* perihelion argument */
+  if (parg != NULL) {
+    retc = fict_eval_expr(tt, &bp->el[3], parg);
+    *parg = swe_degnorm(*parg);
+    if (retc == ERR) {
+      if (serr != NULL)
+        sprintf(serr, "%s perihelion argument value invalid", serri);
+      return ERR;
+    }
+    *parg *= DEGTORAD;
+  }
+  /* node */
+  if (node != NULL) {
+    retc = fict_eval_expr(tt, &bp->el[4], node);
+    *node = swe_degnorm(*node);
+    if (retc == ERR) {
+      if (serr != NULL)
+        sprintf(serr, "%s node value invalid", serri);
+      return ERR;
+    }
+    *node *= DEGTORAD;
+  }
+  /* inclination */
+  if (incl != NULL) {
+    retc = fict_eval_expr(tt, &bp->el[5], incl);
+    *incl = swe_degnorm(*incl);
+    if (retc == ERR) {
+      if (serr != NULL)
+        sprintf(serr, "%s inclination value invalid", serri);
+      return ERR;
+    }
+    *incl *= DEGTORAD;
+  }
+  /* planet name */
+  if (pname != NULL)
+    strcpy(pname, bp->name);
+  /* geocentric */
+  if (fict_ifl != NULL && bp->geo)
+    *fict_ifl |= FICT_GEO;
   return OK;
-return_err:
-  fclose(fp);
-  return ERR;
-}
-
-static int check_t_terms(double t, char *sinp, double *doutp)
-{
-  int i, isgn = 1, z;
-  int retc = 0;
-  char *sp;
-  double tt[5], fac;
-  tt[0] = t / 36525;
-  tt[1] = tt[0];
-  tt[2] = tt[1] * tt[1];
-  tt[3] = tt[2] * tt[1];
-  tt[4] = tt[3] * tt[1];
-  if ((sp = strpbrk(sinp, "+-")) != NULL)
-    retc = 1; /* with additional terms */
-  sp = sinp;
-  *doutp = 0;
-  fac = 1;
-  z = 0;
-  while (1) {
-    while(*sp != '\0' && strchr(" \t", *sp) != NULL)
-      sp++;
-    if (strchr("+-", *sp) || *sp == '\0') {
-	  if (z > 0)
-		*doutp += fac;
-	  isgn = 1;
-	  if (*sp == '-')
-	    isgn = -1;
-	  fac = 1 * isgn;
-	  if (*sp == '\0')
-		return retc;
-	  sp++;
-	} else {
-      while(*sp != '\0' && strchr("* \t", *sp) != NULL)
-        sp++;
-      if (*sp != '\0' && strchr("tT", *sp) != NULL) {
-		/* a T */
-        sp++;
-        if (*sp != '\0' && strchr("+-", *sp))
-		  fac *= tt[0];
-	    else if ((i = atoi(sp)) <= 4 && i >= 0)
-          fac *= tt[i];
-	  } else {
-        /* a number */
-        if (atof(sp) != 0 || *sp == '0')
-          fac *= atof(sp);
-	  }
-      while (*sp != '\0' && strchr("0123456789.", *sp))
-	    sp++;
-	}
-	z++;
-  }
-  return retc;	/* there have been additional terms */
 }
