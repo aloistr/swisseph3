@@ -24,12 +24,10 @@ Since release 3.01.00 a program can also create further states, called contexts,
 
 The folder windows of the repository, <https://github.com/aloistr/swisseph3/tree/main/windows>, contains the DLLs swedll32.dll and swedll64.dll with their import libraries, the programs swetest.exe and swevents.exe (64 bit), the sample program swewin32.exe (32 bit) with its source code, and declarations of the DLL functions for Visual Basic and VBA. The DLLs have the same names and export the same functions as the DLLs of release 2.10.04 and, since 3.01.00, the context functions. Like those, they are built with clang-cl, the clang compiler with the command-line options of Microsoft's compiler, and lld-link, the LLVM linker for Windows programs.
 
-## Contributions and mailing list
+## Mailing list
 
-For more information, please check the contributions of our users here:
+For more information, please check the archive of the Swiss Ephemeris mailing list, by topic or by message:
 
-<https://github.com/aloistr/swisseph/tree/master/contrib>
+<https://groups.io/g/swisseph/topics>
 
-or in the archive of the Swiss Ephemeris mailing list here:
-
-<https://groups.io/g/swisseph/messages>.
+<https://groups.io/g/swisseph/messages>

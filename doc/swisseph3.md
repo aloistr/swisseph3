@@ -1,9 +1,9 @@
 ::: {.cover}
 [Swiss Ephemeris]{.cover-title}
 
-Revision 16-dec-2026 10:26
+Revision 17-dec-2026 08:54
 
-**Release 3.01.00**
+**Release 3.02.00**
 
 ![](swisseph3/media/image1.png)
 
@@ -400,6 +400,8 @@ A database of about 800 fixed stars is included in the Swiss Ephemeris. The prec
 This database was originally based on the star catalogue of Steve Moshier. It was improved in 1999 by Valentin Abramov, Tartu, Estonia. He reordered the stars by constellation, added some stars, many names and alternative spellings of names.
 
 In Jan. 2018 (version 2.07), the fixed stars file [sefstars.txt]{.file} was last updated with data from the SIMBAD database.
+
+Since release 3.02.00 the data of [sefstars.txt]{.file} and of [seorbel.txt]{.file} (the "hypothetical" bodies, see below) are also built into the library, so that fixed stars and these bodies work without data files. A file [sefstars.txt]{.file} or [seorbel.txt]{.file} in the ephemeris path has priority, so users can add their own stars and bodies.
 
 ## 2.7 "Hypothetical" bodies
 
@@ -1154,15 +1156,13 @@ Since release 3.01.00 a program can also create further states, called contexts,
 
 The folder windows of the repository, <https://github.com/aloistr/swisseph3/tree/main/windows>, contains the DLLs swedll32.dll and swedll64.dll with their import libraries, the programs swetest.exe and swevents.exe (64 bit), the sample program swewin32.exe (32 bit) with its source code, and declarations of the DLL functions for Visual Basic and VBA. The DLLs have the same names and export the same functions as the DLLs of release 2.10.04 and, since 3.01.00, the context functions. Like those, they are built with clang-cl, the clang compiler with the command-line options of Microsoft's compiler, and lld-link, the LLVM linker for Windows programs.
 
-## 7.5 Contributions and mailing list
+## 7.5 Mailing list
 
-For more information, please check the contributions of our users here:
+For more information, please check the archive of the Swiss Ephemeris mailing list, by topic or by message:
 
-<https://github.com/aloistr/swisseph/tree/master/contrib>
+<https://groups.io/g/swisseph/topics>
 
-or in the archive of the Swiss Ephemeris mailing list here:
-
-<https://groups.io/g/swisseph/messages>.
+<https://groups.io/g/swisseph/messages>
 
 #appendices 8 Appendices {#appendices}
 

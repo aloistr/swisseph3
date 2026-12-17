@@ -1,7 +1,7 @@
 ::: {.cover}
 [Swiss Ephemeris]{.cover-title}
 
-**Release 3.01.00**
+**Release 3.02.00**
 
 ![](media/image1.png)
 

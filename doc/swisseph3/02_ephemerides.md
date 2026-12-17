@@ -331,6 +331,8 @@ This database was originally based on the star catalogue of Steve Moshier. It wa
 
 In Jan. 2018 (version 2.07), the fixed stars file [sefstars.txt]{.file} was last updated with data from the SIMBAD database.
 
+Since release 3.02.00 the data of [sefstars.txt]{.file} and of [seorbel.txt]{.file} (the "hypothetical" bodies, see below) are also built into the library, so that fixed stars and these bodies work without data files. A file [sefstars.txt]{.file} or [seorbel.txt]{.file} in the ephemeris path has priority, so users can add their own stars and bodies.
+
 ## "Hypothetical" bodies
 
 We include some astrological factors in SE that have no astronomical basis, i.e. they have never been observed physically. As the Swiss Ephemeris is used by astrology softwares, we decided to drop our scientific view in this area and also support who use these 'hypothetical' objects. Neither of our scientific sources, JPL or Steve Moshier, have anything to do with this part of the Swiss Ephemeris.
