@@ -1,7 +1,7 @@
 ::: {.cover}
 [Swiss Ephemeris]{.cover-title}
 
-Revision 17-dec-2026 08:54
+Revision 17-dec-2026 10:18
 
 **Release 3.02.00**
 
@@ -395,7 +395,7 @@ The ephemerides of these objects were downloaded from JPL Horizons and compresse
 
 ## 2.6 Fixed stars and Galactic Center
 
-A database of about 800 fixed stars is included in the Swiss Ephemeris. The precision is about 0.001".
+A database of about 1100 fixed stars and other objects (e.g. the Galactic Center, galaxies) is included in the Swiss Ephemeris, with 1358 entries, as some stars appear under several names. The precision is about 0.001".
 
 This database was originally based on the star catalogue of Steve Moshier. It was improved in 1999 by Valentin Abramov, Tartu, Estonia. He reordered the stars by constellation, added some stars, many names and alternative spellings of names.
 
