@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 17-dec-2026 08:54
+Revision 17-dec-2026 10:46
 
 Release 3.02.00
 
@@ -2301,17 +2301,13 @@ computation is wanted
 error.
 
 The fixed stars functions search the fixed stars data file
-[sefstars.txt]{.file} in the ephemeris path. If the file [sefstars.txt]{.file} is
-not found, the old file fixstars.cat is searched and used instead, if
-present. If neither is found, the library uses its built-in data of
+[sefstars.txt]{.file} in the ephemeris path. If it is not found, the library uses its built-in data of
 [sefstars.txt]{.file} (since 3.02; the stars of the file of the distribution,
 parsed and compiled into the library); [swe_get_current_file_data()]{.fn} with ifno = 4 then
 returns the bare file name "sefstars.txt" (the search for the file happens once,
 until [swe_close()]{.fn} or [swe_set_ephe_path()]{.fn}). A file in the ephemeris path
 always has priority: users can add their own stars there. A library
-built with `SE3_NOBUILTIN` has no built-in data. However, **it is strongly recommended to** \***not**\* use the
-old file longer. The data in the file are outdated, and the algorithms
-are also not as accurate as those used with the file [sefstars.txt]{.file}.
+built with `SE3_NOBUILTIN` has no built-in data.
 
 The fixed star functions keep star data in memory until [swe_close()]{.fn}:
 [swe_fixstar2()]{.fn} and [swe_fixstar2_mag()]{.fn} all stars of the file,
@@ -7140,8 +7136,7 @@ Built-in data of [sefstars.txt]{.file} and [seorbel.txt]{.file}
 constants by the new program [mkbuiltin.c]{.file} with the parsers of the
 library, make builtin; no file reading): the fixed stars and all fictitious bodies of
 [seorbel.txt]{.file} (e.g. Planet_9) work without data files (3.2.3, 6.2). A file
-in the ephemeris path still has priority; star file order: sefstars.txt,
-then the old fixstars.cat, then the built-in data; the files are searched
+in the ephemeris path still has priority; the files are searched
 once, until [swe_close()]{.fn} or [swe_set_ephe_path()]{.fn}, and
 [seorbel.txt]{.file} is read once instead of on every call.
 [swe_get_current_file_data()]{.fn} with ifno = 4 returns "sefstars.txt" for the
