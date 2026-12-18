@@ -768,7 +768,8 @@ Findings (not changed):
   + 5145 from ast2/se02060.se1 and ast5/se05145.se1 (swe_get_current_file_data):
   they differ by up to 7.2e-6 deg (26 mas, Chiron in 1800), 2000 - 2025 by
   0.2 - 0.7e-6 deg (0.6 - 2.6 mas). Ceres - Vesta give the same values
-  both ways.
+  both ways. Since 17-dec-2026 Pholus has its own tolerance, see "Suite
+  24.3: new Pholus file" below.
 - swe_refrac(): the two directions are separate approximation formulas;
   true -> apparent -> true is off by up to 6 arcsec (2 deg altitude).
   Apparent -> true near the zenith gives a true altitude above the
@@ -2203,3 +2204,25 @@ Sun from the default state of the thread instead of the context fails 54.1
 (4 of 4 and 16 of 16 threads). valgrind memcheck of 54.4 (first version)
 and of 54.1 (this version, all 81 functions): no lost bytes, no errors.
 Runtime about 6 s (first version 2 s).
+
+# Suite 24.3: new Pholus file (2026-12-17)
+
+ast5/se05145.se1 and se05145s.se1 in /home/ephe were replaced on
+16-dec-2026 09:31 with a newer orbit of Pholus. 24.3 compares SE_PHOLUS
+(from sepl_18.se3, the old orbit) with SE_AST_OFFSET + 5145 (from the
+asteroid file); with the new file 4 of 4 Pholus iterations failed the
+tolerance TOL_AST_FILES = 2e-5 deg (native and WebAssembly, the same
+values):
+
+    24.3.21  5.1.1800   lon 4.97e-3  lat 9.74e-4 deg
+    24.3.22  1.1.2000   lon 3.57e-5
+    24.3.23  1.1.2025   lon 4.50e-5  lat 2.79e-5 deg
+    24.3.24  5.1.2400   lon 4.85e-4  lat 3.29e-4 deg
+
+t.exp is not affected: 24.3 stores no expected values of these
+comparisons (setest -g t with the new file gives the same t.exp except
+the header lines localtime, shared-lib-fname and shared-lib-sha1).
+Change: Pholus is compared as pholus_lon_files and pholus_lat_files, with
+its own tolerance TOL_AST_FILES_PHOLUS = 1e-2 deg; Chiron keeps
+ast_lon_files, ast_lat_files and TOL_AST_FILES. When the planet files are made with the new orbit, the tolerance can
+return to TOL_AST_FILES.

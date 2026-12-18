@@ -69,11 +69,17 @@ TESTCASE(3,"main asteroids: SE_CERES etc. = SE_AST_OFFSET + number") {
   CHECK_I(rc);
   CHECK_S(serr);
   swe_calc(jd, SE_AST_OFFSET + astno, SEFLG_SWIEPH | SEFLG_SPEED, x2, serr);
-  if (ipl == SE_CHIRON || ipl == SE_PHOLUS) {
-    // different files: sepl*.se3 and ast2/se02060.se1, ast5/se05145.se1 (setest.md)
+  if (ipl == SE_CHIRON) {
+    // different files: sepl*.se3 and ast2/se02060.se1 (setest.md)
     double ast_lon_files = x2[0] + swe_difdeg2n(x1[0], x2[0]), ast_lat_files = x1[1];
     CHECK_EQUALS_D(ast_lon_files, x2[0]);
     CHECK_EQUALS_D(ast_lat_files, x2[1]);
+  } else if (ipl == SE_PHOLUS) {
+    // different files: sepl*.se3 and ast5/se05145.se1, whose orbit is newer
+    // than the one of the planet files (setest.md, 17-dec-2026)
+    double pholus_lon_files = x2[0] + swe_difdeg2n(x1[0], x2[0]), pholus_lat_files = x1[1];
+    CHECK_EQUALS_D(pholus_lon_files, x2[0]);
+    CHECK_EQUALS_D(pholus_lat_files, x2[1]);
   } else {
     CHECK_EQUALS_DD(x1, 6, x2);
   }

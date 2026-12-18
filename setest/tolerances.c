@@ -59,7 +59,8 @@
 #define TOL_STAR_SPEED      2e-7              // deg/day, star speeds vs derivative (measured 5.8e-8 since frame_speeds 27-nov; before 6.1e-6, nutation)
 #define TOL_STAR_RDOT       1e-7              // AU/day, 24.8 star distance speed vs derivative of the distance, h 0.5 day (measured 2.7e-8; until 8d76f00 1.2e-2)
 #define TOL_STAR_RDOT_EQ    1e-10             // AU/day, 24.8 the same with other flags, swe_fixstar2() (measured 1.7e-11 topocentric with SEFLG_ICRS, else 1.3e-14; until 8d76f00 1.3e-2)
-#define TOL_AST_FILES       2e-5              // deg, Chiron, Pholus from sepl and from the asteroid files (measured 7.2e-6, 1800)
+#define TOL_AST_FILES       2e-5              // deg, Chiron from sepl and from the asteroid file (measured 7.2e-6, 1800)
+#define TOL_AST_FILES_PHOLUS 1e-2             // deg, Pholus from sepl and from ast5/se05145.se1 of 16-dec-2026 (measured 4.97e-3, 1800; 3.6e-5 - 4.5e-5, 2000 - 2025)
 #define TOL_REFR_EXT        1e-5              // deg, swe_refrac_extended() round trip (measured 4.8e-7)
 #define TOL_REFR_TRIP       3e-3              // deg, swe_refrac() round trip (measured 1.7e-3 = 6 arcsec)
 #define TOL_REFR_NEG        6e-4              // deg, negative refraction of swe_refrac() near the zenith (measured 4.1e-4)
@@ -245,6 +246,7 @@ typedef enum {
   Q_STAR_RDOT,
   Q_STAR_RDOT_EQ,
   Q_AST_FILES,
+  Q_AST_FILES_PHOLUS,
   Q_REFR_EXT,
   Q_REFR_TRIP,
   Q_REFR_NEG,
@@ -622,6 +624,7 @@ static quantity kind_of(int suite, int tcase, const char *base, int idx, int ifl
     if (is(base, "rsp_flags") || is(base, "rsp_api2")) return Q_STAR_RDOT_EQ;
     if (is(base, "rsp_xx5")) return Q_SPEED;
     if (is(base, "ast_lon_files") || is(base, "ast_lat_files")) return Q_AST_FILES;
+    if (is(base, "pholus_lon_files") || is(base, "pholus_lat_files")) return Q_AST_FILES_PHOLUS;
     if (is(base, "rx_back")) return Q_REFR_EXT;
     if (is(base, "r_back")) return Q_REFR_TRIP;
     if (is(base, "r_neg")) return Q_REFR_NEG;
@@ -792,6 +795,7 @@ double tolerance_for(const char *name, const double exp, test_context *ctx) {
     case Q_STAR_RDOT: tol = TOL_STAR_RDOT; break;
     case Q_STAR_RDOT_EQ: tol = TOL_STAR_RDOT_EQ; break;
     case Q_AST_FILES: tol = TOL_AST_FILES; break;
+    case Q_AST_FILES_PHOLUS: tol = TOL_AST_FILES_PHOLUS; break;
     case Q_REFR_EXT:  tol = TOL_REFR_EXT; break;
     case Q_REFR_TRIP: tol = TOL_REFR_TRIP; break;
     case Q_REFR_NEG:  tol = TOL_REFR_NEG; break;
