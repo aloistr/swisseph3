@@ -209,6 +209,8 @@ int32 CALL_CONV swe_ctx_get_ayanamsa_ex(struct swe_data *swed, double tjd_et, in
   struct nut nuttmp;
   struct nut *nutp = &nuttmp;	/* dummy assign, to silence gcc warning */
   int32 retval = swi_get_ayanamsa_ex(swed, tjd_et, iflag, daya, serr);
+  if (retval < 0) // error: return ERR unchanged, no nutation, no flag removal
+    return retval;
   if (!(iflag & SEFLG_NONUT)) {
     if (tjd_et == swed->nut.tnut) {
       nutp = &swed->nut;
