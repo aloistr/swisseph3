@@ -1,6 +1,6 @@
 # makefile for Swiss Ephemeris 3: library libswe.so, programs swetest, swemini, swevents and swectx
 #note, -DTLSOFF defines TLS as ''. This makes static data such as swed visible in gdb.
-CFLAGS = -g -Wall -fPIC -Wunused-but-set-variable # -DHAVE_FMEMOPEN=0
+CFLAGS = -O2 -Wall -fPIC -Wunused-but-set-variable # -DHAVE_FMEMOPEN=0
 
 OP=$(CFLAGS)
 SWEVERSION=3.02.00
