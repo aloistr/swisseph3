@@ -1,7 +1,7 @@
 ::: {.cover}
 [Swiss Ephemeris]{.cover-title}
 
-Revision 17-dec-2026 10:52
+Revision 20-dec-2026 00:48
 
 **Release 3.02.00**
 
@@ -395,7 +395,7 @@ The ephemerides of these objects were downloaded from JPL Horizons and compresse
 
 ## 2.6 Fixed stars and Galactic Center
 
-A database of about 1100 fixed stars and other objects (e.g. the Galactic Center, galaxies) is included in the Swiss Ephemeris, with 1358 entries, as some stars appear under several names. The precision is about 0.001".
+A database of about 1100 fixed stars and other objects (e.g. the Galactic Center, galaxies) is included in the Swiss Ephemeris, with 1351 entries, as some stars appear under several names. The precision is about 0.001".
 
 This database was originally based on the star catalogue of Steve Moshier. It was improved in 1999 by Valentin Abramov, Tartu, Estonia. He reordered the stars by constellation, added some stars, many names and alternative spellings of names.
 
@@ -1156,7 +1156,11 @@ Since release 3.01.00 a program can also create further states, called contexts,
 
 The folder windows of the repository, <https://github.com/aloistr/swisseph3/tree/main/windows>, contains the DLLs swedll32.dll and swedll64.dll with their import libraries, the programs swetest.exe and swevents.exe (64 bit), the sample program swewin32.exe (32 bit) with its source code, and declarations of the DLL functions for Visual Basic and VBA. The DLLs have the same names and export the same functions as the DLLs of release 2.10.04 and, since 3.01.00, the context functions. Like those, they are built with clang-cl, the clang compiler with the command-line options of Microsoft's compiler, and lld-link, the LLVM linker for Windows programs.
 
-## 7.5 Mailing list
+## 7.5 Language bindings
+
+Astrodienst maintains bindings of Swiss Ephemeris 3 for Python (pyswisseph3), Node.js (swisseph3), Rust (swisseph3), Dart (swisseph3), Swift (Swisseph3), WebAssembly with a JavaScript API (swe3wasm), Perl (SwissEph), Java (swisseph3-java) and PHP (swisseph3). They are covered by the Swiss Ephemeris license. The list with versions, documentation, source code and package registries: <https://www.astro.com/swisseph/bindings/>
+
+## 7.6 Mailing list
 
 For more information, please check the archive of the Swiss Ephemeris mailing list, by topic or by message:
 

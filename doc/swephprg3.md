@@ -3,7 +3,7 @@
 
 [Swiss Ephemeris 3]{.cover-title}
 
-Revision 17-dec-2026 11:00
+Revision 20-dec-2026 00:48
 
 Release 3.02.00
 
@@ -3653,8 +3653,12 @@ from the geographical altitude given in `geopos[2]` and `attemp`. If
 
 The refraction for `xaz[2]` uses the temperature lapse rate dT/dh =
 0.0065 K/m. [swe_set_lapse_rate()]{.fn} changes it for the calling
-thread; it is used only by [swe_azalt()]{.fn}
-([swe_refrac_extended()]{.fn} takes the lapse rate as a parameter):
+thread. It enters only the dip of the horizon of an elevated observer: in
+[swe_azalt()]{.fn} only when the refracted altitude lies below the dip,
+and in [swe_rise_trans_true_hor()]{.fn} with `horhgt` = -100 (horizon at
+the dip). [swe_refrac_extended()]{.fn} takes the lapse rate as a
+parameter.
+
 
 ```
 void swe_set_lapse_rate(double lapse_rate); // dT/dh in K/m, default 0.0065
@@ -4021,10 +4025,8 @@ The return array has the following data:
 '23=Lag [JDN] rise/set time of object minus rise/set time of Sun
 '24=TvisVR [JDN] visibility duration
 '25=LMoon [deg] crescent length of Moon
-'26=CVAact [deg]
-'27=Illum [%] new
-'28=CVAact [deg] new
-'29=MSk [-]
+'26=elong [deg] elongation of the object from the Sun
+'27=Illum [%] illuminated fraction of the object
 ```
 
 # 9 Date and time conversion functions
@@ -6839,11 +6841,14 @@ Professional License). See LICENSE.TXT and
 **Other languages**
 
 Astrodienst maintains bindings of Swiss Ephemeris 3 for Python
-(pyswisseph3), Perl (perl-sweph, module SwissEph, chapter 21), Node.js
-(swisseph3) and WebAssembly with a JavaScript API (swe3wasm). Bindings for
-Rust, Swift and Dart will follow soon.
+(pyswisseph3), Node.js (swisseph3), Rust (swisseph3), Dart (swisseph3),
+Swift (Swisseph3), WebAssembly with a JavaScript API (swe3wasm), Perl
+(SwissEph, chapter 21), Java (swisseph3-java) and PHP (swisseph3). They
+are covered by the Swiss Ephemeris license.
+The list with versions, documentation, source code and package registries:
+<https://www.astro.com/swisseph/bindings/>
 
-Interfaces by others for further languages (Java, PHP, C#, Delphi, VBA) are
+Interfaces by others for further languages (C#, Delphi, VBA) are
 listed in the file readme.md of the folder contrib of the SE 2 repository
 (see above). They are not maintained by Astrodienst.
 
