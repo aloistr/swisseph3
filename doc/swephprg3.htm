@@ -45,7 +45,7 @@ nav#toc a.toc2 { padding-left: 1.2em; }
 nav#toc a.toc3 { padding-left: 2.4em; font-size: 0.92em; }
 </style></head>
 <body>
-<div class="cover"><p><strong>Programming interface to the</strong></p><p><span class="cover-title">Swiss Ephemeris 3</span><span class="cover-date">Revision 20-dec-2026 00:48</span></p><p>Release 3.02.00</p><p>Developed by Dieter Koch and Alois Treindl</p></div><p>Copyright <strong>Astrodienst AG</strong> 1997-2026.</p><p>This document describes the proprietary programmer's interface to the Swiss Ephemeris library.</p><p>The Swiss Ephemeris is made available by its authors under a dual licensing system. The software developer, who uses any part of Swiss Ephemeris in his or her software, must choose between one of the two license models, which are:</p><p>a) GNU Affero General Public License (AGPL);</p><p>b) Swiss Ephemeris Professional License.</p><p>The choice must be made before the software developer distributes software containing parts of Swiss Ephemeris to others, and before any public service using the developed software is activated.</p><p>If the developer chooses the AGPL software license, he or she must fulfill the conditions of that license, which includes the obligation to place his or her whole software project under the AGPL or a compatible license. See</p><ul><li><a href="https://www.gnu.org/licenses/agpl-3.0.html" class="uri">https://www.gnu.org/licenses/agpl-3.0.html</a>.</li></ul><p>If the developer chooses the Swiss Ephemeris Professional license, he must follow the instructions as found in</p><ul><li><a href="http://www.astro.com/swisseph/" class="uri">http://www.astro.com/swisseph/</a></li></ul><p>and purchase the Swiss Ephemeris Professional Edition from Astrodienst and sign the corresponding license contract.</p><nav id="toc">
+<div class="cover"><p><strong>Programming interface to the</strong></p><p><span class="cover-title">Swiss Ephemeris 3</span><span class="cover-date">Revision 20-dec-2026 09:38</span></p><p>Release 3.02.00</p><p>Developed by Dieter Koch and Alois Treindl</p></div><p>Copyright <strong>Astrodienst AG</strong> 1997-2026.</p><p>This document describes the proprietary programmer's interface to the Swiss Ephemeris library.</p><p>The Swiss Ephemeris is made available by its authors under a dual licensing system. The software developer, who uses any part of Swiss Ephemeris in his or her software, must choose between one of the two license models, which are:</p><p>a) GNU Affero General Public License (AGPL);</p><p>b) Swiss Ephemeris Professional License.</p><p>The choice must be made before the software developer distributes software containing parts of Swiss Ephemeris to others, and before any public service using the developed software is activated.</p><p>If the developer chooses the AGPL software license, he or she must fulfill the conditions of that license, which includes the obligation to place his or her whole software project under the AGPL or a compatible license. See</p><ul><li><a href="https://www.gnu.org/licenses/agpl-3.0.html" class="uri">https://www.gnu.org/licenses/agpl-3.0.html</a>.</li></ul><p>If the developer chooses the Swiss Ephemeris Professional license, he must follow the instructions as found in</p><ul><li><a href="http://www.astro.com/swisseph/" class="uri">http://www.astro.com/swisseph/</a></li></ul><p>and purchase the Swiss Ephemeris Professional Edition from Astrodienst and sign the corresponding license contract.</p><nav id="toc">
 <h1 class="toc-title">Contents</h1>
 <a class="toc1" href="#the-programming-steps-to-get-a-planets-position">1 The programming steps to get a planet’s position</a>
 <a class="toc1" href="#the-ephemeris-files-and-file-related-functions">2 The ephemeris files and file-related functions</a>
@@ -675,8 +675,8 @@ Galactic Center,SgrA*,ICRS,17,45,40.03599,-29,00,28.1699,-2.755718425,-5.547, 0.
 # 325.3, -7.2, 4844 km s-1 according to Kraan-Korteweg et al. 1996,
 # Woudt 1998
 Great Attractor,GA,2000,16,15,02.836,-60,53,22.54,0.000,0.00,0.0,0.0000159,999.99, 0, 0
-# Virgo Cluster, according to NED (Nasa Extragalactic Database)
-Virgo Cluster,VC,2000,12,26,32.1,12,43,24,0.000, 0.00, 0.0,0.0000,999.99, 0, 0
+# Virgo Cluster, according to NED (Nasa Extragalactic Database) 17 June 2021
+Virgo Cluster,VC,2000,12,30,47.3,12,20,13,0.000, 0.00, 0.0,0.0000,999.99, 0, 0
 # The solar apex, or the Apex of the Sun&#39;s Way, refers to the direction that the Sun travels
 # with respect to the so-called Local Standard of Rest.
 Apex ,Apex,1950,18,03,50.2, 30,00,16.8, 0.000, 0.00,-16.5,0.0000,999.99, 0, 0
@@ -687,8 +687,8 @@ Apex ,Apex,1950,18,03,50.2, 30,00,16.8, 0.000, 0.00,-16.5,0.0000,999.99, 0, 0
 Gal.Pole,GPol,ICRS,12,51,36.7151981,27,06,11.193172,0.0,0.0,0.0,0.0,0.0,0,0
 # Old Galactic Pole IAU 1958 relative to ICRS according to the same publication p. 7
 Gal.Pole IAU1958,GP1958,ICRS,12,51,26.27469,27,07,41.7087,0.0,0.0,0.0,0.0,0.0,0,0
-# Old Galactic Pole relative to ICRS according to the same publication p. 7
-Gal.Pole IAU1958,GP1958,ICRS,12,51,26.27469,27,07,41.7087,0.0,0.0,0.0,0.0,0.0,0,0
+# Original definition of old Galactic Pole
+#Gal.Pole IAU1958,GP1958,1950,12,49,0.0,27,24,0.0,0.0,0.0,0.0,0.0,0.0,0,0
 # Pole of true galactic plane, calculated by DK
 Gal.Plane Pole,GPPlan,ICRS,12,51,5.731104,27,10,39.554849,0.0,0.0,0.0,0.0,0.0,0,0
 # The following &quot;object&quot; played an important role in 2011 and 2017 dooms day predictions,
