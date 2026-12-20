@@ -62,6 +62,7 @@
 
 #include <string.h>
 #include <ctype.h>
+#include <errno.h>
 #include "swejpl.h"
 #include "swephexp.h"
 #include "sweph.h"
@@ -687,6 +688,20 @@ if ((0)) {
   return iflag;
 }
 
+// star number from a search name that starts with a digit (n-th star of
+// sefstars.txt); a number too large for int gives INT_MAX, which matches no
+// star and so gives the error "not available" on every platform (until
+// 3.02.00 atoi(), undefined on overflow: glibc wrapped 4294967297 to 1)
+static int star_number_from_name(const char *sstar)
+{
+  long n;
+  errno = 0;
+  n = strtol(sstar, NULL, 10);
+  if (errno == ERANGE || n > INT_MAX)
+    return INT_MAX;
+  return (int) n;
+}
+
 /* function searches a star in fixed stars list, i.e. the data loaded from file 
  * sefstars.txt
  */
@@ -701,7 +716,7 @@ static int32 search_star_in_list(struct swe_data *swed, char *sstar, struct fixe
   if (*sstar == ',') {
     is_bayer = TRUE;
   } else if (isdigit((int) *sstar)) {
-    star_nr = atoi(sstar);
+    star_nr = star_number_from_name(sstar);
   } else {
     if ((sp = strchr(sstar, ',')) != NULL) {
       swi_strcpy(sstar, sp);
@@ -711,7 +726,7 @@ static int32 search_star_in_list(struct swe_data *swed, char *sstar, struct fixe
   if (star_nr > 0) {
     if (star_nr > swed->n_fixstars_real) {
       if (serr != NULL) 
-	sprintf(serr, "error, swe_fixstar(): sequential fixed star number %d is not available", star_nr);
+	sprintf(serr, "error, swe_fixstar2(): sequential fixed star number %d is not available", star_nr); // until 3.02.00 "swe_fixstar()"
       return ERR;
     }
     *stardata = swed->fixed_stars[star_nr - 1]; // keys start from 1
@@ -723,7 +738,7 @@ static int32 search_star_in_list(struct swe_data *swed, char *sstar, struct fixe
     ndata = swed->n_fixstars_named;
     if (sp - sstar != strlen(sstar) - 1) {
       if (serr != NULL)
-	sprintf(serr, "error, swe_fixstar(): invalid search string %s", sstar);
+	sprintf(serr, "error, swe_fixstar2(): invalid search string %s", sstar); // until 3.02.00 "swe_fixstar()"
       return ERR;
     }
     strcpy(searchkey, sstar);
@@ -736,7 +751,7 @@ static int32 search_star_in_list(struct swe_data *swed, char *sstar, struct fixe
       }
     }
     if (serr != NULL)
-      sprintf(serr, "error, swe_fixstar(): star search string %s did not match", sstar);
+      sprintf(serr, "error, swe_fixstar2(): star search string %s did not match", sstar); // until 3.02.00 "swe_fixstar()"
     return ERR;
   /* traditional name or Bayer/Flamsteed: find it with binary search */
   } else {
@@ -1063,7 +1078,7 @@ static int32 swi_fixstar_load_record(struct swe_data *swed, char *star, struct f
     is_bayer = TRUE;
   // search name star number in sefstars.txt
   } else if (isdigit((int) *sstar)) {
-    star_nr = atoi(sstar);
+    star_nr = star_number_from_name(sstar);
   // traditional name: cut off Bayer designation
   } else {
     if ((sp = strchr(sstar, ',')) != NULL)
