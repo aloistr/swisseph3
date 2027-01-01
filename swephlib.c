@@ -4244,7 +4244,7 @@ char *CALL_CONV swe_cs2lonlatstr(CSEC t, char pchar, char mchar, char *sp)
 char *CALL_CONV swe_cs2degstr(CSEC t, char *a)
   /* does  suppress leading zeros in degrees */
 {
-  /* char a[9];	 must be initialized at each call */
+  /* a needs room for 10 bytes, the degree sign takes two */
   centisec h,m,s,tr;
   /* round to seconds, like swe_cs2timestr() and swe_cs2lonlatstr(); a
    * value below a multiple of 30 degrees is never rounded up to it (to the
@@ -4806,7 +4806,7 @@ void CALL_CONV swe_ctx_get_astro_models(struct swe_data *swed, char *samod, char
 {
   int i, imod;
   int *pmodel = &(swed->astro_models[0]);
-  char s[AS_MAXCH], samod0[AS_MAXCH], stacc[40];
+  char s[AS_MAXCH] = "", samod0[AS_MAXCH], stacc[40];
   AS_BOOL list_all_models = FALSE;
   if (samod != NULL) {
     if (strchr(samod, '+') != NULL)
@@ -4888,7 +4888,7 @@ void CALL_CONV swe_ctx_get_astro_models(struct swe_data *swed, char *samod, char
       if (samod == NULL)
         sprintf(sdet + strlen(sdet), "For list of all available astronomical models, add a '+' to the version string\n(swetest parameter -amod%s+)\n", samod0);
       else
-        sprintf(sdet + strlen(sdet), "For list of all available astronomical models, add a '+' to the version string\n(swetest parameter -amod%s+ or -amod%s+)\n", samod, samod0);
+        sprintf(sdet + strlen(sdet), "For list of all available astronomical models, add a '+' to the version string\n(swetest parameter -amod%.100s+ or -amod%s+)\n", samod, samod0);
     } else {
       strcat(sdet, "DELTA T MODELS (D)\n");
       for (i = 0; i <= SEMOD_NDELTAT; i++) {

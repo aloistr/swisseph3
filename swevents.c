@@ -392,7 +392,7 @@ int main(int argc, char *argv[])
   double xel, xma, sunrad;
   double dt, dt1, dt2, elong, rphel;
   char ephepath[AS_MAXCH] = EPHEPATH;
-  char fname[80] = SE_FNAME_DFT;	// default JPL file of the library, used only with -ejpl
+  char fname[AS_MAXCH] = SE_FNAME_DFT;	// default JPL file of the library, used only with -ejpl
   char *begindate = NULL;
   int iflag = SEFLG_RADIANS | SEFLG_SPEED;   /* external flag: helio, geo... */
   int nzer, iflgret;
@@ -464,7 +464,7 @@ int main(int argc, char *argv[])
     } else if (strncmp(argv[i], "-ejpl", 5) == 0) {
       whicheph = SEFLG_JPLEPH;
       if (*(argv[i]+5) != '\0')
-	strcpy(fname, argv[i]+5);
+	sprintf(fname, "%.255s", argv[i]+5);
     } else if (strcmp(argv[i], "-eswe") == 0) {
       whicheph = SEFLG_SWIEPH;
     } else if (strncmp(argv[i], "-edir", 5) == 0) {
@@ -2215,9 +2215,9 @@ static void fill_pev_day(EVENT *pevd, double tjd, int ipla, int iplb, char *star
   swe_get_planet_name(ipla, spl1);
   swe_get_planet_name(iplb, spl2);
   if (ipla == SE_FIXSTAR) 
-    strcpy(spl1, stara);
+    sprintf(spl1, "%.3s", stara);	// only 3 letters are used
   if (iplb == SE_FIXSTAR) 
-    strcpy(spl2, starb);
+    sprintf(spl2, "%.3s", starb);	// only 3 letters are used
   spl1[3] = '\0';
   spl2[3] = '\0';
   pevd->ipla = ipla;
@@ -2232,7 +2232,7 @@ static void fill_pev_day(EVENT *pevd, double tjd, int ipla, int iplb, char *star
   pevd->dorb = dorb;
   tjd -= swe_deltat(tjd);  /* now we have UT */
   swe_revjul(tjd, 1, &jyear, &jmon, &jday, &jut);
-  sprintf(s, "%d/%02d/%02d %s: %s - %s ang=%d", jyear, jmon, jday, hms(jut, BIT_LZEROES), spl1, spl2, (int) dang);
+  sprintf(s, "%d/%02d/%02d %s: %.3s - %.3s ang=%d", jyear, jmon, jday, hms(jut, BIT_LZEROES), spl1, spl2, (int) dang);
   if (fabs(dorb) > 0)
     sprintf(s + strlen(s), " orb=%.4f", dorb);
   if (strg != NULL && *strg != '\0')
@@ -2250,14 +2250,14 @@ static void test_print_date(double tjd, int ipla, int iplb, char *stara, char *s
   swe_get_planet_name(ipla, spl1);
   swe_get_planet_name(iplb, spl2);
   if (ipla == SE_FIXSTAR) 
-    strcpy(spl1, stara);
+    sprintf(spl1, "%.3s", stara);	// only 3 letters are used
   if (iplb == SE_FIXSTAR) 
-    strcpy(spl2, starb);
+    sprintf(spl2, "%.3s", starb);	// only 3 letters are used
   spl1[3] = '\0';
   spl2[3] = '\0';
   tjd -= swe_deltat(tjd);  /* now we have UT */
   swe_revjul(tjd, 1, &jyear, &jmon, &jday, &jut);
-  sprintf(s, "%d/%02d/%02d %s: %s - %s ang=%.0f", jyear, jmon, jday, hms(jut, BIT_LZEROES), spl1, spl2, dang);
+  sprintf(s, "%d/%02d/%02d %s: %.3s - %.3s ang=%.0f", jyear, jmon, jday, hms(jut, BIT_LZEROES), spl1, spl2, dang);
   if (fabs(dorb) > 0)
     sprintf(s + strlen(s), " orb=%.4f", dorb);
   if (strg != NULL && *strg != '\0')
@@ -2411,7 +2411,7 @@ int32 calc_mundane_aspects(int32 iflag, double tjd0, double tjde, double tstep,
 {
   int32 ipl, ipla, iplb, ipli, iplia, iplib, bpind;
   char *sp, *spa, *spb;
-  char stnam[40], stnama[40], stnamb[40];
+  char stnam[AS_MAXCH], stnama[AS_MAXCH], stnamb[AS_MAXCH];
   double t, tt0, tret, tret2, dang = 0, dorb = 0;
   double x[6], x1[30], x2[30], x1d[30], x2d[30];
   double xa[6], xa1[30], xa2[30], xa1d[30], xa2d[30];
@@ -2764,7 +2764,7 @@ static int32 extract_data_of_day(int32 doflag, double tjd, double dtol, char *sp
   if ((retc = start_and_end_date_sweasp(fpout, foutnam, fposfirst, fposlast, &tjdbeg, &tjdend, serr)) == ERR) 
     goto end_extract;
   if (tjd <= tjdbeg || tjd >= tjdend) {
-    sprintf(serr, "date %f is beyond range of file %s (%.0f - %.0f)", tjd, foutnam, tjdbeg, tjdend);
+    sprintf(serr, "date %.10g is beyond range of file %s (%.10g - %.10g)", tjd, foutnam, tjdbeg, tjdend);
     return ERR;
     goto end_extract;
   }

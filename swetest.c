@@ -791,7 +791,7 @@ static int32 hindu = 0;
 /* for test of old models only */
 static char *astro_models;
 static int do_set_astro_models = FALSE;
-static char smod[2000];
+static char smod[4000];
 static AS_BOOL inut = FALSE; /* for Astrodienst internal feature */
 static AS_BOOL have_gap_parameter = FALSE; 
 static AS_BOOL use_swe_fixstar2 = FALSE; 
@@ -826,6 +826,10 @@ static char *jd_and_date(double tjd, char *s)
   int32 ih, im, isec, isgn;
   int gflag = SE_GREG_CAL;
   double hour, dsecfr;
+  if (!(fabs(tjd) < 1e10)) {	// damaged file: no date, %.1f can have 309 digits
+    sprintf(s, "JD %e", tjd);
+    return s;
+  }
   if (fabs(tjd * 10 - floor(tjd * 10 + 0.5)) < 1e-6)
     sprintf(s, "JD %.1f = ", tjd);
   else
@@ -938,14 +942,19 @@ int main(int argc, char *argv[])
     } else if (strncmp(argv[i], "-sidudef", 8) == 0) {
       iflag |= SEFLG_SIDEREAL;
       sid_mode = SE_SIDM_USER;
-      strcpy(s1, argv[i] + 8);
+      strncpy(s1, argv[i] + 8, AS_MAXCH - 1);
+      s1[AS_MAXCH-1] = '\0';
       aya_t0 = atof(s1);
       if ((sp = strchr(s1, ',')) != NULL) {
         aya_val0 = atof(sp+1);
       }
-      if (strstr(sp, "jdisut") != NULL) {
+      if (strstr(s1, "jdisut") != NULL) {
         sid_mode |= SE_SIDBIT_USER_UT;
       }
+      if (strstr(s1, "eclt0") != NULL)
+        sid_mode |= SE_SIDBIT_ECL_T0;
+      if (strstr(s1, "ssyplane") != NULL)
+        sid_mode |= SE_SIDBIT_SSY_PLANE;
       /*swe_set_sid_mode(sid_mode, 0, 0);*/
     } else if (strncmp(argv[i], "-sidbit", 7) == 0) {
       sid_mode |= atoi(argv[i]+7);
@@ -1890,6 +1899,7 @@ int main(int argc, char *argv[])
 	      for (i = 0; i < 6; i++) 
 		xcart[i] -= x2[i];
 	    } else {
+	      for (i = 0; i < 6; i++)
 		xcart[i] = (xcart[i] + x2[i]) / 2;
 	    }
           }
@@ -1912,7 +1922,8 @@ int main(int argc, char *argv[])
 	      for (i = 0; i < 6; i++) 
 		xcartq[i] -= x2[i];
 	    } else {
-		xcartq[i] = (xcart[i] + x2[i]) / 2;
+	      for (i = 0; i < 6; i++)
+		xcartq[i] = (xcartq[i] + x2[i]) / 2;
 	    }
           }
         }
@@ -2010,11 +2021,11 @@ int main(int argc, char *argv[])
 	} 
 	is_first = TRUE;
 	for (ipl = 1; ipl < iofs+8; ipl++) {
-	  x[0] = cusp[ipl];
 	  if (ipl >= iofs) {
 	    x[0] =  ascmc[ipl - iofs];
 	    x[3] =  ascmc_speed[ipl - iofs];
 	  } else {
+	    x[0] = cusp[ipl];
 	    x[3] =  cusp_speed[ipl];
 	  }
 	  x[1] = 0;	/* latitude */
@@ -2658,6 +2669,8 @@ static int print_line(int mode, AS_BOOL is_first, int sid_mode)
         if (is_label) { printf("hds"); break; }
         if (is_house) break;
         xhds = swe_degnorm(x[0] - 223.25);
+        /* a NaN position (from a NaN or infinite option) has no gate in hexa[] */
+        if (!(xhds >= 0 && xhds < 360)) { printf(" nan"); break; }
         ihex = (int) floor(xhds / 5.625);
         iline = ((int) (floor(xhds / 0.9375))) % 6 + 1 ;
         igate = hexa[ihex];
@@ -2709,7 +2722,7 @@ static char *dms(double xv, int32 iflg)
   int32 k, kdeg, kmin, ksec;
   char *c = ODEGREE_STRING;
   char *sp, s1[50];
-  static char s[50];
+  static char s[64];	// 49 bytes with INT_MIN in every field
   int sgn;
 #ifdef _WIN32
   if (_isnan(xv))
@@ -2743,8 +2756,8 @@ static char *dms(double xv, int32 iflg)
       xv += (xv < 0 ? -1 : 1 ) * 0.00005 / 3600.0;
   }
   if (iflg & BIT_ZODIAC) {
-    izod = (int) (xv / 30); 
-    if (izod == 12) izod = 0;
+    if (!(xv < 1e9)) xv = 0;	/* too large: no sign */
+    izod = (int) (xv / 30) % 12;
     xv = fmod(xv, 30);
     kdeg = (int32) xv;
     sprintf(s, "%2d %s ", kdeg, zod_nam[izod]);
@@ -2786,6 +2799,10 @@ static char *dms(double xv, int32 iflg)
 return_dms:;
   if (sgn < 0) {
     sp = strpbrk(s, "0123456789"); 
+    if (sp == s) {	/* zodiac, two digits: no room for the sign */
+      memmove(s + 1, s, strlen(s) + 1);
+      sp++;
+    }
     *(sp-1) = '-';
   }
   if (iflg & BIT_LZEROES) {
@@ -2846,7 +2863,7 @@ static int32 orbital_elements(double tjd_et, int32 ipl, int32 iflag, char *serr)
   int32 retval;
   double dret[20], jut;
   int32 jyear, jmon, jday;
-  char sdateperi[40];
+  char sdateperi[64];	// 39 bytes for a NaN date
   retval = swe_get_orbital_elements(tjd_et, ipl, iflag, dret, serr);
   if (retval == ERR) {
     printf("%s\n", serr);
@@ -3077,7 +3094,7 @@ static int32 call_lunar_eclipse(double t_ut, int32 whicheph, int32 special_mode,
   int rval, ihou, imin, isec, isgn;
   double dfrc, attr[30], dt, xx[6], geopos_max[3];
   char s1[AS_MAXCH], s2[AS_MAXCH], sout_short[2 * LEN_SOUT], sfmt[AS_MAXCH], *styp = "none", *sgj;
-  char slon[20], slat[20], saros[40];
+  char slon[40], slat[40], saros[40];	// 35 bytes if not finite
   geopos_max[0] = 0; geopos_max[1] = 0;
   /* no selective eclipse type set, set all */
   if (with_chart_link) do_printf("<pre>");
@@ -3328,7 +3345,7 @@ static int32 call_solar_eclipse(double t_ut, int32 whicheph, int32 special_mode,
 {
   int i, ii, retc = OK, eclflag, ecl_type = 0;
   double dt, tret[30], attr[30], geopos_max[10];
-  char slon[20], slat[20], saros[20];
+  char slon[40], slat[40], saros[40];
   char s1[AS_MAXCH], s2[AS_MAXCH], sout_short[AS_MAXCH + LEN_SOUT], *styp = "none", *sgj;
   AS_BOOL has_found = FALSE;
   /* no selective eclipse type set, set all */
@@ -3568,7 +3585,7 @@ static int32 call_lunar_occultation(double t_ut, int32 ipl, char *star, int32 wh
     *sout = '\0';
     nloops++;
     if (nloops > SEARCH_RANGE_LUNAR_CYCLES) {
-      sprintf(serr, "event search ended after %d lunar cycles at jd=%f\n", SEARCH_RANGE_LUNAR_CYCLES, t_ut);
+      sprintf(serr, "event search ended after %d lunar cycles at jd=%.10g\n", SEARCH_RANGE_LUNAR_CYCLES, t_ut);	// %f: up to 309 digits
       do_printf(serr);
       return ERR;
     }
@@ -4074,8 +4091,8 @@ static void remove_whitespace(char *s)
   if (s == NULL) return;
   for (sp = s; *sp == ' '; sp++)
     ;
-  strcpy(s1, sp);
-  while (*(sp = s1 + strlen(s1) - 1) == ' ')
+  snprintf(s1, AS_MAXCH, "%s", sp);
+  while (*s1 != '\0' && *(sp = s1 + strlen(s1) - 1) == ' ')	// empty string: no s1[-1]
     *sp = '\0';
   strcpy(s, s1);
 }
