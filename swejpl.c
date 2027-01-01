@@ -291,7 +291,8 @@ static int32 fsizer(struct swe_data *swed, char *serr)
     nd = 2;
   else
     nd = 3;
-  ksize = (swed->js->eh_ipt[khi * 3 - 3] + nd * swed->js->eh_ipt[khi * 3 - 2] * swed->js->eh_ipt[khi * 3 - 1] - 1L) * 2L;
+  // khi 0, no pointer above 0: ksize 0, refused below
+  ksize = khi == 0 ? 0 : (swed->js->eh_ipt[khi * 3 - 3] + nd * swed->js->eh_ipt[khi * 3 - 2] * swed->js->eh_ipt[khi * 3 - 1] - 1L) * 2L;
   /*
    * de102 files give wrong ksize, because they contain 424 empty bytes 
    * per record. Fixed by hand!
@@ -310,11 +311,13 @@ static int32 fsizer(struct swe_data *swed, char *serr)
   for (i = 0; i < 13; i++) {
     int32 ipt = swed->js->eh_ipt[i * 3], ncf = swed->js->eh_ipt[i * 3 + 1];
     int32 na = swed->js->eh_ipt[i * 3 + 2], ncm = (i == 11) ? 2 : 3;
-    // absent bodies: ncf 0 (DE406 has nutation pointer 729 with ncf 0)
-    if (ipt == 0 || ncf == 0)
+    // absent bodies: ncf 0 (DE406 has nutation pointer 729 with ncf 0); a
+    // pointer 0 with ncf != 0 is invalid, interp() would use it
+    if (ncf == 0)
       continue;
     if (ipt < 1 || ncf < 1 || ncf > 18 || na < 1 || na > 1000
-      || ipt - 1 + ncm * ncf * na > ksize / 2) {
+      // subtract: ipt - 1 + ncm * ncf * na can exceed the int range
+      || ipt - 1 > ksize / 2 - ncm * ncf * na) {
       if (serr != NULL)
 	strcpy(serr, "JPL ephemeris file is corrupt; invalid coefficient pointers");
       return NOT_AVAILABLE;
@@ -784,6 +787,14 @@ static int state(struct swe_data *swed, double et, int32 *list, int do_bary,
   if (et_mn == swed->js->eh_ss[1]) 
     --nr;	/* end point of ephemeris, use last record */
   t = (et_mn - ((nr - 2) * swed->js->eh_ss[2] + swed->js->eh_ss[0]) + et_fr) / swed->js->eh_ss[2];
+  // t is above 1 only if the records do not start at midnight or the step
+  // is not a whole number of days; interp() would take a sub-interval past
+  // the last one
+  if (t > 1) {
+    if (serr != NULL)
+      sprintf(serr, "Read error in JPL eph. at %s\n", swi_fmt_double(et, 6, s1));
+    return NOT_AVAILABLE;
+  }
   /* read correct record if not in core */
   if (nr != swed->js->nrl) {
     swed->js->nrl = nr;

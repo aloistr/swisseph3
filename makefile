@@ -3,7 +3,7 @@
 CFLAGS = -O2 -Wall -fPIC -Wunused-but-set-variable # -DHAVE_FMEMOPEN=0
 
 OP=$(CFLAGS)
-SWEVERSION=3.02.00
+SWEVERSION=3.02.01
 
 # directory with the binary ephemeris files sepl_18.se3 and sepl_12.se3,
 # needed only by target 'sepl'

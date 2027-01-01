@@ -385,7 +385,7 @@ extern "C" {
 #define SE_FNAME_DE431  "de431.eph"
 #define SE_FNAME_DE441  "de441.eph"
 #define SE_FNAME_DFT    SE_FNAME_DE441  // former _DE431
-#define SE_STARFILE_OLD "fixstars.cat"
+#define SE_STARFILE_OLD "fixstars.cat"	// not read since 3.02.01
 #define SE_STARFILE     "sefstars.txt"
 #define SE_ASTNAMFILE   "seasnam.txt"
 #define SE_FICTFILE     "seorbel.txt"

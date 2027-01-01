@@ -40,7 +40,8 @@ TESTCASE(1,"swe_fixstar2_mag( ), swe_fixstar_mag( )") {
   }
 
 TESTCASE(2,"swe_set_lapse_rate( ) - sunrise with the dip of the horizon (horhgt -100)") {
-  // the lapse rate enters only the dip of the horizon; swe_azalt() does not use it
+  // the lapse rate enters only the dip of the horizon: here swe_rise_trans_true_hor()
+  // with horhgt -100; swe_azalt() only below the dip
   double geopos[3] = { GET_D(geolon), GET_D(geolat), GET_D(geoalt) };
   double tret = 0;
   swe_set_lapse_rate(GET_D(lapse_rate));

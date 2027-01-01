@@ -591,6 +591,18 @@ static int32 sol_eclipse_where_body(struct swe_data *swed,
   return retflag;
 }
 
+/* Observer position of the *_when_loc() functions: with a NaN or
+ * infinite longitude or latitude (or a NaN altitude, which passes the
+ * range test of the altitude) the searches run very long. */
+static int32 check_geopos_finite(double *geopos, char *serr)
+{
+  if (geopos[0] - geopos[0] == 0 && geopos[1] - geopos[1] == 0 && geopos[2] - geopos[2] == 0)
+    return OK;
+  if (serr != NULL)
+    strcpy(serr, "geographic position must be finite numbers");
+  return ERR;
+}
+
 /* keeps the geographic position of the caller (since 3.01.00), see
  * swi_topo_save() */
 int32 CALL_CONV swe_ctx_sol_eclipse_where(struct swe_data *swed, double tjd_ut, int32 ifl, double *geopos, double *attr, char *serr)
@@ -1735,6 +1747,17 @@ int32 CALL_CONV swe_ctx_lun_occult_when_glob(struct swe_data *swed,
    * are treated as calls for Pluto as main body SE_PLUTO */
   if (ipl == SE_AST_OFFSET + 134340)
     ipl = SE_PLUTO;
+  /* the Moon does not occult itself, and the geocentric position of the
+   * Earth is the zero vector. In both cases the search below computes
+   * 0/0, gets a NaN date and never ends. swe_calc() maps the numbers
+   * 9100 to 9199 to the Moon as well. */
+  if ((starname == NULL || *starname == '\0')
+    && (ipl == SE_MOON || ipl == SE_EARTH
+        || (ipl >= SE_PLMOON_OFFSET + 100 && ipl < SE_PLMOON_OFFSET + 200))) {
+    if (serr != NULL)
+      sprintf(serr, "occultation never occurs: the Moon cannot occult object %d", ipl);
+    return ERR;
+  }
   // the occulted body is the Sun (solar eclipse), not a fixed star
   is_sun = (ipl == SE_SUN && (starname == NULL || *starname == '\0'));
   ifl &= SEFLG_EPHMASK;
@@ -1767,7 +1790,7 @@ int32 CALL_CONV swe_ctx_lun_occult_when_glob(struct swe_data *swed,
     ifltype2 = (ifltype & ~(SE_ECL_NONCENTRAL | SE_ECL_CENTRAL));
     if (ifltype2 == SE_ECL_ANNULAR || ifltype == SE_ECL_ANNULAR_TOTAL) {
       if (serr != NULL)
-	sprintf(serr, "annular occulation do not exist for object %d %s\n", ipl, starname);
+	sprintf(serr, "annular occultations do not exist for object %d %.150s\n", ipl, starname != NULL ? starname : "");
       return ERR;
     }
   }
@@ -1787,7 +1810,7 @@ int32 CALL_CONV swe_ctx_lun_occult_when_glob(struct swe_data *swed,
     ifltype2 = (ifltype & ~(SE_ECL_NONCENTRAL | SE_ECL_CENTRAL));
     if (ifltype2 == SE_ECL_PARTIAL) {
       if (serr != NULL)
-        sprintf(serr, "partial occultations do not exist for fixed stars (%s)", starname);
+        sprintf(serr, "partial occultations do not exist for fixed stars (%.150s)", starname);
       return ERR;
     }
     ifltype &= ~SE_ECL_PARTIAL;
@@ -1876,6 +1899,13 @@ next_try:
   for (dt = dtstart;
        dt > 0.0001;
        dt /= dtdiv) {
+    /* a NaN date makes every later comparison false and the search
+     * never ends; a NaN date always comes through here */
+    if (tjd != tjd) {
+      if (serr != NULL)
+        strcpy(serr, "occultation search failed: the date is not a number");
+      return ERR;
+    }
     for (i = 0, t = tjd - dt; i <= 2; i++, t += dt) {
       if (calc_planet_star(swed, t, ipl, starname, iflagcart, xs, serr) == ERR)
         return ERR;
@@ -2070,6 +2100,8 @@ static int32 sol_eclipse_when_loc_body(struct swe_data *swed, double tjd_start, 
 {
   int32 retflag = 0, retflag2 = 0;
   double geopos2[20], dcore[10];
+  if (check_geopos_finite(geopos, serr) == ERR)
+    return ERR;
   if (geopos[2] < SEI_ECL_GEOALT_MIN || geopos[2] > SEI_ECL_GEOALT_MAX) {
     if (serr != NULL)
       sprintf(serr, "location for eclipses must be between %.0f and %.0f m above sea", SEI_ECL_GEOALT_MIN, SEI_ECL_GEOALT_MAX);
@@ -2145,11 +2177,22 @@ static int32 lun_occult_when_loc_body(struct swe_data *swed, double tjd_start, i
 {
   int32 retflag = 0, retflag2 = 0;
   double geopos2[20], dcore[10];
+  if (check_geopos_finite(geopos, serr) == ERR)
+    return ERR;
   /* function calls for Pluto with asteroid number 134340
    * are treated as calls for Pluto as main body SE_PLUTO */
   if (geopos[2] < SEI_ECL_GEOALT_MIN || geopos[2] > SEI_ECL_GEOALT_MAX) {
     if (serr != NULL)
       sprintf(serr, "location for occultations must be between %.0f and %.0f m above sea", SEI_ECL_GEOALT_MIN, SEI_ECL_GEOALT_MAX);
+    return ERR;
+  }
+  /* see swe_ctx_lun_occult_when_glob(): the search never ends for the
+   * Moon (also as 9100 to 9199) and the Earth */
+  if ((starname == NULL || *starname == '\0')
+    && (ipl == SE_MOON || ipl == SE_EARTH
+        || (ipl >= SE_PLMOON_OFFSET + 100 && ipl < SE_PLMOON_OFFSET + 200))) {
+    if (serr != NULL)
+      sprintf(serr, "occultation never occurs: the Moon cannot occult object %d", ipl);
     return ERR;
   }
   if (ipl < 0) ipl = 0;
@@ -2731,6 +2774,13 @@ next_try:
   for (dt = dtstart; 
        dt > 0.00001; 
        dt /= dtdiv) {
+    /* a NaN date makes every later comparison false and the search
+     * never ends; a NaN date always comes through here */
+    if (tjd != tjd) {
+      if (serr != NULL)
+        strcpy(serr, "occultation search failed: the date is not a number");
+      return ERR;
+    }
     if (dt < 0.01) 
       dtdiv = 2;
     for (i = 0, t = tjd - dt; i <= 2; i++, t += dt) {
@@ -3734,6 +3784,8 @@ static int32 lun_eclipse_when_loc_body(struct swe_data *swed, double tjd_start, 
   int32 retflag = 0, retflag2 = 0, retc;
   double tjdr, tjds, tjd_max = 0;
   int i;
+  if (geopos != NULL && check_geopos_finite(geopos, serr) == ERR)
+    return ERR;
   if (geopos != NULL && (geopos[2] < SEI_ECL_GEOALT_MIN || geopos[2] > SEI_ECL_GEOALT_MAX)) {
     if (serr != NULL)
       sprintf(serr, "location for eclipses must be between %.0f and %.0f m above sea", SEI_ECL_GEOALT_MIN, SEI_ECL_GEOALT_MAX);
@@ -5819,6 +5871,11 @@ int32 CALL_CONV swe_ctx_nod_aps(struct swe_data *swed, double tjd_et, int32 ipl,
                       char *serr)
 {
   struct nodaps_vars nv, *v = &nv;
+  if (tjd_et - tjd_et != 0) {	/* NaN or infinite */
+    if (serr != NULL)
+      strcpy(serr, "swe_nod_aps: tjd is not a finite number");
+    return ERR;
+  }
   v->swed = swed; v->tjd_et = tjd_et; v->ipl = ipl; v->iflag = iflag;
   v->method = method; v->xnasc = xnasc; v->xndsc = xndsc; v->xperi = xperi;
   v->xaphe = xaphe; v->serr = serr;

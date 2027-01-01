@@ -64,7 +64,7 @@ struct swe_data;	/* the library state (below in sweph.h), first parameter of swi
  * move over from swephexp.h
  */
 
-#define SE_VERSION      "3.02.00" 
+#define SE_VERSION      "3.02.01" 
 
 #define J2000           2451545.0  	/* 2000 January 1.5 */
 #define B1950           2433282.42345905  	/* 1950 January 0.923 */
@@ -873,7 +873,7 @@ struct swe_data {
   int32 last_epheflag;
   AS_BOOL geopos_is_set;
   AS_BOOL ayana_is_set;
-  AS_BOOL is_old_starfile;
+  AS_BOOL is_old_starfile;	// always FALSE since 3.02.01 (fixstars.cat no longer read)
   double eop_tjd_beg;
   double eop_tjd_beg_horizons;
   double eop_tjd_end;

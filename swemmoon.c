@@ -1068,7 +1068,7 @@ static double corr_mean_node(struct swe_data *swed, double J, int iflag)
   int i;
   int denum = swi_get_denum(swed, SEI_MOON, iflag);
   if (denum < 430) return 0;
-  if (J < JPL_DE431_START) return 0;
+  if (!(J >= JPL_DE431_START)) return 0;	/* also NaN */
   if (J > JPL_DE431_END) return 0;
   if (J > CORR_MNODE_JD_T1JUL && J < CORR_MNODE_JD_T2JUL) return 0;
   J0 = CORR_MNODE_JD_T0JUL; /* 1-jan--13100 jul */
@@ -1143,7 +1143,7 @@ static double corr_mean_apog(struct swe_data *swed, double J, int32 iflag)
   int i;
   int denum = swi_get_denum(swed, SEI_MOON, iflag);
   if (denum < 430) return 0;
-  if (J < JPL_DE431_START) return 0;
+  if (!(J >= JPL_DE431_START)) return 0;	/* also NaN */
   if (J > JPL_DE431_END) return 0;
   if (J > CORR_MAPOG_JD_T1JUL && J < CORR_MAPOG_JD_T2JUL) return 0;
   J0 = CORR_MAPOG_JD_T0JUL; /* 1-jan--13000 jul */

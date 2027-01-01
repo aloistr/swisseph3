@@ -1,6 +1,6 @@
 localtime: 16.12.2026 13:51:24
 user: alois
-swisseph-version: 3.02.00
+swisseph-version: 3.02.01
 shared-lib-fname: ./setest
 shared-lib-sha1: F9C406FC3126B3D9AD480DC621AA29B68A55D690
 # env-planet-file: /home/ephe/sepl_18.se3
@@ -533243,7 +533243,7 @@ TESTSUITE
     section-descr: swe_version( ), swe_get_denum( ), swe_get_library_path( )
     ITERATION
       section-id: 1  #15.4.1
-      sver: 3.02.00
+      sver: 3.02.01
       denum: 441
       pathlen_ok: 1
   TESTCASE

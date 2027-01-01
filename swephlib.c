@@ -897,7 +897,7 @@ static double jplhora_dofs(double J)
   double t0, t1;
   double tofs = (J - DCOR_EPS_JPL_TJD0) / 365.25;
   double dofs = OFFSET_EPS_JPLHORIZONS;
-  if (tofs < 0) {
+  if (!(tofs >= 0)) {	/* also NaN */
     tofs = 0;
     dofs = dcor_eps_jpl[0];
   } else if (tofs >= NDCOR_EPS_JPL - 1) {
@@ -2084,7 +2084,7 @@ static double bessel(double *v, int n, double t)
 {
   int i, iy, k;
   double ans, p, B, d[6];
-  if (t <= 0) {
+  if (!(t > 0)) {	/* also NaN */
     ans = v[0]; 
     goto done;
   } 
@@ -2258,6 +2258,7 @@ static void swi_approx_jplhor(struct swe_data *swed, double *x, double tjd, int3
     return;
   if (jplhora_model == SEMOD_JPLHORA_2)
     return;
+  if (t != t) t = -1;	/* NaN: take the first branch */
   if (t < 0) {
     t = 0;
     dofs = dcor_ra_jpl[0];

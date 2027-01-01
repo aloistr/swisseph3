@@ -70,10 +70,10 @@ struct swe_data;	/* the library state (sweph.h), first parameter of swi_ functio
  * the earth orientation parameters related to the IAU 1980 nutation
  * theory. 
  * Download the file 
- * https://datacenter.iers.org/data/latestVersion/EOP_14_C04_IAU1980_one_file_1962-now.txt
- * and rename it as eop_1962_today.txt. 
- * (Note, this file differs from earlier versions after 31 Dec. 1984 because  
- * the terrestrial reference frame ITRF2008 was replaced by ITRF2014.)
+ * https://hpiers.obspm.fr/iers/eop/eopc04/eopc04.dPsi_dEps.IAU1980.1962-now
+ * (IERS 20 C04 series, IAU 1980) and rename it as eop_1962_today.txt.
+ * The older 14 C04 file (one column less, without the hour) is still read;
+ * IERS no longer updates it (since 3.02.01, 1-jan-2027).
  * For current data and estimations for
  * the near future, also download maia.usno.navy.mil/ser7/finals.all and 
  * rename it as eop_finals.txt */
